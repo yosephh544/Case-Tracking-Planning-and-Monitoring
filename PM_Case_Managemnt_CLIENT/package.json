@@ -4,7 +4,11 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
+    "start:public": "ng serve --port 4200",
+    "start:staff": "ng serve --port 4201",
     "build": "ng build",
+    "build:public": "ng build --configuration production,public",
+    "build:staff": "ng build --configuration production,employees",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
   },
