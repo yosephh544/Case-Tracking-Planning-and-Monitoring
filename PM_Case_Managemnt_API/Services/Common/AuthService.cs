@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -94,7 +95,7 @@ public sealed class AuthService(
             throw unauthorized;
         }
 
-        if (stored.User.Status != UserStatus.Active) throw unauthorized;
+        if (stored.User.Status != UserStatus.Active || stored.User.LockoutEndUtc > DateTime.UtcNow) throw unauthorized;
 
         var (next, nextExpires) = AddRefreshToken(stored.UserId, ip);
         stored.RevokedAt = DateTime.UtcNow;
@@ -137,6 +138,7 @@ public sealed class AuthService(
             new(ClaimTypes.Name, user.Username),
             new(AppClaims.TenantId, user.TenantId.ToString()),
             new(AppClaims.OrgUnitId, user.OrgUnitId.ToString()),
+            new(AppClaims.AuthVersion, user.AuthVersion.ToString(CultureInfo.InvariantCulture)),
             // shortcut: scope is the user's home unit subtree; switch to per-role unit scope when roles are granted in other units.
             new(AppClaims.OrgPath, user.OrgUnit.Path),
         };

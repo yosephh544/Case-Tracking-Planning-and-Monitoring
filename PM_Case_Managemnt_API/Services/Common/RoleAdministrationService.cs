@@ -1,0 +1,132 @@
+using Microsoft.EntityFrameworkCore;
+using PM_Case_Managemnt_API.Data;
+using PM_Case_Managemnt_API.DTOS.Auth;
+using PM_Case_Managemnt_API.Helpers;
+using PM_Case_Managemnt_API.Helpers.Security;
+using PM_Case_Managemnt_API.Models.Auth;
+
+namespace PM_Case_Managemnt_API.Services.Common;
+
+public sealed class RoleAdministrationService(AppDbContext db, ICurrentUser currentUser)
+{
+    private static readonly IReadOnlyDictionary<string, string> PermissionDescriptions = new Dictionary<string, string>
+    {
+        [Permissions.UserView] = "View employee accounts",
+        [Permissions.UserManage] = "Create and manage employee accounts",
+        [Permissions.RoleManage] = "Manage roles and permissions",
+        [Permissions.OrgUnitManage] = "Manage organization units",
+        [Permissions.CaseView] = "View cases",
+        [Permissions.CaseCreate] = "Create cases",
+        [Permissions.CaseDecide] = "Make case decisions",
+        [Permissions.CaseReassign] = "Reassign cases",
+        [Permissions.CaseEscalate] = "Escalate cases",
+        [Permissions.ReportView] = "View reports",
+        [Permissions.WorkflowManage] = "Manage workflows",
+        [Permissions.SmsTemplateManage] = "Manage SMS templates",
+    };
+
+    public IReadOnlyList<PermissionOptionDto> GetAssignablePermissions() =>
+        Permissions.All.Where(currentUser.HasPermission)
+            .Select(key => new PermissionOptionDto(key, PermissionDescriptions[key]))
+            .ToArray();
+
+    public async Task<IReadOnlyList<RoleDto>> ListAsync(CancellationToken ct)
+    {
+        var roles = await db.Roles
+            .Include(r => r.RolePermissions).ThenInclude(rp => rp.Permission)
+            .OrderBy(r => r.Name)
+            .ToListAsync(ct);
+        return roles.Where(CanManage)
+            .Select(ToDto)
+            .ToArray();
+    }
+
+    public async Task<RoleDto> CreateAsync(RoleMutationRequest request, CancellationToken ct)
+    {
+        var name = request.Name.Trim();
+        if (await db.Roles.AnyAsync(r => r.Name == name, ct))
+            throw new AppException("A role with that name already exists.", StatusCodes.Status409Conflict);
+
+        var permissionKeys = ValidatePermissions(request.PermissionKeys);
+        var role = new Role { Name = name, Description = NormalizeDescription(request.Description) };
+        role.RolePermissions = await BuildRolePermissionsAsync(role, permissionKeys, ct);
+        db.Roles.Add(role);
+        await db.SaveChangesAsync(ct);
+        return ToDto(role);
+    }
+
+    public async Task<RoleDto> UpdateAsync(Guid id, RoleMutationRequest request, CancellationToken ct)
+    {
+        var role = await db.Roles
+            .Include(r => r.RolePermissions).ThenInclude(rp => rp.Permission)
+            .SingleOrDefaultAsync(r => r.Id == id, ct);
+        if (role is null || !CanManage(role))
+            throw new AppException("Role not found.", StatusCodes.Status404NotFound);
+
+        var name = request.Name.Trim();
+        if (await db.Roles.AnyAsync(r => r.Id != id && r.Name == name, ct))
+            throw new AppException("A role with that name already exists.", StatusCodes.Status409Conflict);
+
+        var permissionKeys = ValidatePermissions(request.PermissionKeys);
+        var permissionsChanged = !role.RolePermissions.Select(rp => rp.Permission.Key)
+            .ToHashSet(StringComparer.Ordinal).SetEquals(permissionKeys);
+        var nameChanged = !string.Equals(role.Name, name, StringComparison.Ordinal);
+        var desiredKeys = permissionKeys.ToHashSet(StringComparer.Ordinal);
+        var removedPermissions = role.RolePermissions
+            .Where(rp => !desiredKeys.Contains(rp.Permission.Key))
+            .ToList();
+        if (removedPermissions.Count > 0)
+        {
+            db.RolePermissions.RemoveRange(removedPermissions);
+            role.RolePermissions.RemoveAll(rp => !desiredKeys.Contains(rp.Permission.Key));
+        }
+        var existingKeys = role.RolePermissions.Select(rp => rp.Permission.Key).ToHashSet(StringComparer.Ordinal);
+        var addedKeys = permissionKeys.Where(key => !existingKeys.Contains(key)).ToArray();
+        role.RolePermissions.AddRange(await BuildRolePermissionsAsync(role, addedKeys, ct));
+        role.Name = name;
+        role.Description = NormalizeDescription(request.Description);
+        if (permissionsChanged || nameChanged)
+        {
+            var affectedUsers = await db.Users
+                .Where(user => user.UserRoles.Any(assignment => assignment.RoleId == role.Id))
+                .ToListAsync(ct);
+            foreach (var user in affectedUsers) user.AuthVersion++;
+        }
+        await db.SaveChangesAsync(ct);
+        return ToDto(role);
+    }
+
+    private string[] ValidatePermissions(IReadOnlyCollection<string>? permissionKeys)
+    {
+        if (permissionKeys is null)
+            throw new AppException("Permission keys are required.");
+        var keys = permissionKeys.Distinct(StringComparer.Ordinal).ToArray();
+        if (keys.Any(key => !Permissions.All.Contains(key, StringComparer.Ordinal)))
+            throw new AppException("The request contains an unknown permission.");
+        if (keys.Any(key => !currentUser.HasPermission(key)))
+            throw new AppException("You cannot grant permissions you do not have.", StatusCodes.Status403Forbidden);
+        return keys;
+    }
+
+    private async Task<List<RolePermission>> BuildRolePermissionsAsync(Role role, IReadOnlyCollection<string> keys, CancellationToken ct)
+    {
+        var permissions = await db.Permissions.Where(p => keys.Contains(p.Key)).ToListAsync(ct);
+        var existingKeys = permissions.Select(p => p.Key).ToHashSet(StringComparer.Ordinal);
+        var missing = keys.Where(key => !existingKeys.Contains(key))
+            .Select(key => new Permission { Key = key, Description = PermissionDescriptions[key] })
+            .ToList();
+        db.Permissions.AddRange(missing);
+        permissions.AddRange(missing);
+        var byKey = permissions.ToDictionary(p => p.Key, StringComparer.Ordinal);
+        return keys.Select(key => new RolePermission { Role = role, Permission = byKey[key] }).ToList();
+    }
+
+    private bool CanManage(Role role) =>
+        role.RolePermissions.All(rp => currentUser.HasPermission(rp.Permission.Key));
+
+    private static RoleDto ToDto(Role role) =>
+        new(role.Id, role.Name, role.Description, role.RolePermissions.Select(rp => rp.Permission.Key).Order().ToArray());
+
+    private static string? NormalizeDescription(string? description) =>
+        string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+}

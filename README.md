@@ -18,7 +18,9 @@ change it if your instance differs. In Development the API applies migrations an
 - Public portal: case `UTL-2026-000001`, National ID `ID-12345678`
 
 For any other environment set `ConnectionStrings__DefaultConnection` and `Jwt__Key` (32+ characters)
-as environment variables or user-secrets, and run `dotnet ef database update` before deploying.
+as environment variables or user-secrets, and apply pending migrations with `dotnet ef database update`
+before deploying. The latest migration adds `Users.AuthVersion` for immediate invalidation of staff
+access tokens when account status, role assignments, or role permissions change.
 
 The API listens at `http://localhost:5163`; its health endpoint is
 `http://localhost:5163/api/health`.
@@ -90,5 +92,22 @@ rate limiting and security headers. Every endpoint requires a signed-in employee
 Client: `ApiService` (unwraps `ApiResponse`), `SharedModule` components (`app-form-field`,
 `app-button`, `app-alert`, `app-pagination`, `app-brand`), shared enums/models, `authInterceptor`,
 and `officeAuthGuard` (add `data: { permission }` to a route to require a permission).
+
+## Staff administration
+
+The private staff portal has a responsive overview plus employee, organization-unit, and
+role/permission pages. These pages are permission-gated in Angular and re-authorized by the API:
+
+- `user.view` lists scoped employee accounts; `user.manage` creates accounts, updates details,
+  changes status, and assigns only roles whose permissions the caller already has.
+- `org_unit.manage` lists and edits units in the caller's subtree. New units must be children of
+  an in-scope parent; moving or deleting units is intentionally unsupported.
+- `role.manage` creates and edits tenant roles. A caller can only grant permissions present on
+  their own account, and roles with broader access are not exposed for editing.
+
+The API routes are under `/api/v1/users` and `/api/v1/admin/{org-units,roles}`. User passwords
+continue to be SHA-256 digests in transit and are stored by the API with its existing PBKDF2
+hasher. Status or access changes revoke refresh tokens; existing short-lived access tokens expire
+within 15 minutes.
 
 Mobile functionality is not implemented yet.

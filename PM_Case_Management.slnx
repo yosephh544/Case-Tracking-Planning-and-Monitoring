@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="PM_Case_Managemnt_API.Tests/PM_Case_Managemnt_API.Tests.csproj" />
   <Project Path="PM_Case_Managemnt_API/PM_Case_Managemnt_API.csproj" />
 </Solution>

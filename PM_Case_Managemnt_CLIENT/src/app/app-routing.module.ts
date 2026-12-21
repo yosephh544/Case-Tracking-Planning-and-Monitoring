@@ -26,7 +26,10 @@ const routes: Routes = [
     component: OfficeLayoutComponent,
     canActivate: [employeePortalGuard, officeAuthGuard],
     canActivateChild: [employeePortalGuard, officeAuthGuard],
-    children: [{ path: '', component: DashboardComponent, title: 'Dashboard' }],
+    children: [
+      { path: '', pathMatch: 'full', component: DashboardComponent, title: 'Overview' },
+      { path: '', loadChildren: () => import('./pages/office/office-admin.module').then((m) => m.OfficeAdminModule) },
+    ],
   },
   { path: '**', redirectTo: isEmployeePortal ? 'office/login' : 'track' },
 ];

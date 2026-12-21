@@ -1,60 +1,87 @@
-<div class="stack">
-  <section class="card">
-    <h1>Welcome, {{ auth.user()?.fullName }}</h1>
-    <p class="muted">
-      {{ auth.user()?.orgUnitName }} ·
-      @for (role of auth.user()?.roles; track role) {
-        <span class="badge">{{ role }}</span>
-      }
-    </p>
+<div class="dashboard">
+  <section class="welcome-panel">
+    <div class="welcome-copy">
+      <span class="eyebrow">STAFF WORKSPACE</span>
+      <h1>Welcome back, {{ auth.user()?.fullName }}</h1>
+      <p>Keep your organization, people, and access in sync from one calm workspace.</p>
+      <div class="welcome-meta">
+        <span class="meta-dot" aria-hidden="true"></span>
+        <span>{{ auth.user()?.orgUnitName }}</span>
+        @for (role of auth.user()?.roles; track role) {
+          <span class="role-chip">{{ role }}</span>
+        }
+      </div>
+    </div>
+    <div class="welcome-art" aria-hidden="true">
+      <span class="orbit orbit-one"></span>
+      <span class="orbit orbit-two"></span>
+      <span class="art-core"><span></span></span>
+      <span class="art-dot dot-one"></span>
+      <span class="art-dot dot-two"></span>
+      <span class="art-dot dot-three"></span>
+    </div>
   </section>
 
-  @if (canViewUsers) {
-    <section class="card" aria-labelledby="users-title">
-      <div class="head">
-        <h2 id="users-title">Users</h2>
-        <form role="search" (submit)="$event.preventDefault(); search(term.value)">
-          <label class="sr-only" for="user-search">Search users</label>
-          <input #term id="user-search" class="input" type="search" placeholder="Search by name or username" maxlength="100" />
-        </form>
+  @if (auth.hasPermission(permissions.UserView)) {
+    <section class="overview" aria-labelledby="overview-title">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">AT A GLANCE</span>
+          <h2 id="overview-title">People overview</h2>
+        </div>
+        <a routerLink="/office/users" class="text-link">View employees <span aria-hidden="true">→</span></a>
       </div>
-
       @if (error()) {
         <app-alert type="error">{{ error() }}</app-alert>
       }
-
-      <div class="table-wrap" [attr.aria-busy]="loading()">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Name</th>
-              <th scope="col">Username</th>
-              <th scope="col">Unit</th>
-              <th scope="col">Status</th>
-              <th scope="col">Last sign-in</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (u of result()?.items; track u.id) {
-              <tr>
-                <td>{{ u.fullName }}</td>
-                <td>{{ u.username }}</td>
-                <td>{{ u.orgUnitName }}</td>
-                <td><span class="badge" [class.badge-success]="u.status === 'Active'">{{ u.status }}</span></td>
-                <td>{{ u.lastLoginAt ? (u.lastLoginAt | date: 'medium') : '—' }}</td>
-              </tr>
-            } @empty {
-              <tr>
-                <td colspan="5" class="muted empty">{{ loading() ? 'Loading…' : 'No users found.' }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
+      <div class="metric-grid" [attr.aria-busy]="loading()">
+        <article class="metric-card metric-total">
+          <span class="metric-label">Employees</span>
+          <strong>{{ summary()?.totalUsers ?? (loading() ? '—' : '0') }}</strong>
+          <span class="metric-footnote">In your organization scope</span>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">Active</span>
+          <strong>{{ summary()?.activeUsers ?? (loading() ? '—' : '0') }}</strong>
+          <span class="metric-footnote">Can sign in</span>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">Inactive</span>
+          <strong>{{ summary()?.inactiveUsers ?? (loading() ? '—' : '0') }}</strong>
+          <span class="metric-footnote">Access paused</span>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">Locked</span>
+          <strong>{{ summary()?.lockedUsers ?? (loading() ? '—' : '0') }}</strong>
+          <span class="metric-footnote">Needs an admin review</span>
+        </article>
       </div>
-
-      @if (result(); as r) {
-        <app-pagination [page]="r.page" [pageSize]="r.pageSize" [totalCount]="r.totalCount" (pageChange)="goTo($event)" />
-      }
     </section>
   }
+
+  <section class="shortcuts" aria-labelledby="shortcuts-title">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">YOUR TOOLS</span>
+        <h2 id="shortcuts-title">Administration</h2>
+      </div>
+      <p>Choose a workspace to continue.</p>
+    </div>
+    <div class="shortcut-grid">
+      @for (item of shortcuts(); track item.route) {
+        <a class="shortcut-card" [routerLink]="item.route">
+          <span class="shortcut-marker">{{ item.marker }}</span>
+          <span class="shortcut-arrow" aria-hidden="true">↗</span>
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.description }}</p>
+        </a>
+      } @empty {
+        <div class="empty-state">
+          <span class="empty-mark" aria-hidden="true">—</span>
+          <h3>Your workspace is ready</h3>
+          <p>There are no administration tools assigned to your account yet.</p>
+        </div>
+      }
+    </div>
+  </section>
 </div>

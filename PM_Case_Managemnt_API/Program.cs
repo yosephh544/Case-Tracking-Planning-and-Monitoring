@@ -33,7 +33,11 @@ builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<OfficeTokenValidator>();
 builder.Services.AddScoped<PublicAccessService>();
+builder.Services.AddScoped<UserAdministrationService>();
+builder.Services.AddScoped<RoleAdministrationService>();
+builder.Services.AddScoped<OrganizationAdministrationService>();
 
 var jwt = builder.Configuration.GetSection(JwtOptions.Section).Get<JwtOptions>() ?? new JwtOptions();
 void ConfigureBearer(JwtBearerOptions o, string audience)
@@ -51,7 +55,19 @@ void ConfigureBearer(JwtBearerOptions o, string audience)
     };
 }
 builder.Services.AddAuthentication(AuthSchemes.Office)
-    .AddJwtBearer(AuthSchemes.Office, o => ConfigureBearer(o, jwt.OfficeAudience))
+    .AddJwtBearer(AuthSchemes.Office, o =>
+    {
+        ConfigureBearer(o, jwt.OfficeAudience);
+        o.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var validator = context.HttpContext.RequestServices.GetRequiredService<OfficeTokenValidator>();
+                if (!await validator.IsValidAsync(context.Principal, context.HttpContext.RequestAborted))
+                    context.Fail("The office account session is no longer valid.");
+            },
+        };
+    })
     .AddJwtBearer(AuthSchemes.Public, o => ConfigureBearer(o, jwt.PublicAudience));
 
 builder.Services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();

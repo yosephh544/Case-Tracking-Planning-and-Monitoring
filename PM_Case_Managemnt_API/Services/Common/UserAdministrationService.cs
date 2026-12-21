@@ -1,0 +1,195 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using PM_Case_Managemnt_API.Data;
+using PM_Case_Managemnt_API.DTOS.Auth;
+using PM_Case_Managemnt_API.Helpers;
+using PM_Case_Managemnt_API.Helpers.Security;
+using PM_Case_Managemnt_API.Models.Auth;
+using PM_Case_Managemnt_API.Models.Common;
+
+namespace PM_Case_Managemnt_API.Services.Common;
+
+public sealed class UserAdministrationService(
+    AppDbContext db,
+    ICurrentUser currentUser,
+    IPasswordHasher<User> hasher)
+{
+    public async Task<IReadOnlyList<UserRoleDto>> GetAssignableRolesAsync(CancellationToken ct)
+    {
+        var roles = await db.Roles
+            .Include(r => r.RolePermissions).ThenInclude(rp => rp.Permission)
+            .OrderBy(r => r.Name)
+            .ToListAsync(ct);
+        return roles.Where(r => r.RolePermissions.All(rp => currentUser.HasPermission(rp.Permission.Key)))
+            .Select(r => new UserRoleDto(r.Id, r.Name))
+            .ToArray();
+    }
+
+    public async Task<UserDetailDto> GetAsync(Guid id, CancellationToken ct)
+    {
+        var user = await FindInScopeAsync(id, ct);
+        return ToDto(user);
+    }
+
+    public async Task<UserDetailDto> CreateAsync(CreateUserRequest request, CancellationToken ct)
+    {
+        var username = request.Username.Trim();
+        if (await db.Users.IgnoreQueryFilters().AnyAsync(u => u.Username == username, ct))
+            throw new AppException("That username is already in use.", StatusCodes.Status409Conflict);
+
+        var unit = await FindOrgUnitInScopeAsync(request.OrgUnitId, ct);
+        var roles = await ResolveRolesAsync(request.RoleIds, ct);
+        var user = new User
+        {
+            Username = username,
+            FullName = request.FullName.Trim(),
+            Email = NormalizeEmail(request.Email),
+            PasswordHash = "",
+            OrgUnit = unit,
+            OrgUnitId = unit.Id,
+        };
+        user.PasswordHash = hasher.HashPassword(user, request.PasswordHash);
+        user.UserRoles = roles.Select(role => new UserRole
+        {
+            User = user,
+            Role = role,
+            OrgUnitId = unit.Id,
+        }).ToList();
+
+        db.Users.Add(user);
+        await db.SaveChangesAsync(ct);
+        return ToDto(user);
+    }
+
+    public async Task<UserDetailDto> UpdateAsync(Guid id, UpdateUserRequest request, CancellationToken ct)
+    {
+        var user = await FindInScopeAsync(id, ct);
+        var unit = await FindOrgUnitInScopeAsync(request.OrgUnitId, ct);
+        var roles = await ResolveRolesAsync(request.RoleIds, ct);
+
+        if (currentUser.UserId == user.Id
+            && (unit.Id != user.OrgUnitId || !roles.Select(r => r.Id).Order().SequenceEqual(user.UserRoles.Select(ur => ur.RoleId).Order())))
+        {
+            throw new AppException("You cannot change your own organization unit or roles.", StatusCodes.Status403Forbidden);
+        }
+
+        var assignmentsChanged = unit.Id != user.OrgUnitId
+            || !roles.Select(r => r.Id).Order().SequenceEqual(user.UserRoles.Select(ur => ur.RoleId).Order());
+
+        user.FullName = request.FullName.Trim();
+        user.Email = NormalizeEmail(request.Email);
+        user.OrgUnit = unit;
+        user.OrgUnitId = unit.Id;
+
+        if (assignmentsChanged)
+        {
+            user.AuthVersion++;
+            var desiredRoleIds = roles.Select(role => role.Id).ToHashSet();
+            if (unit.Id != user.UserRoles.FirstOrDefault()?.OrgUnitId)
+            {
+                db.UserRoles.RemoveRange(user.UserRoles);
+                user.UserRoles.Clear();
+                user.UserRoles.AddRange(roles.Select(role => new UserRole
+                {
+                    UserId = user.Id,
+                    User = user,
+                    RoleId = role.Id,
+                    Role = role,
+                    OrgUnitId = unit.Id,
+                }));
+            }
+            else
+            {
+                var removed = user.UserRoles.Where(assignment => !desiredRoleIds.Contains(assignment.RoleId)).ToList();
+                db.UserRoles.RemoveRange(removed);
+                user.UserRoles.RemoveAll(assignment => !desiredRoleIds.Contains(assignment.RoleId));
+                var existingRoleIds = user.UserRoles.Select(assignment => assignment.RoleId).ToHashSet();
+                user.UserRoles.AddRange(roles.Where(role => !existingRoleIds.Contains(role.Id)).Select(role => new UserRole
+                {
+                    UserId = user.Id,
+                    User = user,
+                    RoleId = role.Id,
+                    Role = role,
+                    OrgUnitId = unit.Id,
+                }));
+            }
+            await RevokeRefreshTokensAsync(user.Id, ct);
+        }
+        await db.SaveChangesAsync(ct);
+        return ToDto(user);
+    }
+
+    public async Task<UserDetailDto> SetStatusAsync(Guid id, UserStatus status, CancellationToken ct)
+    {
+        if (!Enum.IsDefined(status))
+            throw new AppException("Invalid user status.");
+        var user = await FindInScopeAsync(id, ct);
+        if (currentUser.UserId == user.Id)
+            throw new AppException("You cannot change your own account status.", StatusCodes.Status403Forbidden);
+
+        if (user.Status != status)
+        {
+            user.Status = status;
+            user.AuthVersion++;
+            user.LockoutEndUtc = null;
+            user.FailedLoginCount = 0;
+            await RevokeRefreshTokensAsync(user.Id, ct);
+            await db.SaveChangesAsync(ct);
+        }
+
+        return ToDto(user);
+    }
+
+    private async Task<User> FindInScopeAsync(Guid id, CancellationToken ct)
+    {
+        var user = await db.Users
+            .Include(u => u.OrgUnit)
+            .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
+            .SingleOrDefaultAsync(u => u.Id == id, ct);
+        if (user is null || !currentUser.IsInScope(user.OrgUnit.Path))
+            throw new AppException("User not found.", StatusCodes.Status404NotFound);
+        return user;
+    }
+
+    private async Task<OrgUnit> FindOrgUnitInScopeAsync(Guid id, CancellationToken ct)
+    {
+        var unit = await db.OrgUnits.SingleOrDefaultAsync(u => u.Id == id, ct);
+        if (unit is null || !currentUser.IsInScope(unit.Path))
+            throw new AppException("Organization unit not found.", StatusCodes.Status404NotFound);
+        return unit;
+    }
+
+    private async Task<List<Role>> ResolveRolesAsync(IReadOnlyCollection<Guid>? roleIds, CancellationToken ct)
+    {
+        if (roleIds is null)
+            throw new AppException("Role assignments are required.");
+        var ids = roleIds.Distinct().ToArray();
+        if (ids.Length == 0)
+            throw new AppException("Assign at least one role.");
+        if (ids.Length != roleIds.Count)
+            throw new AppException("Role assignments must not contain duplicates.");
+
+        var roles = await db.Roles
+            .Include(r => r.RolePermissions).ThenInclude(rp => rp.Permission)
+            .Where(r => ids.Contains(r.Id))
+            .ToListAsync(ct);
+        if (roles.Count != ids.Length)
+            throw new AppException("One or more roles were not found.", StatusCodes.Status404NotFound);
+        if (roles.Any(r => r.RolePermissions.Any(rp => !currentUser.HasPermission(rp.Permission.Key))))
+            throw new AppException("You cannot assign a role with permissions you do not have.", StatusCodes.Status403Forbidden);
+        return roles;
+    }
+
+    private async Task RevokeRefreshTokensAsync(Guid userId, CancellationToken ct)
+    {
+        var tokens = await db.RefreshTokens.Where(t => t.UserId == userId && t.RevokedAt == null).ToListAsync(ct);
+        foreach (var token in tokens) token.RevokedAt = DateTime.UtcNow;
+    }
+
+    private static string? NormalizeEmail(string? email) =>
+        string.IsNullOrWhiteSpace(email) ? null : email.Trim();
+
+    private static UserDetailDto ToDto(User user) =>
+        new(user.Id, user.Username, user.FullName, user.Email, user.Status, user.OrgUnitId, user.OrgUnit.Name,
+            user.LastLoginAt, user.UserRoles.Select(ur => new UserRoleDto(ur.RoleId, ur.Role.Name)).OrderBy(r => r.Name).ToArray());
+}

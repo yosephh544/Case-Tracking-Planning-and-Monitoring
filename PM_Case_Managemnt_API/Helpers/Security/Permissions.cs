@@ -28,6 +28,7 @@ public static class AppClaims
     public const string TenantId = "tenant_id";
     public const string OrgUnitId = "org_unit_id";
     public const string OrgPath = "org_path";
+    public const string AuthVersion = "auth_version";
     public const string Permission = "perm";
     public const string CaseId = "case_id";
     public const string CaseNumber = "case_number";

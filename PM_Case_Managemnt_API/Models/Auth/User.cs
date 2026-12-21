@@ -16,6 +16,7 @@ public class User : TenantEntity
     public int FailedLoginCount { get; set; }
     public DateTime? LockoutEndUtc { get; set; }
     public DateTime? LastLoginAt { get; set; }
+    public int AuthVersion { get; set; }
 
     public Guid OrgUnitId { get; set; }
     public OrgUnit OrgUnit { get; set; } = null!;

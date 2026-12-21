@@ -1,0 +1,106 @@
+<div class="page">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">PEOPLE & ACCESS</span>
+      <h1>Roles & permissions</h1>
+      <p>Define reusable access profiles for the work your teams perform.</p>
+    </div>
+    <button class="primary-button" type="button" (click)="openCreate()">Create role</button>
+  </header>
+
+  @if (error()) {
+    <app-alert type="error">{{ error() }}</app-alert>
+  }
+  @if (success()) {
+    <app-alert type="success">{{ success() }}</app-alert>
+  }
+
+  @if (formOpen()) {
+    <section class="panel editor" aria-labelledby="role-editor-title">
+      <div class="panel-heading">
+        <div>
+          <span class="eyebrow">{{ editingId() ? 'ROLE DETAILS' : 'NEW ROLE' }}</span>
+          <h2 id="role-editor-title">{{ editingId() ? 'Edit role' : 'Create role' }}</h2>
+        </div>
+        <button class="close-button" type="button" aria-label="Close form" (click)="closeForm()">×</button>
+      </div>
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <div class="form-grid">
+          <label class="field">
+            <span>Role name</span>
+            <input class="input" type="text" formControlName="name" maxlength="100" />
+            @if (form.controls.name.touched && form.controls.name.invalid) {
+              <small class="field-error">Enter a name up to 100 characters.</small>
+            }
+          </label>
+          <label class="field">
+            <span>Description <span class="optional">(optional)</span></span>
+            <input class="input" type="text" formControlName="description" maxlength="300" />
+          </label>
+        </div>
+
+        <fieldset class="permissions-fieldset">
+          <legend>Permissions</legend>
+          <p class="field-hint">You can only grant permissions that are already assigned to your own account.</p>
+          <div class="permission-grid">
+            @for (permission of permissionOptions(); track permission.key) {
+              <label class="permission-option">
+                <input
+                  type="checkbox"
+                  [checked]="selectedPermissions().includes(permission.key)"
+                  (change)="onPermissionChanged(permission.key, $event)"
+                />
+                <span>
+                  <strong>{{ permission.description }}</strong>
+                  <small>{{ permission.key }}</small>
+                </span>
+              </label>
+            } @empty {
+              <p class="field-hint">No assignable permissions are available for this account.</p>
+            }
+          </div>
+        </fieldset>
+
+        <div class="form-actions">
+          <button class="secondary-button" type="button" (click)="closeForm()">Cancel</button>
+          <button class="primary-button" type="submit" [disabled]="saving()">
+            {{ saving() ? 'Saving…' : editingId() ? 'Save changes' : 'Create role' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+
+  <section class="panel">
+    <div class="list-heading">
+      <div>
+        <h2>Available roles</h2>
+        <p>Roles with permissions outside your access are not shown.</p>
+      </div>
+      <span class="count">{{ roles().length }} {{ roles().length === 1 ? 'role' : 'roles' }}</span>
+    </div>
+    <div class="role-list" [attr.aria-busy]="loading()">
+      @for (role of roles(); track role.id) {
+        <article class="role-card">
+          <div class="role-info">
+            <span class="role-symbol" aria-hidden="true">R</span>
+            <div>
+              <h3>{{ role.name }}</h3>
+              <p>{{ role.description || 'No description provided.' }}</p>
+            </div>
+          </div>
+          <div class="permission-chips">
+            @for (key of role.permissionKeys; track key) {
+              <span class="permission-chip">{{ permissionDescription(key) }}</span>
+            } @empty {
+              <span class="permission-chip permission-empty">No permissions</span>
+            }
+          </div>
+          <button class="table-action" type="button" (click)="openEdit(role)">Edit role</button>
+        </article>
+      } @empty {
+        <div class="empty-state">{{ loading() ? 'Loading roles…' : 'No roles are available in your access scope.' }}</div>
+      }
+    </div>
+  </section>
+</div>

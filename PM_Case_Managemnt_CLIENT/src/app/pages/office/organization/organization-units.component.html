@@ -1,0 +1,99 @@
+<div class="page">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">ORGANIZATION</span>
+      <h1>Organization units</h1>
+      <p>Maintain the hierarchy that scopes employee access and administration.</p>
+    </div>
+    <button class="primary-button" type="button" (click)="openCreate()">Add unit</button>
+  </header>
+
+  @if (error()) {
+    <app-alert type="error">{{ error() }}</app-alert>
+  }
+  @if (success()) {
+    <app-alert type="success">{{ success() }}</app-alert>
+  }
+
+  @if (formOpen()) {
+    <section class="panel editor" aria-labelledby="unit-editor-title">
+      <div class="panel-heading">
+        <div>
+          <span class="eyebrow">{{ editingId() ? 'UNIT DETAILS' : 'NEW UNIT' }}</span>
+          <h2 id="unit-editor-title">{{ editingId() ? 'Edit organization unit' : 'Add organization unit' }}</h2>
+        </div>
+        <button class="close-button" type="button" aria-label="Close form" (click)="closeForm()">×</button>
+      </div>
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <div class="form-grid">
+          <label class="field">
+            <span>Unit name</span>
+            <input class="input" type="text" formControlName="name" maxlength="150" />
+            @if (form.controls.name.touched && form.controls.name.invalid) {
+              <small class="field-error">Enter a name up to 150 characters.</small>
+            }
+          </label>
+          <label class="field">
+            <span>Unit type</span>
+            <input class="input" type="text" formControlName="unitType" maxlength="50" placeholder="Department, branch, team…" />
+            @if (form.controls.unitType.touched && form.controls.unitType.invalid) {
+              <small class="field-error">Enter a unit type up to 50 characters.</small>
+            }
+          </label>
+          @if (!editingId()) {
+            <label class="field">
+              <span>Parent unit</span>
+              <select class="input" formControlName="parentUnitId">
+                <option value="" disabled>Select a parent unit</option>
+                @for (unit of units(); track unit.id) {
+                  <option [value]="unit.id">{{ unit.name }} · {{ unit.unitType }}</option>
+                }
+              </select>
+              @if (form.controls.parentUnitId.touched && !form.controls.parentUnitId.value) {
+                <small class="field-error">Choose a parent unit.</small>
+              }
+            </label>
+          } @else {
+            <div class="parent-summary">
+              <span>Parent unit</span>
+              <strong>{{ editingUnit()?.parentUnitName || 'Top-level unit' }}</strong>
+              <small>Moving a unit is not supported, to protect existing access scopes.</small>
+            </div>
+          }
+        </div>
+        <div class="form-actions">
+          <button class="secondary-button" type="button" (click)="closeForm()">Cancel</button>
+          <button class="primary-button" type="submit" [disabled]="saving()">
+            {{ saving() ? 'Saving…' : editingId() ? 'Save changes' : 'Create unit' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+
+  <section class="panel">
+    <div class="list-heading">
+      <div>
+        <h2>Structure</h2>
+        <p>{{ units().length }} organization {{ units().length === 1 ? 'unit' : 'units' }} in your scope</p>
+      </div>
+      <span class="scope-label">Your access scope</span>
+    </div>
+    <div class="unit-list" [attr.aria-busy]="loading()">
+      @for (unit of units(); track unit.id) {
+        <article class="unit-row">
+          <div class="unit-nesting" [style.padding-left.rem]="depth(unit.path) * 1.4">
+            <span class="unit-marker" [class.unit-marker-root]="depth(unit.path) === 0" aria-hidden="true"></span>
+            <div class="unit-copy">
+              <strong>{{ unit.name }}</strong>
+              <span>{{ unit.unitType }} · {{ unit.parentUnitName || 'Top-level unit' }}</span>
+            </div>
+          </div>
+          <button class="table-action" type="button" (click)="openEdit(unit)">Edit</button>
+        </article>
+      } @empty {
+        <div class="empty-state">{{ loading() ? 'Loading organization units…' : 'No organization units found in your scope.' }}</div>
+      }
+    </div>
+  </section>
+</div>

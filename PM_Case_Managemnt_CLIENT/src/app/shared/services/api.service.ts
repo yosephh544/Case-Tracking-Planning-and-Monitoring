@@ -27,6 +27,10 @@ export class ApiService {
     return this.unwrap(this.http.put<ApiResponse<T>>(this.url(path), body));
   }
 
+  patch<T>(path: string, body: unknown = {}): Observable<T> {
+    return this.unwrap(this.http.patch<ApiResponse<T>>(this.url(path), body));
+  }
+
   delete<T>(path: string): Observable<T> {
     return this.unwrap(this.http.delete<ApiResponse<T>>(this.url(path)));
   }

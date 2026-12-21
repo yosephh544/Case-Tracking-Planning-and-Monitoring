@@ -1,0 +1,203 @@
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormControl, FormGroup, Validators } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
+import { AuthService } from '../../../auth/auth.service';
+import { hashPassword } from '../../../auth/hash';
+import { ApiError, PagedRequest, PagedResult } from '../../../shared/models/api-response';
+import { UserListItem } from '../../../shared/models/auth.models';
+import { AdminRole, AdminUser, OrganizationUnit } from '../../../shared/models/admin.models';
+import { Permissions, UserStatus } from '../../../shared/models/enums';
+import { ApiService } from '../../../shared/services/api.service';
+
+@Component({
+  selector: 'app-user-management',
+  standalone: false,
+  templateUrl: './user-management.component.html',
+  styleUrl: './user-management.component.css',
+})
+export class UserManagementComponent implements OnInit {
+  readonly auth = inject(AuthService);
+  private readonly api = inject(ApiService);
+
+  readonly canManageUsers = this.auth.hasPermission(Permissions.UserManage);
+  readonly userStatus = UserStatus;
+  readonly request = signal<PagedRequest>({ page: 1, pageSize: 10, search: '' });
+  readonly result = signal<PagedResult<UserListItem> | null>(null);
+  readonly roles = signal<Pick<AdminRole, 'id' | 'name'>[]>([]);
+  readonly units = signal<OrganizationUnit[]>([]);
+  readonly selectedRoles = signal<string[]>([]);
+  readonly editingId = signal<string | null>(null);
+  readonly editingSelf = computed(() => this.editingId() === this.auth.user()?.id);
+  readonly formOpen = signal(false);
+  readonly loading = signal(false);
+  readonly loadingOptions = signal(false);
+  readonly saving = signal(false);
+  readonly error = signal<string | null>(null);
+  readonly success = signal<string | null>(null);
+
+  readonly form = new FormGroup({
+    username: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(100), Validators.pattern(/^[A-Za-z0-9._@-]+$/)],
+    }),
+    fullName: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(150)] }),
+    email: new FormControl('', { nonNullable: true, validators: [Validators.email, Validators.maxLength(256)] }),
+    password: new FormControl('', { nonNullable: true, validators: [Validators.minLength(8), Validators.maxLength(128)] }),
+    orgUnitId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+  });
+
+  ngOnInit(): void {
+    void this.load();
+    if (this.canManageUsers) void this.loadOptions();
+  }
+
+  search(term: string): void {
+    this.request.update((request) => ({ ...request, search: term.trim(), page: 1 }));
+    void this.load();
+  }
+
+  goTo(page: number): void {
+    this.request.update((request) => ({ ...request, page }));
+    void this.load();
+  }
+
+  openCreate(): void {
+    this.error.set(null);
+    this.success.set(null);
+    this.editingId.set(null);
+    this.form.controls.orgUnitId.enable();
+    this.selectedRoles.set([]);
+    this.form.reset({ username: '', fullName: '', email: '', password: '', orgUnitId: this.units()[0]?.id ?? '' });
+    this.formOpen.set(true);
+  }
+
+  async openEdit(user: UserListItem): Promise<void> {
+    this.error.set(null);
+    this.success.set(null);
+    this.editingId.set(user.id);
+    this.selectedRoles.set([]);
+    this.formOpen.set(true);
+    try {
+      const details = await firstValueFrom(this.api.get<AdminUser>(`/v1/users/${user.id}`));
+      this.form.reset({
+        username: details.username,
+        fullName: details.fullName,
+        email: details.email ?? '',
+        password: '',
+        orgUnitId: details.orgUnitId,
+      });
+      if (this.editingSelf()) this.form.controls.orgUnitId.disable();
+      else this.form.controls.orgUnitId.enable();
+      this.selectedRoles.set(details.roles.map((role) => role.id));
+    } catch (e) {
+      this.formOpen.set(false);
+      this.error.set(this.errorMessage(e, 'Could not load this employee.'));
+    }
+  }
+
+  closeForm(): void {
+    this.formOpen.set(false);
+    this.error.set(null);
+  }
+
+  toggleRole(id: string, checked: boolean): void {
+    this.selectedRoles.update((ids) => (checked ? [...ids, id] : ids.filter((roleId) => roleId !== id)));
+  }
+
+  onRoleChanged(id: string, event: Event): void {
+    if (event.target instanceof HTMLInputElement) this.toggleRole(id, event.target.checked);
+  }
+
+  async save(): Promise<void> {
+    this.error.set(null);
+    this.success.set(null);
+    this.form.markAllAsTouched();
+    if (this.form.invalid || this.selectedRoles().length === 0 || (!this.editingId() && !this.form.controls.password.value)) {
+      if (this.selectedRoles().length === 0) this.error.set('Select at least one role for this employee.');
+      else if (!this.editingId() && !this.form.controls.password.value) this.error.set('Enter a temporary password.');
+      return;
+    }
+
+    const values = this.form.getRawValue();
+    this.saving.set(true);
+    try {
+      if (this.editingId()) {
+        await firstValueFrom(
+          this.api.put(`/v1/users/${this.editingId()}`, {
+            fullName: values.fullName,
+            email: values.email || null,
+            orgUnitId: values.orgUnitId,
+            roleIds: this.selectedRoles(),
+          }),
+        );
+        this.success.set('Employee details updated.');
+      } else {
+        const passwordHash = await hashPassword(values.password);
+        await firstValueFrom(
+          this.api.post('/v1/users', {
+            username: values.username.trim(),
+            fullName: values.fullName,
+            email: values.email || null,
+            passwordHash,
+            orgUnitId: values.orgUnitId,
+            roleIds: this.selectedRoles(),
+          }),
+        );
+        this.success.set('Employee account created.');
+      }
+      this.formOpen.set(false);
+      await this.load();
+    } catch (e) {
+      this.error.set(this.errorMessage(e, 'Could not save this employee.'));
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  async setStatus(user: UserListItem, status: UserStatus): Promise<void> {
+    this.error.set(null);
+    this.success.set(null);
+    try {
+      await firstValueFrom(this.api.patch(`/v1/users/${user.id}/status`, { status }));
+      this.success.set(`${user.fullName}'s status is now ${status.toLowerCase()}.`);
+      await this.load();
+    } catch (e) {
+      this.error.set(this.errorMessage(e, 'Could not update this account status.'));
+    }
+  }
+
+  private async load(): Promise<void> {
+    this.loading.set(true);
+    this.error.set(null);
+    try {
+      const page = await firstValueFrom(
+        this.api.getPaged<UserListItem>('/v1/users', { ...this.request() }),
+      );
+      this.result.set(page);
+    } catch (e) {
+      this.error.set(this.errorMessage(e, 'Could not load employees.'));
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  private async loadOptions(): Promise<void> {
+    this.loadingOptions.set(true);
+    try {
+      const [roles, units] = await Promise.all([
+        firstValueFrom(this.api.get<Pick<AdminRole, 'id' | 'name'>[]>('/v1/users/assignable-roles')),
+        firstValueFrom(this.api.get<OrganizationUnit[]>('/v1/users/assignable-org-units')),
+      ]);
+      this.roles.set(roles);
+      this.units.set(units);
+    } catch (e) {
+      this.error.set(this.errorMessage(e, 'Could not load role and organization options.'));
+    } finally {
+      this.loadingOptions.set(false);
+    }
+  }
+
+  private errorMessage(error: unknown, fallback: string): string {
+    return error instanceof ApiError ? error.message : fallback;
+  }
+}
