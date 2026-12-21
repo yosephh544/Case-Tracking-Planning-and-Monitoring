@@ -1,28 +1,155 @@
+using System.Security.Claims;
+using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.IdentityModel.Tokens;
+using PM_Case_Managemnt_API.Data;
+using PM_Case_Managemnt_API.DTOS.Common;
+using PM_Case_Managemnt_API.Helpers;
+using PM_Case_Managemnt_API.Helpers.Security;
+using PM_Case_Managemnt_API.Models.Auth;
+using PM_Case_Managemnt_API.Services.Common;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// Database (SQL Server)
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"), sql => sql.EnableRetryOnFailure())
+        // Related rows always share a tenant, so the tenant filters can't hide one side of a required relationship.
+        .ConfigureWarnings(w => w.Ignore(CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning)));
 
-builder.Services.AddControllers();
+// Auth services
+builder.Services.AddOptions<JwtOptions>()
+    .Bind(builder.Configuration.GetSection(JwtOptions.Section))
+    .Validate(o => o.Key.Length >= 32, "Jwt:Key must be at least 32 characters.")
+    .ValidateOnStart();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddSingleton<TokenService>();
+builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<PublicAccessService>();
+
+var jwt = builder.Configuration.GetSection(JwtOptions.Section).Get<JwtOptions>() ?? new JwtOptions();
+void ConfigureBearer(JwtBearerOptions o, string audience)
+{
+    o.MapInboundClaims = false;
+    o.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidIssuer = jwt.Issuer,
+        ValidAudience = audience,
+        IssuerSigningKey = jwt.SigningKey(),
+        ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+        NameClaimType = ClaimTypes.Name,
+        RoleClaimType = ClaimTypes.Role,
+        ClockSkew = TimeSpan.FromSeconds(30),
+    };
+}
+builder.Services.AddAuthentication(AuthSchemes.Office)
+    .AddJwtBearer(AuthSchemes.Office, o => ConfigureBearer(o, jwt.OfficeAudience))
+    .AddJwtBearer(AuthSchemes.Public, o => ConfigureBearer(o, jwt.PublicAudience));
+
+builder.Services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
+builder.Services.AddSingleton<IAuthorizationHandler, PermissionHandler>();
+builder.Services.AddAuthorization(options =>
+{
+    // Secure by default: any endpoint without [AllowAnonymous] needs a signed-in employee.
+    options.FallbackPolicy = new AuthorizationPolicyBuilder(AuthSchemes.Office).RequireAuthenticatedUser().Build();
+});
+
+// Rate limits per client IP on the sign-in endpoints (brute force and case-number enumeration).
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = (ctx, ct) => new ValueTask(ctx.HttpContext.Response.WriteAsJsonAsync(
+        ApiResponse<object>.Fail("Too many attempts. Please wait a minute and try again."), ct));
+
+    static RateLimitPartition<string> PerIp(HttpContext ctx, int limit) =>
+        RateLimitPartition.GetFixedWindowLimiter(ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = limit, Window = TimeSpan.FromMinutes(1) });
+
+    options.AddPolicy("auth", ctx => PerIp(ctx, 10));
+    options.AddPolicy("public", ctx => PerIp(ctx, 20));
+});
+
+builder.Services.AddControllers()
+    // Enums travel as names ("InProgress"), matching the client's shared enums.
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
+    .ConfigureApiBehaviorOptions(options =>
+{
+    // Validation errors use the same ApiResponse envelope as everything else.
+    options.InvalidModelStateResponseFactory = ctx => new BadRequestObjectResult(ApiResponse<object>.Fail(
+        "One or more fields are invalid.",
+        ctx.ModelState.Where(e => e.Value?.Errors.Count > 0)
+            .ToDictionary(e => e.Key, e => e.Value!.Errors.Select(x => x.ErrorMessage).ToArray()),
+        ctx.HttpContext.TraceIdentifier));
+});
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+var corsOrigins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? [];
+if (corsOrigins.Length == 0 || corsOrigins.Any(origin => !IsCorsOrigin(origin)))
+{
+    throw new InvalidOperationException(
+        "Configure Cors:Origins with one or more exact HTTP or HTTPS portal origins.");
+}
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AngularClient", policy =>
-        policy.WithOrigins("http://localhost:4200")
+        policy.WithOrigins(corsOrigins)
             .AllowAnyHeader()
-            .AllowAnyMethod());
+            .AllowAnyMethod()
+            .AllowCredentials()); // needed for the refresh-token cookie
 });
+
+static bool IsCorsOrigin(string? origin)
+{
+    if (string.IsNullOrWhiteSpace(origin) || !Uri.TryCreate(origin, UriKind.Absolute, out var uri))
+    {
+        return false;
+    }
+
+    return (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+        && string.Equals(origin, uri.GetLeftPart(UriPartial.Authority), StringComparison.OrdinalIgnoreCase);
+}
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+app.UseExceptionHandler();
+
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
+    await DbSeeder.SeedAsync(app.Services);
+}
+else
+{
+    app.UseHsts();
+    app.UseHttpsRedirection();
 }
 
-app.UseCors("AngularClient");
+app.Use(async (ctx, next) =>
+{
+    var h = ctx.Response.Headers;
+    h.XContentTypeOptions = "nosniff";
+    h.XFrameOptions = "DENY";
+    h["Referrer-Policy"] = "no-referrer";
+    h.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
+    h.CacheControl = "no-store";
+    await next();
+});
 
+app.UseCors("AngularClient");
+app.UseRateLimiter();
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

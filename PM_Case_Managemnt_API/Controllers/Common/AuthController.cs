@@ -1,0 +1,64 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using PM_Case_Managemnt_API.DTOS.Auth;
+using PM_Case_Managemnt_API.DTOS.Common;
+using PM_Case_Managemnt_API.Services.Common;
+
+namespace PM_Case_Managemnt_API.Controllers.Common;
+
+[ApiController]
+[Route("api/v1/auth")]
+public sealed class AuthController(AuthService auth, IWebHostEnvironment env) : ControllerBase
+{
+    private const string RefreshCookie = "cts_refresh";
+
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
+    [HttpPost("login")]
+    public async Task<ActionResult<ApiResponse<LoginResponse>>> Login(LoginRequest request, CancellationToken ct)
+    {
+        var result = await auth.LoginAsync(request, ClientIp, ct);
+        SetRefreshCookie(result.RefreshToken, result.RefreshExpiresAt);
+        return ApiResponse<LoginResponse>.Ok(result.Response, "Signed in.");
+    }
+
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
+    [HttpPost("refresh")]
+    public async Task<ActionResult<ApiResponse<LoginResponse>>> Refresh(CancellationToken ct)
+    {
+        var result = await auth.RefreshAsync(Request.Cookies[RefreshCookie], ClientIp, ct);
+        SetRefreshCookie(result.RefreshToken, result.RefreshExpiresAt);
+        return ApiResponse<LoginResponse>.Ok(result.Response);
+    }
+
+    [AllowAnonymous]
+    [HttpPost("logout")]
+    public async Task<ActionResult<ApiResponse<object>>> Logout(CancellationToken ct)
+    {
+        await auth.LogoutAsync(Request.Cookies[RefreshCookie], ct);
+        Response.Cookies.Delete(RefreshCookie, CookieOptions(DateTime.UnixEpoch));
+        return ApiResponse<object>.Ok(new { }, "Signed out.");
+    }
+
+    [HttpGet("me")]
+    public async Task<ActionResult<ApiResponse<AuthUserDto>>> Me(CancellationToken ct) =>
+        ApiResponse<AuthUserDto>.Ok(await auth.GetUserAsync(Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), ct));
+
+    private string? ClientIp => HttpContext.Connection.RemoteIpAddress?.ToString();
+
+    // HttpOnly so scripts (and XSS) can't read it; scoped to the auth routes only.
+    private void SetRefreshCookie(string token, DateTime expires) =>
+        Response.Cookies.Append(RefreshCookie, token, CookieOptions(expires));
+
+    private CookieOptions CookieOptions(DateTime expires) => new()
+    {
+        HttpOnly = true,
+        Secure = !env.IsDevelopment() || Request.IsHttps,
+        SameSite = SameSiteMode.Strict,
+        Path = "/api/v1/auth",
+        Expires = expires,
+    };
+}

@@ -1,0 +1,37 @@
+using System.ComponentModel.DataAnnotations;
+using PM_Case_Managemnt_API.Models.Common;
+
+namespace PM_Case_Managemnt_API.Models.Auth;
+
+public class Role : TenantEntity
+{
+    [MaxLength(100)] public required string Name { get; set; }
+    [MaxLength(300)] public string? Description { get; set; }
+    public List<RolePermission> RolePermissions { get; set; } = [];
+}
+
+public class Permission : BaseEntity
+{
+    // e.g. "case.reassign"; the catalogue is Helpers/Security/Permissions.cs.
+    [MaxLength(100)] public required string Key { get; set; }
+    [MaxLength(300)] public string? Description { get; set; }
+}
+
+public class RolePermission
+{
+    public Guid RoleId { get; set; }
+    public Role Role { get; set; } = null!;
+    public Guid PermissionId { get; set; }
+    public Permission Permission { get; set; } = null!;
+}
+
+// A role is granted within an org unit; the user's scope is that unit's subtree.
+public class UserRole
+{
+    public Guid UserId { get; set; }
+    public User User { get; set; } = null!;
+    public Guid RoleId { get; set; }
+    public Role Role { get; set; } = null!;
+    public Guid OrgUnitId { get; set; }
+    public OrgUnit OrgUnit { get; set; } = null!;
+}

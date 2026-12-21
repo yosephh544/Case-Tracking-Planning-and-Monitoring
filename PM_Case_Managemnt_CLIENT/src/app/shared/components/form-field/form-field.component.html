@@ -1,0 +1,36 @@
+<div class="field">
+  <label class="field-label" [for]="id">{{ label() }}</label>
+  <div class="field-control">
+    <input
+      class="input"
+      [class.invalid]="error()"
+      [id]="id"
+      [type]="inputType"
+      [value]="value()"
+      [placeholder]="placeholder()"
+      [attr.autocomplete]="autocomplete()"
+      [attr.maxlength]="maxlength()"
+      [attr.aria-invalid]="!!error()"
+      [attr.aria-describedby]="error() ? id + '-error' : hint() ? id + '-hint' : null"
+      [disabled]="disabled()"
+      (input)="onInput($event)"
+      (blur)="onBlur()"
+    />
+    @if (type() === 'password') {
+      <button
+        type="button"
+        class="reveal"
+        (click)="revealed.set(!revealed())"
+        [attr.aria-label]="revealed() ? 'Hide password' : 'Show password'"
+        [attr.aria-pressed]="revealed()"
+      >
+        {{ revealed() ? 'Hide' : 'Show' }}
+      </button>
+    }
+  </div>
+  @if (error()) {
+    <p class="field-error" [id]="id + '-error'" role="alert">{{ error() }}</p>
+  } @else if (hint()) {
+    <p class="field-hint" [id]="id + '-hint'">{{ hint() }}</p>
+  }
+</div>

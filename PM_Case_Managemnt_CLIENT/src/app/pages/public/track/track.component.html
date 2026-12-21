@@ -1,0 +1,95 @@
+<section class="access-card card" aria-labelledby="track-title">
+  <div class="card-brand" aria-label="Case Tracking public service portal">
+    <span class="card-brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 32 32" fill="none">
+        <path d="M16 2.5 29 10v12L16 29.5 3 22V10L16 2.5Z" fill="currentColor" />
+        <path d="M11 11h10v10H11z" fill="#fff" />
+        <path d="M14 14h10v10H14z" fill="#41b9b0" />
+      </svg>
+    </span>
+    <span>Case Tracking</span>
+  </div>
+  <p class="card-caption">PUBLIC SERVICE PORTAL</p>
+  <h2 id="track-title">Access your case</h2>
+  <p class="card-intro">Track a submitted case securely, without creating an account.</p>
+
+  <div class="portal-tabs" role="group" aria-label="Public portal options">
+    <button
+      id="track-tab"
+      type="button"
+      [attr.aria-pressed]="activeTab() === 'track'"
+      [class.active]="activeTab() === 'track'"
+      (click)="activeTab.set('track')"
+    >Track existing case</button>
+    <button
+      id="request-tab"
+      type="button"
+      [attr.aria-pressed]="activeTab() === 'request'"
+      [class.active]="activeTab() === 'request'"
+      (click)="activeTab.set('request')"
+    >Submit a request</button>
+  </div>
+
+  @if (activeTab() === 'track') {
+    <div id="track-panel" role="region" aria-labelledby="track-title" aria-live="polite">
+      <div class="access-hint">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <circle cx="10" cy="10" r="7.5" />
+          <path d="M10 9v4m0-7h.01" />
+        </svg>
+        <p><strong>Accountless access:</strong> Verify with the National ID and case number used for your request.</p>
+      </div>
+
+      <form class="stack" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        @if (error()) {
+          <app-alert type="error">{{ error() }}</app-alert>
+        }
+        <app-form-field
+          label="National ID number"
+          formControlName="nationalId"
+          placeholder="e.g. ID-99824102"
+          autocomplete="off"
+          [maxlength]="32"
+          patternMessage="Enter your National ID as printed on your card."
+        />
+        <app-form-field
+          label="Case number"
+          formControlName="caseNumber"
+          placeholder="e.g. UTL-2026-004821"
+          autocomplete="off"
+          [maxlength]="20"
+          patternMessage="Use the format on your case confirmation, e.g. UTL-2026-004821."
+        />
+        <app-button type="submit" [loading]="loading()" block>
+          <span class="button-label">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M10 2.5 17 5v4.4c0 4.2-3 7-7 8.1-4-1.1-7-3.9-7-8.1V5l7-2.5Z" />
+              <path d="m7 9.8 2 2 4-4" />
+            </svg>
+            Verify and track case progress
+          </span>
+        </app-button>
+      </form>
+
+      <p class="privacy-note">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <rect x="4" y="8.5" width="12" height="9" rx="2" />
+          <path d="M6.5 8.5V6a3.5 3.5 0 0 1 7 0v2.5m-3.5 3v2" />
+        </svg>
+        Case details are checked securely. Your access ends when you close or reload this tab.
+      </p>
+    </div>
+  } @else {
+    <div id="request-panel" role="region" aria-labelledby="request-tab" aria-live="polite" class="request-unavailable">
+      <span class="request-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M12 3v18M3 12h18" />
+          <rect x="4" y="4" width="16" height="16" rx="4" />
+        </svg>
+      </span>
+      <h3>New service requests are coming soon</h3>
+      <p>Online request submission is not available yet. You can still use this portal to check the progress of a case already submitted.</p>
+      <button class="text-action" type="button" (click)="activeTab.set('track')">Track an existing case</button>
+    </div>
+  }
+</section>

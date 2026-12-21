@@ -1,0 +1,16 @@
+namespace PM_Case_Managemnt_API.Models.Common;
+
+// Shared enums, stored as strings in SQL Server (see AppDbContext.ConfigureConventions).
+// Anything admins must add without a deploy (roles, unit types, case types) is data, not an enum.
+
+public enum UserStatus { Active, Inactive, Locked }
+
+public enum CaseSource { External, Internal }
+
+public enum CaseStatus { Submitted, InProgress, PendingClient, Approved, Rejected, Completed, Closed }
+
+public enum SubcaseStatus { Pending, Open, InProgress, Approved, Rejected, Returned }
+
+public enum ExecutionMode { Sequential, Parallel }
+
+public enum SubcaseDecision { Approve, Reject, Return }

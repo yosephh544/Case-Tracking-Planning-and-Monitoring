@@ -1,0 +1,18 @@
+<nav class="pagination" aria-label="Pagination">
+  <span class="summary">Showing {{ from() }}–{{ to() }} of {{ totalCount() }}</span>
+  <div class="pages">
+    <button type="button" class="page" (click)="go(page() - 1)" [disabled]="page() <= 1" aria-label="Previous page">‹</button>
+    @for (p of pages(); track p) {
+      <button
+        type="button"
+        class="page"
+        [class.active]="p === page()"
+        [attr.aria-current]="p === page() ? 'page' : null"
+        (click)="go(p)"
+      >
+        {{ p }}
+      </button>
+    }
+    <button type="button" class="page" (click)="go(page() + 1)" [disabled]="page() >= totalPages()" aria-label="Next page">›</button>
+  </div>
+</nav>

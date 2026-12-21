@@ -1,0 +1,26 @@
+using System.ComponentModel.DataAnnotations;
+using PM_Case_Managemnt_API.Models.Common;
+
+namespace PM_Case_Managemnt_API.Models.Case;
+
+// External applicant. No login: identified by (TenantId, NationalId).
+public class Client : TenantEntity
+{
+    [MaxLength(32)] public required string NationalId { get; set; }
+    [MaxLength(150)] public required string FullName { get; set; }
+    [MaxLength(20)] public required string PhoneNumber { get; set; }
+}
+
+// Minimal case row so the public portal can verify Case Number + National ID.
+// Workflow, subcases and audit columns come with the case module.
+public class CaseRecord : TenantEntity
+{
+    [MaxLength(30)] public required string CaseNumber { get; set; }
+    public Guid? ClientId { get; set; }
+    public Client? Client { get; set; }
+    public CaseSource Source { get; set; }
+    public CaseStatus Status { get; set; } = CaseStatus.Submitted;
+    [MaxLength(150)] public required string Title { get; set; }
+    public DateTime? DueAt { get; set; }
+    public string? FormDataJson { get; set; }
+}
