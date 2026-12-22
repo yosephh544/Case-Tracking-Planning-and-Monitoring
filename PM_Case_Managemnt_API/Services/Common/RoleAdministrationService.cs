@@ -9,27 +9,9 @@ namespace PM_Case_Managemnt_API.Services.Common;
 
 public sealed class RoleAdministrationService(AppDbContext db, ICurrentUser currentUser)
 {
-    private static readonly IReadOnlyDictionary<string, string> PermissionDescriptions = new Dictionary<string, string>
-    {
-        [Permissions.UserView] = "View employee accounts",
-        [Permissions.UserManage] = "Create and manage employee accounts",
-        [Permissions.RoleManage] = "Manage roles and permissions",
-        [Permissions.OrgUnitManage] = "Manage organization units",
-        [Permissions.CaseView] = "View cases",
-        [Permissions.CaseCreate] = "Create cases",
-        [Permissions.CaseDecide] = "Make case decisions",
-        [Permissions.CaseReassign] = "Reassign cases",
-        [Permissions.CaseEscalate] = "Escalate cases",
-        [Permissions.ReportView] = "View reports",
-        [Permissions.WorkflowManage] = "Manage workflows",
-        [Permissions.SmsTemplateManage] = "Manage SMS templates",
-        [Permissions.TenantManage] = "Manage organization settings",
-        [Permissions.AuditView] = "View the audit log",
-    };
-
     public IReadOnlyList<PermissionOptionDto> GetAssignablePermissions() =>
         Permissions.All.Where(currentUser.HasPermission)
-            .Select(key => new PermissionOptionDto(key, PermissionDescriptions[key]))
+            .Select(key => new PermissionOptionDto(key, Permissions.Descriptions[key]))
             .ToArray();
 
     public async Task<IReadOnlyList<RoleDto>> ListAsync(CancellationToken ct)
@@ -115,7 +97,7 @@ public sealed class RoleAdministrationService(AppDbContext db, ICurrentUser curr
         var permissions = await db.Permissions.Where(p => keys.Contains(p.Key)).ToListAsync(ct);
         var existingKeys = permissions.Select(p => p.Key).ToHashSet(StringComparer.Ordinal);
         var missing = keys.Where(key => !existingKeys.Contains(key))
-            .Select(key => new Permission { Key = key, Description = PermissionDescriptions[key] })
+            .Select(key => new Permission { Key = key, Description = Permissions.Descriptions[key] })
             .ToList();
         db.Permissions.AddRange(missing);
         permissions.AddRange(missing);

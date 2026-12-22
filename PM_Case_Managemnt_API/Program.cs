@@ -159,6 +159,8 @@ static bool IsCorsOrigin(string? origin)
 
 var app = builder.Build();
 
+Permissions.Load(app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot"));
+
 app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())

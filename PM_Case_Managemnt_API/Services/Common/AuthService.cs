@@ -153,7 +153,7 @@ public sealed class AuthService(
     {
         var user = await db.Users.Include(u => u.OrgUnit).FirstOrDefaultAsync(u => u.Id == userId, ct)
             ?? throw new AppException("User not found.", StatusCodes.Status404NotFound);
-        var (roles, perms) = await GetRolesAndPermissionsAsync(user.Id, ct);
+        var (roles, perms) = await GetRolesAndPermissionsAsync(user, ct);
         return ToDto(user, roles, perms);
     }
 
@@ -190,7 +190,7 @@ public sealed class AuthService(
 
     private async Task<LoginResponse> IssueAccessAsync(User user, CancellationToken ct)
     {
-        var (roles, perms) = await GetRolesAndPermissionsAsync(user.Id, ct);
+        var (roles, perms) = await GetRolesAndPermissionsAsync(user, ct);
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
@@ -211,12 +211,15 @@ public sealed class AuthService(
         return new LoginResponse(token, expires, ToDto(user, roles, perms));
     }
 
-    private async Task<(List<string> Roles, List<string> Permissions)> GetRolesAndPermissionsAsync(Guid userId, CancellationToken ct)
+    private async Task<(List<string> Roles, List<string> Permissions)> GetRolesAndPermissionsAsync(User user, CancellationToken ct)
     {
+        var userId = user.Id;
         var roles = await db.UserRoles.Where(ur => ur.UserId == userId).Select(ur => ur.Role.Name).Distinct().ToListAsync(ct);
         var perms = await db.UserRoles.Where(ur => ur.UserId == userId)
             .SelectMany(ur => ur.Role.RolePermissions.Select(rp => rp.Permission.Key))
             .Distinct().ToListAsync(ct);
+        // The super admin gets every catalogue permission, so new modules need no role or seed changes.
+        if (user.IsSuperAdmin) perms = Permissions.All.Union(perms, StringComparer.Ordinal).ToList();
         return (roles, perms);
     }
 

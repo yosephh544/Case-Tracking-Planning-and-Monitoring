@@ -1,0 +1,17 @@
+{
+  "modules": [
+    {
+      "key": "administration",
+      "name": "Administration",
+      "permissions": [
+        { "key": "user.view", "description": "View employee accounts" },
+        { "key": "user.manage", "description": "Create and manage employee accounts" },
+        { "key": "role.manage", "description": "Manage roles and permissions" },
+        { "key": "org_unit.manage", "description": "Manage organization units" },
+        { "key": "sms_template.manage", "description": "Manage SMS templates" },
+        { "key": "tenant.manage", "description": "Manage organization settings" },
+        { "key": "audit.view", "description": "View the audit log" }
+      ]
+    }
+  ]
+}
