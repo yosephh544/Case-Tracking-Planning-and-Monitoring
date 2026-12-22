@@ -2220,6 +2220,189 @@ tbody tr:last-child td {
 }
 
 /* --------------------------------------------------------------------------
+   Public/auth shell (shared by public layout and staff sign-in)
+   -------------------------------------------------------------------------- */
+
+.public-shell {
+  position: relative;
+  display: flex;
+  min-height: 100vh;
+  overflow: hidden;
+  flex-direction: column;
+  isolation: isolate;
+  background: linear-gradient(155deg, #f7fbf9 0%, #f0f6fb 52%, #e9f3f5 100%);
+}
+
+.shell-bg {
+  position: absolute;
+  z-index: -1;
+  overflow: hidden;
+  inset: 0;
+  pointer-events: none;
+}
+
+.glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(12px);
+  animation: drift 17s ease-in-out infinite;
+}
+
+.glow-a {
+  top: -16rem;
+  left: -8rem;
+  width: 38rem;
+  height: 38rem;
+  background: radial-gradient(circle, rgba(20, 184, 166, 0.22), transparent 70%);
+}
+
+.glow-b {
+  right: -12rem;
+  bottom: -18rem;
+  width: 42rem;
+  height: 42rem;
+  background: radial-gradient(circle, rgba(36, 87, 230, 0.16), transparent 70%);
+  animation-delay: -8s;
+}
+
+.dots {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(15, 76, 102, 0.14) 1px, transparent 1px);
+  background-size: 26px 26px;
+  opacity: 0.55;
+  -webkit-mask-image: radial-gradient(ellipse at 70% 30%, #000, transparent 64%);
+  mask-image: radial-gradient(ellipse at 70% 30%, #000, transparent 64%);
+}
+
+.route-art {
+  position: absolute;
+  right: -4%;
+  bottom: -6%;
+  width: min(78vw, 900px);
+  height: auto;
+  opacity: 0.5;
+}
+
+.route-art path {
+  stroke: #7fb6bd;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-dasharray: 3 9;
+  animation: route-dash 22s linear infinite;
+}
+
+.route-art circle {
+  fill: #f7fbf9;
+  stroke: #4c9ca5;
+  stroke-width: 2;
+  filter: drop-shadow(0 0 6px rgba(20, 184, 166, 0.35));
+}
+
+@keyframes route-dash {
+  to { stroke-dashoffset: -240; }
+}
+
+.shell-header,
+.shell-footer {
+  position: relative;
+  z-index: 1;
+}
+
+.shell-header {
+  display: flex;
+  width: min(100%, 1200px);
+  margin: 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem clamp(1.1rem, 4vw, 2.5rem);
+}
+
+.shell-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid rgba(15, 118, 110, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.65);
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  backdrop-filter: blur(10px);
+}
+
+.chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-bright);
+  box-shadow: 0 0 0 4px rgba(20, 184, 166, 0.14);
+}
+
+.portal-main {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(1.5rem, 4vw, 3.25rem) clamp(1.1rem, 4vw, 2.5rem);
+}
+
+.shell-footer {
+  display: flex;
+  width: min(100%, 1200px);
+  margin: 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem clamp(1.1rem, 4vw, 2.5rem) 1.25rem;
+  border-top: 1px solid rgba(15, 76, 102, 0.09);
+  color: #5c7482;
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+
+.footer-brand {
+  color: var(--text-secondary);
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .shell-chip {
+    display: none;
+  }
+
+  .shell-header {
+    padding: 1rem 1rem 0.5rem;
+  }
+
+  .portal-main {
+    align-items: flex-start;
+    padding: 1.25rem 1rem 2rem;
+  }
+
+  .shell-footer {
+    justify-content: center;
+    padding: 0.8rem 1rem 1rem;
+    text-align: center;
+  }
+
+  .footer-brand {
+    display: none;
+  }
+
+  .route-art {
+    right: -30%;
+    width: 150vw;
+  }
+}
+
+/* --------------------------------------------------------------------------
    Public case-entry stage (scoped to .track-stage)
    -------------------------------------------------------------------------- */
 
@@ -2883,6 +3066,89 @@ body {
 
 /* Staff login extras sharing the public portal stage */
 
+.staff-auth-shell {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.staff-auth-shell .shell-header {
+  flex: 0 0 auto;
+  padding-top: clamp(0.65rem, 2vh, 1.25rem);
+  padding-bottom: clamp(0.4rem, 1.6vh, 1rem);
+}
+
+.staff-auth-shell .portal-main {
+  min-height: 0;
+  padding-top: clamp(0.4rem, 2vh, 2.25rem);
+  padding-bottom: clamp(0.4rem, 2vh, 2.25rem);
+}
+
+.staff-auth-shell .shell-footer {
+  flex: 0 0 auto;
+  padding-top: clamp(0.45rem, 1.4vh, 0.9rem);
+  padding-bottom: clamp(0.55rem, 1.8vh, 1.25rem);
+}
+
+.staff-stage {
+  width: min(100%, 1120px);
+  gap: clamp(1.5rem, 5vw, 4.5rem);
+}
+
+.staff-stage .stage-kicker {
+  margin-bottom: clamp(0.4rem, 1.4vh, 1rem);
+}
+
+.staff-stage .track-copy h1 {
+  font-size: clamp(2rem, min(4.6vw, 7.4vh), 4rem);
+  letter-spacing: -0.055em;
+}
+
+.staff-stage .stage-lead {
+  margin-top: clamp(0.55rem, 1.7vh, 1.2rem);
+  font-size: clamp(0.86rem, 1.9vh, 1.02rem);
+  line-height: 1.55;
+}
+
+.staff-stage .journey {
+  margin-top: clamp(0.85rem, 3vh, 2rem);
+}
+
+.staff-stage .journey-caption {
+  margin-top: clamp(0.35rem, 1.2vh, 0.7rem);
+}
+
+.staff-stage .trust-row {
+  margin-top: clamp(0.8rem, 2.6vh, 1.7rem);
+}
+
+.staff-stage .access-card {
+  padding: clamp(0.95rem, min(2.6vw, 3.4vh), 2.15rem);
+}
+
+.staff-stage .pass-title h2 {
+  font-size: clamp(1.2rem, min(2.5vw, 3.2vh), 1.65rem);
+}
+
+.staff-stage .pass-intro {
+  margin: clamp(0.4rem, 1.4vh, 0.8rem) 0 clamp(0.6rem, 1.9vh, 1.1rem);
+}
+
+.staff-stage .access-hint {
+  margin-bottom: clamp(0.55rem, 1.8vh, 1.1rem);
+  padding: clamp(0.5rem, 1.4vh, 0.8rem) 0.9rem;
+}
+
+.staff-stage form.stack {
+  gap: clamp(0.5rem, 1.8vh, 1.1rem);
+}
+
+.staff-stage .privacy-note {
+  margin-top: clamp(0.65rem, 2vh, 1.15rem);
+  padding-top: clamp(0.55rem, 1.6vh, 1rem);
+}
+
 .staff-stage .staff-access-card {
   width: 100%;
 }
@@ -2890,12 +3156,12 @@ body {
 .staff-stage .portal-link {
   display: flex;
   width: 100%;
-  min-height: 46px;
+  min-height: 44px;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  margin-top: 1rem;
-  padding: 0.6rem 0.85rem;
+  margin-top: clamp(0.55rem, 1.6vh, 1rem);
+  padding: 0.55rem 0.85rem;
   border: 1px solid var(--border);
   border-radius: 13px;
   background: var(--surface-soft);
@@ -2929,6 +3195,98 @@ body {
 
 .staff-stage .staff-access-card .privacy-note {
   margin-bottom: 0.25rem;
+}
+
+/* Staff sign-in stays on one screen: hide decorative copy on narrow/short viewports */
+@media (max-width: 960px) {
+  .staff-auth-shell .portal-main {
+    align-items: center;
+  }
+
+  .staff-auth-shell .staff-stage {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 0;
+  }
+
+  .staff-auth-shell .staff-stage .track-copy {
+    display: none;
+  }
+
+  .staff-auth-shell .staff-stage .access-card {
+    width: min(100%, 440px);
+  }
+}
+
+@media (max-height: 760px) {
+  .staff-stage .journey-caption {
+    display: none;
+  }
+
+  .staff-stage .trust-row {
+    margin-top: 0.75rem;
+  }
+
+  .staff-stage .trust-row li {
+    padding: 0.32rem 0.6rem;
+    font-size: 0.7rem;
+  }
+}
+
+@media (max-height: 680px) {
+  .staff-auth-shell .shell-footer {
+    padding-bottom: 0.5rem;
+    font-size: 0.68rem;
+  }
+
+  .staff-stage .track-copy h1 {
+    font-size: clamp(1.8rem, 5.6vh, 2.6rem);
+  }
+
+  .staff-stage .journey {
+    margin-top: 0.75rem;
+  }
+
+  .staff-stage .trust-row {
+    display: none;
+  }
+
+  .staff-stage .access-card {
+    padding: 0.9rem 1rem;
+    border-radius: 24px;
+  }
+
+  .staff-stage .pass-intro {
+    margin: 0.3rem 0 0.5rem;
+    font-size: 0.82rem;
+  }
+
+  .staff-stage .access-hint {
+    margin-bottom: 0.5rem;
+    padding: 0.45rem 0.75rem;
+  }
+
+  .staff-stage .privacy-note {
+    margin-top: 0.55rem;
+    padding-top: 0.5rem;
+    font-size: 0.7rem;
+  }
+}
+
+@media (max-height: 580px) {
+  .staff-stage .track-copy .journey {
+    display: none;
+  }
+
+  .staff-stage .pass-head .icon-tile {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+  }
+
+  .staff-stage .access-hint {
+    display: none;
+  }
 }
 
 /* --------------------------------------------------------------------------
