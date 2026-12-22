@@ -20,7 +20,6 @@ public sealed class JwtOptions
     [Required] public string PublicAudience { get; set; } = "";
     [Range(1, int.MaxValue)] public int AccessTokenMinutes { get; set; }
     [Range(1, int.MaxValue)] public int PublicTokenMinutes { get; set; }
-    [Range(1, int.MaxValue)] public int RefreshTokenDays { get; set; }
 
     public SymmetricSecurityKey SigningKey() => new(Encoding.UTF8.GetBytes(Key));
 }

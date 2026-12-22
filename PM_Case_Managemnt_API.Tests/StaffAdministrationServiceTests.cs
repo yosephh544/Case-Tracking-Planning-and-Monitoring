@@ -303,12 +303,13 @@ public sealed class StaffAdministrationServiceTests
             User = user,
             TokenHash = Hashing.Sha256Hex(token),
             ExpiresAt = DateTime.UtcNow.AddDays(1),
+            SessionStartedAt = DateTime.UtcNow,
         };
         db.AddRange(unit, user, refresh);
         await db.SaveChangesAsync();
 
         var jwt = Options.Create(TestJwt);
-        var service = new AuthService(db, new TokenService(jwt), new PasswordHasher<User>(), jwt, Options.Create(TestSecurity), NullLogger<AuthService>.Instance);
+        var service = new AuthService(db, new TokenService(jwt), new PasswordHasher<User>(), Options.Create(TestSecurity), NullLogger<AuthService>.Instance);
 
         var error = await Assert.ThrowsAsync<AppException>(() => service.RefreshAsync(token, null, default));
 
@@ -329,7 +330,7 @@ public sealed class StaffAdministrationServiceTests
         db.AddRange(unit, user);
         await db.SaveChangesAsync();
         var jwt = Options.Create(TestJwt);
-        var service = new AuthService(db, new TokenService(jwt), hasher, jwt, Options.Create(TestSecurity), NullLogger<AuthService>.Instance);
+        var service = new AuthService(db, new TokenService(jwt), hasher, Options.Create(TestSecurity), NullLogger<AuthService>.Instance);
         var wrong = new LoginRequest { Username = user.Username, PasswordHash = new string('b', 64) };
 
         await Assert.ThrowsAsync<AppException>(() => service.LoginAsync(wrong, null, default));
@@ -508,7 +509,7 @@ public sealed class StaffAdministrationServiceTests
     }
 
     private static readonly Guid TenantId = Guid.NewGuid();
-    private static readonly SecurityOptions TestSecurity = new() { MaxFailedLogins = 2, LockoutMinutes = 7 };
+    private static readonly SecurityOptions TestSecurity = new() { MaxFailedLogins = 2, LockoutMinutes = 7, SessionIdleMinutes = 30, SessionMaxHours = 8 };
     private static readonly JwtOptions TestJwt = new()
     {
         Key = new string('k', JwtOptions.MinKeyLength),
@@ -517,7 +518,6 @@ public sealed class StaffAdministrationServiceTests
         PublicAudience = "test-public",
         AccessTokenMinutes = 5,
         PublicTokenMinutes = 5,
-        RefreshTokenDays = 1,
     };
 
     private static AppDbContext CreateDb(TestCurrentUser caller)

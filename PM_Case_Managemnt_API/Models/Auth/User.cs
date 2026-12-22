@@ -36,6 +36,10 @@ public class RefreshToken : BaseEntity
     // Only the SHA-256 of the token is stored, so a database leak can't be replayed.
     [MaxLength(64)] public required string TokenHash { get; set; }
     public DateTime ExpiresAt { get; set; }
+
+    // Shared by every token rotated from one sign-in, so the whole session can be ended and time-limited.
+    public Guid SessionId { get; set; }
+    public DateTime SessionStartedAt { get; set; }
     public DateTime? RevokedAt { get; set; }
     [MaxLength(64)] public string? ReplacedByHash { get; set; }
     [MaxLength(64)] public string? CreatedByIp { get; set; }

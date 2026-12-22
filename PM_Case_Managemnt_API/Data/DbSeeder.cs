@@ -1,7 +1,5 @@
-using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using PM_Case_Managemnt_API.Helpers.Security;
 using PM_Case_Managemnt_API.Models.Auth;
 using PM_Case_Managemnt_API.Models.Case;
@@ -12,13 +10,13 @@ namespace PM_Case_Managemnt_API.Data;
 
 public static class DbSeeder
 {
-    // Adds catalogue permissions on every start. With Seed:AdminPassword set (Development only),
-    // also creates a first tenant, admin and a demo case when the database is empty.
+    // Adds catalogue permissions on every start. Also creates the development tenant,
+    // admin and demo case in an empty database.
     public static async Task SeedAsync(IServiceProvider services)
     {
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var seed = scope.ServiceProvider.GetRequiredService<IOptions<SeedOptions>>().Value;
+        var seed = SeedOptions.Development;
         var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<User>>();
 
         await db.Database.MigrateAsync();
@@ -35,8 +33,7 @@ public static class DbSeeder
                 .Select(p => new RolePermission { RoleId = role.Id, PermissionId = p.Id }));
         await db.SaveChangesAsync();
 
-        if (string.IsNullOrEmpty(seed.AdminPassword) || await db.Tenants.AnyAsync()) return;
-        Validator.ValidateObject(seed, new ValidationContext(seed), validateAllProperties: true);
+        if (await db.Tenants.AnyAsync()) return;
 
         var tenant = new Tenant { Name = seed.TenantName, Code = seed.TenantCode };
         var root = new OrgUnit { TenantId = tenant.Id, Name = seed.RootUnitName, UnitType = seed.RootUnitType, Path = "" };

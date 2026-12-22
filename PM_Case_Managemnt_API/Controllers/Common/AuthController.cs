@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 using PM_Case_Managemnt_API.DTOS.Auth;
 using PM_Case_Managemnt_API.DTOS.Common;
 using PM_Case_Managemnt_API.Helpers.Security;
@@ -11,7 +12,7 @@ namespace PM_Case_Managemnt_API.Controllers.Common;
 
 [ApiController]
 [Route("api/v1/auth")]
-public sealed class AuthController(AuthService auth, IWebHostEnvironment env) : ControllerBase
+public sealed class AuthController(AuthService auth, IOptions<SecurityOptions> security) : ControllerBase
 {
     private const string RefreshCookie = "cts_refresh";
 
@@ -72,7 +73,7 @@ public sealed class AuthController(AuthService auth, IWebHostEnvironment env) : 
     private CookieOptions CookieOptions(DateTime expires) => new()
     {
         HttpOnly = true,
-        Secure = !env.IsDevelopment() || Request.IsHttps,
+        Secure = security.Value.RefreshCookieRequiresHttps || Request.IsHttps,
         SameSite = SameSiteMode.Strict,
         Path = "/api/v1/auth",
         Expires = expires,

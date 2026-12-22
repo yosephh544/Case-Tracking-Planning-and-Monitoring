@@ -68,6 +68,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
         b.Entity<RefreshToken>(e =>
         {
             e.HasIndex(x => x.TokenHash).IsUnique();
+            e.HasIndex(x => x.SessionId);
             e.Ignore(x => x.IsActive);
         });
 
@@ -129,7 +130,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
         nameof(BaseEntity.RowVersion), nameof(BaseEntity.UpdatedAt), nameof(User.FailedLoginCount),
         nameof(User.LastLoginAt), nameof(User.LockoutEndUtc), nameof(User.AuthVersion),
     ];
-    private static readonly HashSet<string> Masked = [nameof(User.PasswordHash)];
+    private static readonly HashSet<string> Masked = [nameof(User.PasswordHash), nameof(Client.NationalId), nameof(Client.PhoneNumber)];
 
     public static bool IsAudited(Type type) => type != typeof(AuditLog) && type != typeof(RefreshToken);
 

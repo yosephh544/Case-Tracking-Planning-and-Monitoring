@@ -1,8 +1,8 @@
+import { productionHost } from './production-host';
+
 export const environment = {
-  apiUrl: 'https://api.example.com/api',
-  assetsUrl: 'https://api.example.com/assets',
+  ...productionHost,
   appName: 'Case Tracking',
   portal: 'public' as const,
   employeePortalPort: '',
-  publicPortalUrl: 'https://cases.example.com/track',
 };

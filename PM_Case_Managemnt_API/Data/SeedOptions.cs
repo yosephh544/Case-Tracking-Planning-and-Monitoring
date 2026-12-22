@@ -1,25 +1,38 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace PM_Case_Managemnt_API.Data;
 
-// "Seed" section: first tenant, admin and demo case for an empty Development database.
+// Development seed data for an empty database.
 public sealed class SeedOptions
 {
-    public const string Section = "Seed";
+    public static SeedOptions Development { get; } = new()
+    {
+        AdminPassword = "Admin@12345",
+        AdminUsername = "admin",
+        AdminFullName = "System Administrator",
+        AdminRoleName = "System Administrator",
+        TenantName = "Utility Organization",
+        TenantCode = "UTL",
+        RootUnitName = "Head Office",
+        RootUnitType = "Organization",
+        DemoCaseNumber = "UTL-2026-000001",
+        DemoCaseTitle = "New Utility Line Connection",
+        DemoCaseDueInDays = 10,
+        DemoClientName = "Demo Customer",
+        DemoClientNationalId = "ID-12345678",
+        DemoClientPhone = "+251900000000",
+    };
 
-    // Kept in appsettings.Local.json (not committed). Empty means nothing is seeded.
-    public string AdminPassword { get; set; } = "";
-    [Required] public string AdminUsername { get; set; } = "";
-    [Required] public string AdminFullName { get; set; } = "";
-    [Required] public string AdminRoleName { get; set; } = "";
-    [Required] public string TenantName { get; set; } = "";
-    [Required] public string TenantCode { get; set; } = "";
-    [Required] public string RootUnitName { get; set; } = "";
-    [Required] public string RootUnitType { get; set; } = "";
-    [Required] public string DemoCaseNumber { get; set; } = "";
-    [Required] public string DemoCaseTitle { get; set; } = "";
-    [Range(1, int.MaxValue)] public int DemoCaseDueInDays { get; set; }
-    [Required] public string DemoClientName { get; set; } = "";
-    [Required] public string DemoClientNationalId { get; set; } = "";
-    [Required] public string DemoClientPhone { get; set; } = "";
+    public required string AdminPassword { get; init; }
+    public required string AdminUsername { get; init; }
+    public required string AdminFullName { get; init; }
+    public required string AdminRoleName { get; init; }
+    public required string TenantName { get; init; }
+    public required string TenantCode { get; init; }
+    public required string RootUnitName { get; init; }
+    public required string RootUnitType { get; init; }
+    public required string DemoCaseNumber { get; init; }
+    public required string DemoCaseTitle { get; init; }
+    public required int DemoCaseDueInDays { get; init; }
+    public required string DemoClientName { get; init; }
+    public required string DemoClientNationalId { get; init; }
+    public required string DemoClientPhone { get; init; }
 }

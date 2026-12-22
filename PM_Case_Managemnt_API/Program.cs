@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using PM_Case_Managemnt_API.Data;
 using PM_Case_Managemnt_API.DTOS.Common;
@@ -37,14 +38,16 @@ builder.Services.AddOptions<JwtOptions>()
 builder.Services.AddOptions<SecurityOptions>()
     .Bind(builder.Configuration.GetSection(SecurityOptions.Section))
     .ValidateDataAnnotations()
+    .Validate<IOptions<JwtOptions>>((s, j) => s.SessionIdleMinutes > j.Value.AccessTokenMinutes,
+        "Security:SessionIdleMinutes must be longer than Jwt:AccessTokenMinutes, or active users are signed out.")
     .ValidateOnStart();
-builder.Services.Configure<SeedOptions>(builder.Configuration.GetSection(SeedOptions.Section));
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
-builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddScoped<IPasswordHasher<User>, ConfiguredPasswordHasher>();
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<OfficeTokenValidator>();
+builder.Services.AddSingleton<CaseLookupLimiter>();
 builder.Services.AddScoped<PublicAccessService>();
 builder.Services.AddScoped<UserAdministrationService>();
 builder.Services.AddScoped<RoleAdministrationService>();
