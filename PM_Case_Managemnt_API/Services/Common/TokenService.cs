@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.Extensions.Options;
@@ -9,15 +10,17 @@ namespace PM_Case_Managemnt_API.Services.Common;
 public sealed class JwtOptions
 {
     public const string Section = "Jwt";
+    public const int MinKeyLength = 32;
 
-    // At least 32 bytes. Set it with user-secrets or an environment variable, never in a committed file.
+    // At least MinKeyLength characters. Set it in appsettings.Local.json or an environment variable, never in a committed file.
     public string Key { get; set; } = "";
-    public string Issuer { get; set; } = "case-tracking-api";
-    public string OfficeAudience { get; set; } = "case-tracking-office";
-    public string PublicAudience { get; set; } = "case-tracking-public";
-    public int AccessTokenMinutes { get; set; } = 15;
-    public int PublicTokenMinutes { get; set; } = 30;
-    public int RefreshTokenDays { get; set; } = 7;
+    // The rest comes from appsettings.json; a missing value stops startup.
+    [Required] public string Issuer { get; set; } = "";
+    [Required] public string OfficeAudience { get; set; } = "";
+    [Required] public string PublicAudience { get; set; } = "";
+    [Range(1, int.MaxValue)] public int AccessTokenMinutes { get; set; }
+    [Range(1, int.MaxValue)] public int PublicTokenMinutes { get; set; }
+    [Range(1, int.MaxValue)] public int RefreshTokenDays { get; set; }
 
     public SymmetricSecurityKey SigningKey() => new(Encoding.UTF8.GetBytes(Key));
 }

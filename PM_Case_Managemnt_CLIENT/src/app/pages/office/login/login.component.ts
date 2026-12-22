@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../auth/auth.service';
+import { Examples, Limits, Patterns } from '../../../shared/limits';
 import { ApiError } from '../../../shared/models/api-response';
 import { environment } from '../../../../environments/environment';
 
@@ -15,7 +16,7 @@ import { environment } from '../../../../environments/environment';
           <path d="M470 0v134h-80v108h-94v123m424-292H590v104h-84v106H402m318 79H610v105h-94v109H398M0 670h118v-82h102v-96h94" />
         </svg>
         <div class="employee-story-content">
-          <a class="employee-brand" href="/" aria-label="Case Tracking employee portal">
+          <a class="employee-brand" href="/" [attr.aria-label]="appName + ' employee portal'">
             <span class="employee-brand-mark" aria-hidden="true">
               <svg viewBox="0 0 32 32" fill="none">
                 <path d="M16 2.5 29 10v12L16 29.5 3 22V10L16 2.5Z" fill="currentColor" />
@@ -23,7 +24,7 @@ import { environment } from '../../../../environments/environment';
                 <path d="M14 14h10v10H14z" fill="#B8AAFF" />
               </svg>
             </span>
-            <span>Case Tracking</span>
+            <span>{{ appName }}</span>
           </a>
           <div class="employee-story-copy">
             <p class="employee-kicker">INTERNAL MANAGEMENT PORTAL</p>
@@ -46,7 +47,7 @@ import { environment } from '../../../../environments/environment';
                 <path d="M14 14h10v10H14z" fill="#4d55b5" />
               </svg>
             </span>
-            <span><strong>Case Tracking</strong><small>Office &amp; Administration Portal</small></span>
+            <span><strong>{{ appName }}</strong><small>Office &amp; Administration Portal</small></span>
           </div>
 
           <section class="employee-card card" aria-labelledby="login-title">
@@ -63,16 +64,16 @@ import { environment } from '../../../../environments/environment';
               <app-form-field
                 label="Employee email or ID"
                 formControlName="username"
-                placeholder="e.g. j.doe@agency.gov"
+                [placeholder]="'e.g. ' + examples.username"
                 autocomplete="username"
-                [maxlength]="100"
+                [maxlength]="limits.username"
               />
               <app-form-field
                 label="Password"
                 type="password"
                 formControlName="password"
                 autocomplete="current-password"
-                [maxlength]="128"
+                [maxlength]="limits.passwordMax"
               />
               <app-button type="submit" [loading]="loading()" block>Sign in to workspace</app-button>
             </form>
@@ -99,13 +100,15 @@ export class LoginComponent {
   private readonly route = inject(ActivatedRoute);
 
   readonly form = inject(FormBuilder).nonNullable.group({
-    username: ['', [Validators.required, Validators.maxLength(100), Validators.pattern(/^[A-Za-z0-9._@-]+$/)]],
-    password: ['', [Validators.required, Validators.maxLength(128)]],
+    username: ['', [Validators.required, Validators.maxLength(Limits.username), Validators.pattern(Patterns.username)]],
+    password: ['', [Validators.required, Validators.maxLength(Limits.passwordMax)]],
   });
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
-  readonly publicPortalUrl =
-    environment.publicPortalUrl || `${window.location.protocol}//${window.location.hostname}:4200/track`;
+  readonly publicPortalUrl = environment.publicPortalUrl;
+  readonly appName = environment.appName;
+  readonly limits = Limits;
+  readonly examples = Examples;
 
   async submit(): Promise<void> {
     this.form.markAllAsTouched();

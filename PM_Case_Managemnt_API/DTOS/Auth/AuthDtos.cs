@@ -1,15 +1,16 @@
 using System.ComponentModel.DataAnnotations;
+using PM_Case_Managemnt_API.Helpers;
 using PM_Case_Managemnt_API.Models.Common;
 
 namespace PM_Case_Managemnt_API.DTOS.Auth;
 
 public sealed class LoginRequest
 {
-    [Required, MaxLength(100), RegularExpression(@"^[A-Za-z0-9._@-]+$")]
+    [Required, MaxLength(FieldLimits.Username), RegularExpression(InputPatterns.Username)]
     public string Username { get; set; } = "";
 
     // SHA-256 hex digest computed in the browser, never the plain password.
-    [Required, RegularExpression("^[a-f0-9]{64}$", ErrorMessage = "Password must be sent as a SHA-256 hex digest.")]
+    [Required, RegularExpression(InputPatterns.PasswordDigest, ErrorMessage = InputPatterns.PasswordDigestError)]
     public string PasswordHash { get; set; } = "";
 }
 
@@ -26,10 +27,10 @@ public sealed record AuthUserDto(
 
 public sealed class ChangePasswordRequest
 {
-    [Required, RegularExpression("^[a-f0-9]{64}$", ErrorMessage = "Password must be sent as a SHA-256 hex digest.")]
+    [Required, RegularExpression(InputPatterns.PasswordDigest, ErrorMessage = InputPatterns.PasswordDigestError)]
     public string CurrentPasswordHash { get; set; } = "";
 
-    [Required, RegularExpression("^[a-f0-9]{64}$", ErrorMessage = "Password must be sent as a SHA-256 hex digest.")]
+    [Required, RegularExpression(InputPatterns.PasswordDigest, ErrorMessage = InputPatterns.PasswordDigestError)]
     public string NewPasswordHash { get; set; } = "";
 }
 
@@ -38,10 +39,10 @@ public sealed record LoginResponse(string AccessToken, DateTime ExpiresAt, AuthU
 public sealed class PublicAccessRequest
 {
     // e.g. UTL-2026-004821
-    [Required, RegularExpression(@"^[A-Za-z]{2,5}-\d{4}-\d{4,8}$", ErrorMessage = "Enter a valid case number, for example UTL-2026-004821.")]
+    [Required, RegularExpression(InputPatterns.CaseNumber, ErrorMessage = "Enter the case number exactly as shown on your case confirmation.")]
     public string CaseNumber { get; set; } = "";
 
-    [Required, RegularExpression(@"^[A-Za-z0-9-]{4,32}$", ErrorMessage = "Enter a valid National ID.")]
+    [Required, RegularExpression(InputPatterns.NationalId, ErrorMessage = "Enter a valid National ID.")]
     public string NationalId { get; set; } = "";
 }
 

@@ -3,6 +3,7 @@ import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../auth/auth.service';
 import { hashPassword } from '../../../auth/hash';
+import { Limits, PageSizes, Patterns } from '../../../shared/limits';
 import { ApiError, PagedRequest, PagedResult } from '../../../shared/models/api-response';
 import { UserListItem } from '../../../shared/models/auth.models';
 import { AdminRole, AdminUser, OrganizationUnit } from '../../../shared/models/admin.models';
@@ -21,7 +22,8 @@ export class UserManagementComponent implements OnInit {
 
   readonly canManageUsers = this.auth.hasPermission(Permissions.UserManage);
   readonly userStatus = UserStatus;
-  readonly request = signal<PagedRequest>({ page: 1, pageSize: 10, search: '' });
+  readonly limits = Limits;
+  readonly request = signal<PagedRequest>({ page: 1, pageSize: PageSizes.users, search: '' });
   readonly result = signal<PagedResult<UserListItem> | null>(null);
   readonly roles = signal<Pick<AdminRole, 'id' | 'name'>[]>([]);
   readonly units = signal<OrganizationUnit[]>([]);
@@ -37,17 +39,17 @@ export class UserManagementComponent implements OnInit {
   readonly resetting = signal<UserListItem | null>(null);
   readonly resetPassword = new FormControl('', {
     nonNullable: true,
-    validators: [Validators.required, Validators.minLength(8), Validators.maxLength(128)],
+    validators: [Validators.required, Validators.minLength(Limits.passwordMin), Validators.maxLength(Limits.passwordMax)],
   });
 
   readonly form = new FormGroup({
     username: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.maxLength(100), Validators.pattern(/^[A-Za-z0-9._@-]+$/)],
+      validators: [Validators.required, Validators.maxLength(Limits.username), Validators.pattern(Patterns.username)],
     }),
-    fullName: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(150)] }),
-    email: new FormControl('', { nonNullable: true, validators: [Validators.email, Validators.maxLength(256)] }),
-    password: new FormControl('', { nonNullable: true, validators: [Validators.minLength(8), Validators.maxLength(128)] }),
+    fullName: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(Limits.name)] }),
+    email: new FormControl('', { nonNullable: true, validators: [Validators.email, Validators.maxLength(Limits.email)] }),
+    password: new FormControl('', { nonNullable: true, validators: [Validators.minLength(Limits.passwordMin), Validators.maxLength(Limits.passwordMax)] }),
     orgUnitId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   });
 

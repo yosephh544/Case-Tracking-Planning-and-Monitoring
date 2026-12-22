@@ -97,6 +97,12 @@ public sealed partial class SettingsAdministrationService(AppDbContext db, ICurr
             .ToPagedResultAsync(q, ct);
     }
 
+    // Read from the model so new record types show up in the filter by themselves.
+    public IReadOnlyList<string> ListAuditEntityTypes() =>
+        db.Model.GetEntityTypes().Select(t => t.ClrType)
+            .Where(AppDbContext.IsAudited)
+            .Select(t => t.Name).Distinct().Order(StringComparer.Ordinal).ToArray();
+
     private async Task<Tenant> LoadTenantAsync(CancellationToken ct) =>
         await db.Tenants.FirstOrDefaultAsync(t => t.Id == me.TenantId, ct)
         ?? throw new AppException("Organization not found.", StatusCodes.Status404NotFound);

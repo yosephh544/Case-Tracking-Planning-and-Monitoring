@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
+import { Limits } from '../../../shared/limits';
 import { ApiError } from '../../../shared/models/api-response';
 import { AdminRole, PermissionOption } from '../../../shared/models/admin.models';
 import { ApiService } from '../../../shared/services/api.service';
@@ -14,6 +15,7 @@ import { ApiService } from '../../../shared/services/api.service';
 export class RoleManagementComponent implements OnInit {
   private readonly api = inject(ApiService);
 
+  readonly limits = Limits;
   readonly roles = signal<AdminRole[]>([]);
   readonly permissionOptions = signal<PermissionOption[]>([]);
   readonly selectedPermissions = signal<string[]>([]);
@@ -25,8 +27,8 @@ export class RoleManagementComponent implements OnInit {
   readonly success = signal<string | null>(null);
 
   readonly form = new FormGroup({
-    name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(100)] }),
-    description: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(300)] }),
+    name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(Limits.roleName)] }),
+    description: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(Limits.description)] }),
   });
 
   ngOnInit(): void {

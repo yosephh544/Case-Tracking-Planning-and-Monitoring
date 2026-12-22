@@ -299,6 +299,7 @@
   font-size: 0.64rem;
   font-weight: 750;
   letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .page-context strong {

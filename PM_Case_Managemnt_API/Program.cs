@@ -17,6 +17,10 @@ using PM_Case_Managemnt_API.Services.Common;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Developer secrets live in appsettings.Local.json (not committed); environment variables still win.
+if (builder.Environment.IsDevelopment())
+    builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true).AddEnvironmentVariables();
+
 // Database (SQL Server)
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"), sql => sql.EnableRetryOnFailure())
@@ -26,8 +30,15 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 // Auth services
 builder.Services.AddOptions<JwtOptions>()
     .Bind(builder.Configuration.GetSection(JwtOptions.Section))
-    .Validate(o => o.Key.Length >= 32, "Jwt:Key must be at least 32 characters.")
+    .Validate(o => o.Key.Length >= JwtOptions.MinKeyLength,
+        $"Jwt:Key must be at least {JwtOptions.MinKeyLength} characters. In Development, set it in appsettings.Local.json (see appsettings.Local.example.json).")
+    .ValidateDataAnnotations()
     .ValidateOnStart();
+builder.Services.AddOptions<SecurityOptions>()
+    .Bind(builder.Configuration.GetSection(SecurityOptions.Section))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.Configure<SeedOptions>(builder.Configuration.GetSection(SeedOptions.Section));
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
@@ -41,6 +52,7 @@ builder.Services.AddScoped<OrganizationAdministrationService>();
 builder.Services.AddScoped<SettingsAdministrationService>();
 
 var jwt = builder.Configuration.GetSection(JwtOptions.Section).Get<JwtOptions>() ?? new JwtOptions();
+var security = builder.Configuration.GetSection(SecurityOptions.Section).Get<SecurityOptions>() ?? new SecurityOptions();
 void ConfigureBearer(JwtBearerOptions o, string audience)
 {
     o.MapInboundClaims = false;
@@ -52,7 +64,7 @@ void ConfigureBearer(JwtBearerOptions o, string audience)
         ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
         NameClaimType = ClaimTypes.Name,
         RoleClaimType = ClaimTypes.Role,
-        ClockSkew = TimeSpan.FromSeconds(30),
+        ClockSkew = TimeSpan.FromSeconds(security.TokenClockSkewSeconds),
     };
 }
 builder.Services.AddAuthentication(AuthSchemes.Office)
@@ -87,14 +99,14 @@ builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.OnRejected = (ctx, ct) => new ValueTask(ctx.HttpContext.Response.WriteAsJsonAsync(
-        ApiResponse<object>.Fail("Too many attempts. Please wait a minute and try again."), ct));
+        ApiResponse<object>.Fail("Too many attempts. Please wait a moment and try again."), ct));
 
-    static RateLimitPartition<string> PerIp(HttpContext ctx, int limit) =>
+    RateLimitPartition<string> PerIp(HttpContext ctx, int limit) =>
         RateLimitPartition.GetFixedWindowLimiter(ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            _ => new FixedWindowRateLimiterOptions { PermitLimit = limit, Window = TimeSpan.FromMinutes(1) });
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = limit, Window = TimeSpan.FromSeconds(security.RateLimitWindowSeconds) });
 
-    options.AddPolicy("auth", ctx => PerIp(ctx, 10));
-    options.AddPolicy("public", ctx => PerIp(ctx, 20));
+    options.AddPolicy(RateLimitPolicies.StaffSignIn, ctx => PerIp(ctx, security.StaffSignInRequestsPerWindow));
+    options.AddPolicy(RateLimitPolicies.PublicVerify, ctx => PerIp(ctx, security.PublicVerifyRequestsPerWindow));
 });
 
 builder.Services.AddControllers()
@@ -121,9 +133,10 @@ if (corsOrigins.Length == 0 || corsOrigins.Any(origin => !IsCorsOrigin(origin)))
         "Configure Cors:Origins with one or more exact HTTP or HTTPS portal origins.");
 }
 
+const string corsPolicy = "AngularClient";
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AngularClient", policy =>
+    options.AddPolicy(corsPolicy, policy =>
         policy.WithOrigins(corsOrigins)
             .AllowAnyHeader()
             .AllowAnyMethod()
@@ -167,7 +180,7 @@ app.Use(async (ctx, next) =>
     await next();
 });
 
-app.UseCors("AngularClient");
+app.UseCors(corsPolicy);
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

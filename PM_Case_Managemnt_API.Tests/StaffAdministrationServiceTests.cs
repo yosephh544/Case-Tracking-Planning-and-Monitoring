@@ -307,14 +307,49 @@ public sealed class StaffAdministrationServiceTests
         db.AddRange(unit, user, refresh);
         await db.SaveChangesAsync();
 
-        var jwt = Options.Create(new JwtOptions { Key = new string('k', 32) });
-        var service = new AuthService(db, new TokenService(jwt), new PasswordHasher<User>(), jwt, NullLogger<AuthService>.Instance);
+        var jwt = Options.Create(TestJwt);
+        var service = new AuthService(db, new TokenService(jwt), new PasswordHasher<User>(), jwt, Options.Create(TestSecurity), NullLogger<AuthService>.Instance);
 
         var error = await Assert.ThrowsAsync<AppException>(() => service.RefreshAsync(token, null, default));
 
         Assert.Equal(401, error.StatusCode);
         Assert.Null(refresh.RevokedAt);
         Assert.Single(await db.RefreshTokens.ToListAsync());
+    }
+
+    [Fact]
+    public async Task Login_LocksAccountAfterConfiguredFailures()
+    {
+        var caller = new TestCurrentUser(TenantId, $"/{Guid.NewGuid()}/");
+        await using var db = CreateDb(caller);
+        var unit = new OrgUnit { TenantId = TenantId, Name = "Operations", UnitType = "Department", Path = caller.OrgPath! };
+        var user = new User { TenantId = TenantId, Username = "case.officer", FullName = "Case Officer", OrgUnit = unit, OrgUnitId = unit.Id };
+        var hasher = new PasswordHasher<User>();
+        user.PasswordHash = hasher.HashPassword(user, new string('a', 64));
+        db.AddRange(unit, user);
+        await db.SaveChangesAsync();
+        var jwt = Options.Create(TestJwt);
+        var service = new AuthService(db, new TokenService(jwt), hasher, jwt, Options.Create(TestSecurity), NullLogger<AuthService>.Instance);
+        var wrong = new LoginRequest { Username = user.Username, PasswordHash = new string('b', 64) };
+
+        await Assert.ThrowsAsync<AppException>(() => service.LoginAsync(wrong, null, default));
+        Assert.Null(user.LockoutEndUtc);
+        await Assert.ThrowsAsync<AppException>(() => service.LoginAsync(wrong, null, default));
+
+        Assert.InRange(user.LockoutEndUtc!.Value, DateTime.UtcNow.AddMinutes(6), DateTime.UtcNow.AddMinutes(7));
+    }
+
+    [Fact]
+    public void AuditEntityTypes_ComeFromTheModelWithoutUnauditedTypes()
+    {
+        var caller = new TestCurrentUser(TenantId, "/x/");
+        using var db = CreateDb(caller);
+
+        var types = new SettingsAdministrationService(db, caller).ListAuditEntityTypes();
+
+        Assert.Contains(nameof(User), types);
+        Assert.DoesNotContain(nameof(AuditLog), types);
+        Assert.DoesNotContain(nameof(RefreshToken), types);
     }
 
     [Fact]
@@ -344,7 +379,7 @@ public sealed class StaffAdministrationServiceTests
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new Claim(AppClaims.AuthVersion, user.AuthVersion.ToString()),
         ];
-        var tokenService = new TokenService(Options.Create(new JwtOptions { Key = new string('k', 32) }));
+        var tokenService = new TokenService(Options.Create(TestJwt));
         var (token, _) = tokenService.CreateOfficeToken(claims);
         var principal = new ClaimsPrincipal(new ClaimsIdentity(
             new JsonWebTokenHandler().ReadJsonWebToken(token).Claims, "test"));
@@ -473,6 +508,17 @@ public sealed class StaffAdministrationServiceTests
     }
 
     private static readonly Guid TenantId = Guid.NewGuid();
+    private static readonly SecurityOptions TestSecurity = new() { MaxFailedLogins = 2, LockoutMinutes = 7 };
+    private static readonly JwtOptions TestJwt = new()
+    {
+        Key = new string('k', JwtOptions.MinKeyLength),
+        Issuer = "test",
+        OfficeAudience = "test-office",
+        PublicAudience = "test-public",
+        AccessTokenMinutes = 5,
+        PublicTokenMinutes = 5,
+        RefreshTokenDays = 1,
+    };
 
     private static AppDbContext CreateDb(TestCurrentUser caller)
     {

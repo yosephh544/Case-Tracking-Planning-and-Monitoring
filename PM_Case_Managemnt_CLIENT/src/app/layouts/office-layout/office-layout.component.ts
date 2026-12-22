@@ -1,6 +1,7 @@
 import { Component, ElementRef, HostListener, inject, signal, viewChild } from '@angular/core';
 import { AuthService } from '../../auth/auth.service';
 import { Permissions } from '../../shared/models/enums';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-office-layout',
@@ -124,7 +125,7 @@ import { Permissions } from '../../shared/models/enums';
             </svg>
           </button>
           <div class="page-context">
-            <span class="context-overline">CASE TRACKING</span>
+            <span class="context-overline">{{ appName }}</span>
             <strong>Team workspace</strong>
           </div>
           <div class="topbar-status"><span aria-hidden="true"></span> Staff portal</div>
@@ -184,6 +185,7 @@ import { Permissions } from '../../shared/models/enums';
 export class OfficeLayoutComponent {
   readonly auth = inject(AuthService);
   readonly permissions = Permissions;
+  readonly appName = environment.appName;
   readonly menuOpen = signal(false);
   readonly accountOpen = signal(false);
   private readonly account = viewChild<ElementRef<HTMLElement>>('account');

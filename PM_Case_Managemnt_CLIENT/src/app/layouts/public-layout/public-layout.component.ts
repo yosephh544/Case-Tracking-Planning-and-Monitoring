@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-public-layout',
@@ -12,7 +13,7 @@ import { Component } from '@angular/core';
           <circle cx="516" cy="484" r="6" /><circle cx="220" cy="492" r="6" /><circle cx="118" cy="670" r="6" />
         </svg>
         <div class="story-content">
-          <a class="portal-brand" routerLink="/track" aria-label="Case Tracking public portal">
+          <a class="portal-brand" routerLink="/track" [attr.aria-label]="appName + ' public portal'">
             <span class="brand-mark" aria-hidden="true">
               <svg viewBox="0 0 32 32" fill="none">
                 <path d="M16 2.5 29 10v12L16 29.5 3 22V10L16 2.5Z" fill="currentColor" />
@@ -20,7 +21,7 @@ import { Component } from '@angular/core';
                 <path d="M14 14h10v10H14z" fill="#6EE7D8" />
               </svg>
             </span>
-            <span>Case Tracking</span>
+            <span>{{ appName }}</span>
           </a>
           <div class="story-copy">
             <p class="story-kicker">PUBLIC SERVICE PORTAL</p>
@@ -59,4 +60,6 @@ import { Component } from '@angular/core';
   `,
   styleUrl: './layout.css',
 })
-export class PublicLayoutComponent {}
+export class PublicLayoutComponent {
+  readonly appName = environment.appName;
+}

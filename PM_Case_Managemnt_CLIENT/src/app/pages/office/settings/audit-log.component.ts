@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { Limits, PageSizes } from '../../../shared/limits';
 import { ApiError, PagedResult } from '../../../shared/models/api-response';
 import { AuditLogEntry } from '../../../shared/models/admin.models';
 import { ApiService } from '../../../shared/services/api.service';
@@ -25,11 +26,11 @@ import { ApiService } from '../../../shared/services/api.service';
       <section class="panel">
         <form class="filters" role="search" (submit)="$event.preventDefault(); apply({ search: term.value.trim() })">
           <label class="sr-only" for="a-search">Search by person or record id</label>
-          <input #term id="a-search" class="input" type="search" placeholder="Search person or record id" maxlength="100" />
+          <input #term id="a-search" class="input" type="search" placeholder="Search person or record id" [attr.maxlength]="limits.search" />
           <label class="sr-only" for="a-type">Record type</label>
           <select id="a-type" class="input" (change)="apply({ entityType: $any($event.target).value })">
             <option value="">All record types</option>
-            @for (t of entityTypes; track t) {
+            @for (t of entityTypes(); track t) {
               <option [value]="t">{{ t }}</option>
             }
           </select>
@@ -102,8 +103,9 @@ import { ApiService } from '../../../shared/services/api.service';
 export class AuditLogComponent implements OnInit {
   private readonly api = inject(ApiService);
 
-  readonly entityTypes = ['User', 'UserRole', 'Role', 'RolePermission', 'OrgUnit', 'SmsTemplate', 'Tenant', 'Permission'];
-  readonly filter = signal({ page: 1, pageSize: 25, search: '', entityType: '', from: '', to: '' });
+  readonly limits = Limits;
+  readonly entityTypes = signal<string[]>([]);
+  readonly filter = signal({ page: 1, pageSize: PageSizes.auditLog, search: '', entityType: '', from: '', to: '' });
   readonly result = signal<PagedResult<AuditLogEntry> | null>(null);
   readonly open = signal<number | null>(null);
   readonly loading = signal(false);
@@ -111,6 +113,7 @@ export class AuditLogComponent implements OnInit {
 
   ngOnInit(): void {
     void this.load();
+    void this.loadEntityTypes();
   }
 
   apply(change: Partial<{ search: string; entityType: string; from: string; to: string; page: number }>): void {
@@ -127,6 +130,15 @@ export class AuditLogComponent implements OnInit {
     }
   }
 
+  // The log still works without the filter options, so a failure here only leaves "All record types".
+  private async loadEntityTypes(): Promise<void> {
+    try {
+      this.entityTypes.set(await firstValueFrom(this.api.get<string[]>('/v1/admin/audit-logs/entity-types')));
+    } catch {
+      this.entityTypes.set([]);
+    }
+  }
+
   private async load(): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
@@ -134,7 +146,9 @@ export class AuditLogComponent implements OnInit {
       const f = this.filter();
       // Dates from the pickers are local days; send them as UTC instants, with "to" inclusive of that day.
       const from = f.from ? new Date(`${f.from}T00:00:00`).toISOString() : '';
-      const to = f.to ? new Date(new Date(`${f.to}T00:00:00`).getTime() + 86_400_000).toISOString() : '';
+      const end = new Date(`${f.to}T00:00:00`);
+      end.setDate(end.getDate() + 1);
+      const to = f.to ? end.toISOString() : '';
       this.result.set(await firstValueFrom(this.api.getPaged<AuditLogEntry>('/v1/admin/audit-logs', { ...f, from, to })));
     } catch (e) {
       this.error.set(e instanceof ApiError ? e.message : 'Could not load the audit log.');

@@ -1,20 +1,21 @@
 using System.ComponentModel.DataAnnotations;
+using PM_Case_Managemnt_API.Helpers;
 using PM_Case_Managemnt_API.Models.Common;
 
 namespace PM_Case_Managemnt_API.DTOS.Auth;
 
 public sealed class CreateUserRequest
 {
-    [Required, MaxLength(100), RegularExpression(@"^[A-Za-z0-9._@-]+$")]
+    [Required, MaxLength(FieldLimits.Username), RegularExpression(InputPatterns.Username)]
     public string Username { get; set; } = "";
 
-    [Required, MaxLength(150)]
+    [Required, MaxLength(FieldLimits.Name)]
     public string FullName { get; set; } = "";
 
-    [EmailAddress, MaxLength(256)]
+    [EmailAddress, MaxLength(FieldLimits.Email)]
     public string? Email { get; set; }
 
-    [Required, RegularExpression("^[a-f0-9]{64}$", ErrorMessage = "Password must be sent as a SHA-256 hex digest.")]
+    [Required, RegularExpression(InputPatterns.PasswordDigest, ErrorMessage = InputPatterns.PasswordDigestError)]
     public string PasswordHash { get; set; } = "";
 
     public Guid OrgUnitId { get; set; }
@@ -25,10 +26,10 @@ public sealed class CreateUserRequest
 
 public sealed class UpdateUserRequest
 {
-    [Required, MaxLength(150)]
+    [Required, MaxLength(FieldLimits.Name)]
     public string FullName { get; set; } = "";
 
-    [EmailAddress, MaxLength(256)]
+    [EmailAddress, MaxLength(FieldLimits.Email)]
     public string? Email { get; set; }
 
     public Guid OrgUnitId { get; set; }
@@ -61,16 +62,16 @@ public sealed record UserDetailDto(
 public sealed class ResetPasswordRequest
 {
     // SHA-256 hex digest of the temporary password, hashed in the browser like a sign-in.
-    [Required, RegularExpression("^[a-f0-9]{64}$", ErrorMessage = "Password must be sent as a SHA-256 hex digest.")]
+    [Required, RegularExpression(InputPatterns.PasswordDigest, ErrorMessage = InputPatterns.PasswordDigestError)]
     public string PasswordHash { get; set; } = "";
 }
 
 public sealed class RoleMutationRequest
 {
-    [Required, MaxLength(100)]
+    [Required, MaxLength(FieldLimits.RoleName)]
     public string Name { get; set; } = "";
 
-    [MaxLength(300)]
+    [MaxLength(FieldLimits.Description)]
     public string? Description { get; set; }
 
     [Required]
@@ -85,19 +86,19 @@ public sealed class CreateOrgUnitRequest
 {
     public Guid ParentUnitId { get; set; }
 
-    [Required, MaxLength(150)]
+    [Required, MaxLength(FieldLimits.Name)]
     public string Name { get; set; } = "";
 
-    [Required, MaxLength(50)]
+    [Required, MaxLength(FieldLimits.UnitType)]
     public string UnitType { get; set; } = "";
 }
 
 public sealed class UpdateOrgUnitRequest
 {
-    [Required, MaxLength(150)]
+    [Required, MaxLength(FieldLimits.Name)]
     public string Name { get; set; } = "";
 
-    [Required, MaxLength(50)]
+    [Required, MaxLength(FieldLimits.UnitType)]
     public string UnitType { get; set; } = "";
 }
 

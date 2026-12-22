@@ -131,9 +131,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
     ];
     private static readonly HashSet<string> Masked = [nameof(User.PasswordHash)];
 
+    public static bool IsAudited(Type type) => type != typeof(AuditLog) && type != typeof(RefreshToken);
+
     private AuditLog? BuildAudit(EntityEntry entry)
     {
-        if (entry.Entity is AuditLog or RefreshToken) return null;
+        if (!IsAudited(entry.Metadata.ClrType)) return null;
         if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted)) return null;
 
         var changes = new Dictionary<string, object?>();

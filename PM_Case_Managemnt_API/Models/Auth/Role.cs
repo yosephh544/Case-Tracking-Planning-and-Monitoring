@@ -1,12 +1,13 @@
 using System.ComponentModel.DataAnnotations;
+using PM_Case_Managemnt_API.Helpers;
 using PM_Case_Managemnt_API.Models.Common;
 
 namespace PM_Case_Managemnt_API.Models.Auth;
 
 public class Role : TenantEntity
 {
-    [MaxLength(100)] public required string Name { get; set; }
-    [MaxLength(300)] public string? Description { get; set; }
+    [MaxLength(FieldLimits.RoleName)] public required string Name { get; set; }
+    [MaxLength(FieldLimits.Description)] public string? Description { get; set; }
     public List<RolePermission> RolePermissions { get; set; } = [];
 }
 
@@ -14,7 +15,7 @@ public class Permission : BaseEntity
 {
     // e.g. "case.reassign"; the catalogue is Helpers/Security/Permissions.cs.
     [MaxLength(100)] public required string Key { get; set; }
-    [MaxLength(300)] public string? Description { get; set; }
+    [MaxLength(FieldLimits.Description)] public string? Description { get; set; }
 }
 
 public class RolePermission

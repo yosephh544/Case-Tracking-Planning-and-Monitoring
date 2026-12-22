@@ -2,11 +2,9 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { PublicAccessService } from '../../../auth/public-access.service';
+import { Examples, Limits, Patterns } from '../../../shared/limits';
 import { ApiError } from '../../../shared/models/api-response';
-
-// Same rules as PublicAccessRequest on the API.
-export const CASE_NUMBER_PATTERN = /^[A-Za-z]{2,5}-\d{4}-\d{4,8}$/;
-export const NATIONAL_ID_PATTERN = /^[A-Za-z0-9-]{4,32}$/;
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-track',
@@ -19,9 +17,12 @@ export class TrackComponent {
   private readonly router = inject(Router);
 
   readonly form = inject(FormBuilder).nonNullable.group({
-    caseNumber: ['', [Validators.required, Validators.pattern(CASE_NUMBER_PATTERN)]],
-    nationalId: ['', [Validators.required, Validators.pattern(NATIONAL_ID_PATTERN)]],
+    caseNumber: ['', [Validators.required, Validators.pattern(Patterns.caseNumber)]],
+    nationalId: ['', [Validators.required, Validators.pattern(Patterns.nationalId)]],
   });
+  readonly appName = environment.appName;
+  readonly limits = Limits;
+  readonly examples = Examples;
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly activeTab = signal<'track' | 'request'>('track');

@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { Limits, SmsSegment } from '../../../shared/limits';
 import { ApiError } from '../../../shared/models/api-response';
 import { SmsTemplate } from '../../../shared/models/admin.models';
 import { ApiService } from '../../../shared/services/api.service';
@@ -42,14 +43,14 @@ interface Draft extends SmsTemplate {
           <textarea
             class="input body"
             rows="3"
-            maxlength="480"
+            [attr.maxlength]="limits.smsBody"
             [id]="'body-' + $index"
             [value]="t.body"
             (input)="patch(t.key, { body: $any($event.target).value })"
           ></textarea>
           <div class="foot">
             <span class="field-hint">
-              {{ t.body.length }} / 480 characters · about {{ segments(t.body) }} SMS · placeholders:
+              {{ t.body.length }} / {{ limits.smsBody }} characters · about {{ segments(t.body) }} SMS · placeholders:
               @for (p of t.placeholders; track p) {
                 <code>{{ p }}</code>{{ $last ? '' : ', ' }}
               }
@@ -72,6 +73,7 @@ interface Draft extends SmsTemplate {
 })
 export class SmsTemplatesComponent implements OnInit {
   private readonly api = inject(ApiService);
+  readonly limits = Limits;
   readonly drafts = signal<Draft[]>([]);
   readonly error = signal<string | null>(null);
 
@@ -84,9 +86,8 @@ export class SmsTemplatesComponent implements OnInit {
     }
   }
 
-  // GSM-7 messages are 160 characters, or 153 per part when split.
   segments(body: string): number {
-    return body.length <= 160 ? 1 : Math.ceil(body.length / 153);
+    return body.length <= SmsSegment.single ? 1 : Math.ceil(body.length / SmsSegment.multipart);
   }
 
   async save(t: Draft): Promise<void> {

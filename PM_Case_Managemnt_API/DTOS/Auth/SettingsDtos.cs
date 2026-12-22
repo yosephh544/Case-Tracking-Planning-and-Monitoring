@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using PM_Case_Managemnt_API.DTOS.Common;
+using PM_Case_Managemnt_API.Helpers;
 
 namespace PM_Case_Managemnt_API.DTOS.Auth;
 
@@ -12,7 +13,7 @@ public sealed record SmsTemplateDto(
 
 public sealed class SmsTemplateRequest
 {
-    [Required, MaxLength(480)] public string Body { get; set; } = "";
+    [Required, MaxLength(FieldLimits.SmsBody)] public string Body { get; set; } = "";
     public bool IsActive { get; set; } = true;
     public byte[]? RowVersion { get; set; }
 }
@@ -23,9 +24,9 @@ public sealed record TenantSettingsDto(string Name, string Code, string? SmsSend
 
 public sealed class TenantSettingsRequest
 {
-    [Required, MaxLength(150)] public string Name { get; set; } = "";
+    [Required, MaxLength(FieldLimits.Name)] public string Name { get; set; } = "";
 
-    [RegularExpression(@"^[A-Za-z0-9 ]{1,11}$", ErrorMessage = "Use up to 11 letters, digits or spaces.")]
+    [RegularExpression(InputPatterns.SmsSenderId, ErrorMessage = "Use up to 11 letters, digits or spaces.")]
     public string? SmsSenderId { get; set; }
 
     [Required] public byte[] RowVersion { get; set; } = [];
@@ -35,7 +36,7 @@ public sealed class TenantSettingsRequest
 
 public sealed class AuditQuery : PagedRequest
 {
-    [MaxLength(100)] public string? EntityType { get; set; }
+    [MaxLength(FieldLimits.EntityType)] public string? EntityType { get; set; }
     public DateTime? From { get; set; }
     public DateTime? To { get; set; }
 }

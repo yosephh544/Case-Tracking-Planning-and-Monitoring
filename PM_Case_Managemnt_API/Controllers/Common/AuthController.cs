@@ -16,7 +16,7 @@ public sealed class AuthController(AuthService auth, IWebHostEnvironment env) : 
     private const string RefreshCookie = "cts_refresh";
 
     [AllowAnonymous]
-    [EnableRateLimiting("auth")]
+    [EnableRateLimiting(RateLimitPolicies.StaffSignIn)]
     [HttpPost("login")]
     public async Task<ActionResult<ApiResponse<LoginResponse>>> Login(LoginRequest request, CancellationToken ct)
     {
@@ -26,7 +26,7 @@ public sealed class AuthController(AuthService auth, IWebHostEnvironment env) : 
     }
 
     [AllowAnonymous]
-    [EnableRateLimiting("auth")]
+    [EnableRateLimiting(RateLimitPolicies.StaffSignIn)]
     [HttpPost("refresh")]
     public async Task<ActionResult<ApiResponse<LoginResponse>>> Refresh(CancellationToken ct)
     {
@@ -45,7 +45,7 @@ public sealed class AuthController(AuthService auth, IWebHostEnvironment env) : 
     }
 
     [Authorize(Policy = AuthPolicies.SignedIn)]
-    [EnableRateLimiting("auth")]
+    [EnableRateLimiting(RateLimitPolicies.StaffSignIn)]
     [HttpPost("change-password")]
     public async Task<ActionResult<ApiResponse<LoginResponse>>> ChangePassword(ChangePasswordRequest request, CancellationToken ct)
     {

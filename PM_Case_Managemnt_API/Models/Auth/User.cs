@@ -1,13 +1,14 @@
 using System.ComponentModel.DataAnnotations;
+using PM_Case_Managemnt_API.Helpers;
 using PM_Case_Managemnt_API.Models.Common;
 
 namespace PM_Case_Managemnt_API.Models.Auth;
 
 public class User : TenantEntity
 {
-    [MaxLength(100)] public required string Username { get; set; }
-    [MaxLength(150)] public required string FullName { get; set; }
-    [MaxLength(256)] public string? Email { get; set; }
+    [MaxLength(FieldLimits.Username)] public required string Username { get; set; }
+    [MaxLength(FieldLimits.Name)] public required string FullName { get; set; }
+    [MaxLength(FieldLimits.Email)] public string? Email { get; set; }
 
     // PBKDF2 hash of the SHA-256 digest the browser sends; the plain password never reaches the server.
     [MaxLength(500)] public string PasswordHash { get; set; } = "";

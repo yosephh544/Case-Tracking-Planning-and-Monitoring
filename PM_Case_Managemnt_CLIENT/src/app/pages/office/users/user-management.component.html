@@ -31,9 +31,9 @@
         <div class="form-grid">
           <label class="field">
             <span>Full name</span>
-            <input class="input" type="text" formControlName="fullName" autocomplete="name" maxlength="150" />
+            <input class="input" type="text" formControlName="fullName" autocomplete="name" [maxlength]="limits.name" />
             @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
-              <small class="field-error">Enter a name up to 150 characters.</small>
+              <small class="field-error">Enter a name up to {{ limits.name }} characters.</small>
             }
           </label>
 
@@ -44,7 +44,7 @@
               type="text"
               formControlName="username"
               autocomplete="username"
-              maxlength="100"
+              [maxlength]="limits.username"
               [readonly]="!!editingId()"
             />
             @if (form.controls.username.touched && form.controls.username.invalid) {
@@ -54,7 +54,7 @@
 
           <label class="field">
             <span>Email <span class="optional">(optional)</span></span>
-            <input class="input" type="email" formControlName="email" autocomplete="email" maxlength="256" />
+            <input class="input" type="email" formControlName="email" autocomplete="email" [maxlength]="limits.email" />
             @if (form.controls.email.touched && form.controls.email.invalid) {
               <small class="field-error">Enter a valid email address.</small>
             }
@@ -68,12 +68,12 @@
                 type="password"
                 formControlName="password"
                 autocomplete="new-password"
-                minlength="8"
-                maxlength="128"
+                [minlength]="limits.passwordMin"
+                [maxlength]="limits.passwordMax"
               />
-              <small class="field-hint">At least 8 characters. The password is never sent as plain text.</small>
+              <small class="field-hint">At least {{ limits.passwordMin }} characters. The password is never sent as plain text.</small>
               @if (form.controls.password.touched && form.controls.password.invalid) {
-                <small class="field-error">Use at least 8 characters.</small>
+                <small class="field-error">Use at least {{ limits.passwordMin }} characters.</small>
               }
             </label>
           }
@@ -136,10 +136,10 @@
       <form (submit)="$event.preventDefault(); confirmReset()">
         <label class="field">
           <span>Temporary password</span>
-          <input class="input" type="password" [formControl]="resetPassword" autocomplete="new-password" maxlength="128" />
+          <input class="input" type="password" [formControl]="resetPassword" autocomplete="new-password" [maxlength]="limits.passwordMax" />
           <small class="field-hint">Their current sessions end, and they must choose a new password at next sign-in.</small>
           @if (resetPassword.touched && resetPassword.invalid) {
-            <small class="field-error">Use at least 8 characters.</small>
+            <small class="field-error">Use at least {{ limits.passwordMin }} characters.</small>
           }
         </label>
         <div class="form-actions">
@@ -160,7 +160,7 @@
       </div>
       <form class="search-form" role="search" (submit)="$event.preventDefault(); search(term.value)">
         <label class="sr-only" for="employee-search">Search employees</label>
-        <input #term id="employee-search" class="input" type="search" placeholder="Search employees" maxlength="100" />
+        <input #term id="employee-search" class="input" type="search" placeholder="Search employees" [attr.maxlength]="limits.search" />
         <button class="secondary-button" type="submit">Search</button>
       </form>
     </div>

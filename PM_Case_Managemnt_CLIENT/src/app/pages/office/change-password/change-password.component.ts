@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../auth/auth.service';
+import { Limits } from '../../../shared/limits';
 import { ApiError } from '../../../shared/models/api-response';
 import { matchOther, strongPassword } from '../../../shared/validators';
 
@@ -25,16 +26,16 @@ import { matchOther, strongPassword } from '../../../shared/validators';
           @if (error()) {
             <app-alert type="error">{{ error() }}</app-alert>
           }
-          <app-form-field label="Current password" type="password" formControlName="current" autocomplete="current-password" [maxlength]="128" />
+          <app-form-field label="Current password" type="password" formControlName="current" autocomplete="current-password" [maxlength]="limits.passwordMax" />
           <app-form-field
             label="New password"
             type="password"
             formControlName="password"
             autocomplete="new-password"
-            [maxlength]="128"
-            hint="At least 8 characters with upper and lower case letters, a number and a symbol."
+            [maxlength]="limits.passwordMax"
+            [hint]="'At least ' + limits.passwordMin + ' characters with upper and lower case letters, a number and a symbol.'"
           />
-          <app-form-field label="Confirm new password" type="password" formControlName="confirm" autocomplete="new-password" [maxlength]="128" />
+          <app-form-field label="Confirm new password" type="password" formControlName="confirm" autocomplete="new-password" [maxlength]="limits.passwordMax" />
           <div class="form-actions">
             <button class="primary-button" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Change password' }}</button>
           </div>
@@ -50,6 +51,7 @@ import { matchOther, strongPassword } from '../../../shared/validators';
 })
 export class ChangePasswordComponent {
   readonly auth = inject(AuthService);
+  readonly limits = Limits;
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder).nonNullable;
 

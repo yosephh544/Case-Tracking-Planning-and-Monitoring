@@ -6,8 +6,8 @@ describe('hash', () => {
   });
 
   it('hashes passwords with the prefix the API expects', async () => {
-    // Same value the API seeds for Admin@12345 (AuthService.HashForStorage).
-    expect(await hashPassword('Admin@12345')).toBe(await sha256Hex('case-tracking|Admin@12345'));
-    expect(await hashPassword('Admin@12345')).toMatch(/^[a-f0-9]{64}$/);
+    // Same digest the API stores for this password (AuthService.HashForStorage).
+    expect(await hashPassword('Sample@1234')).toBe(await sha256Hex('case-tracking|Sample@1234'));
+    expect(await hashPassword('Sample@1234')).toMatch(/^[a-f0-9]{64}$/);
   });
 });

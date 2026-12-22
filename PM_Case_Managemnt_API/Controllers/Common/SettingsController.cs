@@ -34,4 +34,9 @@ public sealed class SettingsController(SettingsAdministrationService settings) :
     [HttpGet("audit-logs")]
     public async Task<ActionResult<ApiResponse<PagedResult<AuditLogDto>>>> AuditLogs([FromQuery] AuditQuery query, CancellationToken ct) =>
         ApiResponse<PagedResult<AuditLogDto>>.Ok(await settings.ListAuditAsync(query, ct));
+
+    [HasPermission(Permissions.AuditView)]
+    [HttpGet("audit-logs/entity-types")]
+    public ActionResult<ApiResponse<IReadOnlyList<string>>> AuditEntityTypes() =>
+        ApiResponse<IReadOnlyList<string>>.Ok(settings.ListAuditEntityTypes());
 }

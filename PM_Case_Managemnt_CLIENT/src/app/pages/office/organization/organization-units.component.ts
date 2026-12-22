@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
+import { Limits } from '../../../shared/limits';
 import { ApiError } from '../../../shared/models/api-response';
 import { OrganizationUnit } from '../../../shared/models/admin.models';
 import { ApiService } from '../../../shared/services/api.service';
@@ -14,6 +15,7 @@ import { ApiService } from '../../../shared/services/api.service';
 export class OrganizationUnitsComponent implements OnInit {
   private readonly api = inject(ApiService);
 
+  readonly limits = Limits;
   readonly units = signal<OrganizationUnit[]>([]);
   readonly editingId = signal<string | null>(null);
   readonly editingUnit = computed(() => this.units().find((unit) => unit.id === this.editingId()) ?? null);
@@ -24,8 +26,8 @@ export class OrganizationUnitsComponent implements OnInit {
   readonly success = signal<string | null>(null);
 
   readonly form = new FormGroup({
-    name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(150)] }),
-    unitType: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(50)] }),
+    name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(Limits.name)] }),
+    unitType: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(Limits.unitType)] }),
     parentUnitId: new FormControl('', { nonNullable: true }),
   });
 

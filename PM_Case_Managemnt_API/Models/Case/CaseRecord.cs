@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using PM_Case_Managemnt_API.Helpers;
 using PM_Case_Managemnt_API.Models.Common;
 
 namespace PM_Case_Managemnt_API.Models.Case;
@@ -6,8 +7,8 @@ namespace PM_Case_Managemnt_API.Models.Case;
 // External applicant. No login: identified by (TenantId, NationalId).
 public class Client : TenantEntity
 {
-    [MaxLength(32)] public required string NationalId { get; set; }
-    [MaxLength(150)] public required string FullName { get; set; }
+    [MaxLength(FieldLimits.NationalId)] public required string NationalId { get; set; }
+    [MaxLength(FieldLimits.Name)] public required string FullName { get; set; }
     [MaxLength(20)] public required string PhoneNumber { get; set; }
 }
 

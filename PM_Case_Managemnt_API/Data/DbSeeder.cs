@@ -1,5 +1,7 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using PM_Case_Managemnt_API.Helpers.Security;
 using PM_Case_Managemnt_API.Models.Auth;
 using PM_Case_Managemnt_API.Models.Case;
@@ -16,7 +18,7 @@ public static class DbSeeder
     {
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+        var seed = scope.ServiceProvider.GetRequiredService<IOptions<SeedOptions>>().Value;
         var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<User>>();
 
         await db.Database.MigrateAsync();
@@ -28,40 +30,40 @@ public static class DbSeeder
         // Existing databases: the built-in administrator role picks up permissions added to the catalogue later.
         var allPermissions = await db.Permissions.ToListAsync();
         foreach (var role in await db.Roles.IgnoreQueryFilters().Include(r => r.RolePermissions)
-                     .Where(r => r.Name == "System Administrator").ToListAsync())
+                     .Where(r => r.Name == seed.AdminRoleName).ToListAsync())
             role.RolePermissions.AddRange(allPermissions.Where(p => role.RolePermissions.All(rp => rp.PermissionId != p.Id))
                 .Select(p => new RolePermission { RoleId = role.Id, PermissionId = p.Id }));
         await db.SaveChangesAsync();
 
-        var adminPassword = config["Seed:AdminPassword"];
-        if (string.IsNullOrEmpty(adminPassword) || await db.Tenants.AnyAsync()) return;
+        if (string.IsNullOrEmpty(seed.AdminPassword) || await db.Tenants.AnyAsync()) return;
+        Validator.ValidateObject(seed, new ValidationContext(seed), validateAllProperties: true);
 
-        var tenant = new Tenant { Name = "Utility Organization", Code = "UTL" };
-        var root = new OrgUnit { TenantId = tenant.Id, Name = "Head Office", UnitType = "Organization", Path = "" };
+        var tenant = new Tenant { Name = seed.TenantName, Code = seed.TenantCode };
+        var root = new OrgUnit { TenantId = tenant.Id, Name = seed.RootUnitName, UnitType = seed.RootUnitType, Path = "" };
         root.Path = $"/{root.Id}/";
-        var adminRole = new Role { TenantId = tenant.Id, Name = "System Administrator" };
+        var adminRole = new Role { TenantId = tenant.Id, Name = seed.AdminRoleName };
         adminRole.RolePermissions = (await db.Permissions.ToListAsync()).Select(p => new RolePermission { Permission = p, Role = adminRole }).ToList();
 
         var admin = new User
         {
             TenantId = tenant.Id,
-            Username = config["Seed:AdminUsername"] ?? "admin",
-            FullName = "System Administrator",
+            Username = seed.AdminUsername,
+            FullName = seed.AdminFullName,
             OrgUnitId = root.Id,
         };
-        admin.PasswordHash = AuthService.HashForStorage(hasher, admin, adminPassword);
+        admin.PasswordHash = AuthService.HashForStorage(hasher, admin, seed.AdminPassword);
         admin.UserRoles.Add(new UserRole { Role = adminRole, OrgUnitId = root.Id });
 
-        var client = new Client { TenantId = tenant.Id, NationalId = "ID-12345678", FullName = "Demo Customer", PhoneNumber = "+251900000000" };
+        var client = new Client { TenantId = tenant.Id, NationalId = seed.DemoClientNationalId, FullName = seed.DemoClientName, PhoneNumber = seed.DemoClientPhone };
         var demoCase = new CaseRecord
         {
             TenantId = tenant.Id,
-            CaseNumber = "UTL-2026-000001",
+            CaseNumber = seed.DemoCaseNumber,
             Client = client,
             Source = CaseSource.External,
             Status = CaseStatus.InProgress,
-            Title = "New Utility Line Connection",
-            DueAt = DateTime.UtcNow.AddDays(10),
+            Title = seed.DemoCaseTitle,
+            DueAt = DateTime.UtcNow.AddDays(seed.DemoCaseDueInDays),
         };
 
         db.AddRange(tenant, root, adminRole, admin, client, demoCase);

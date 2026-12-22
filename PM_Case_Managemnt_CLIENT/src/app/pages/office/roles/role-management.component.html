@@ -28,14 +28,14 @@
         <div class="form-grid">
           <label class="field">
             <span>Role name</span>
-            <input class="input" type="text" formControlName="name" maxlength="100" />
+            <input class="input" type="text" formControlName="name" [maxlength]="limits.roleName" />
             @if (form.controls.name.touched && form.controls.name.invalid) {
-              <small class="field-error">Enter a name up to 100 characters.</small>
+              <small class="field-error">Enter a name up to {{ limits.roleName }} characters.</small>
             }
           </label>
           <label class="field">
             <span>Description <span class="optional">(optional)</span></span>
-            <input class="input" type="text" formControlName="description" maxlength="300" />
+            <input class="input" type="text" formControlName="description" [maxlength]="limits.description" />
           </label>
         </div>
 

@@ -28,16 +28,16 @@
         <div class="form-grid">
           <label class="field">
             <span>Unit name</span>
-            <input class="input" type="text" formControlName="name" maxlength="150" />
+            <input class="input" type="text" formControlName="name" [maxlength]="limits.name" />
             @if (form.controls.name.touched && form.controls.name.invalid) {
-              <small class="field-error">Enter a name up to 150 characters.</small>
+              <small class="field-error">Enter a name up to {{ limits.name }} characters.</small>
             }
           </label>
           <label class="field">
             <span>Unit type</span>
-            <input class="input" type="text" formControlName="unitType" maxlength="50" placeholder="Department, branch, team…" />
+            <input class="input" type="text" formControlName="unitType" [maxlength]="limits.unitType" placeholder="Department, branch, team…" />
             @if (form.controls.unitType.touched && form.controls.unitType.invalid) {
-              <small class="field-error">Enter a unit type up to 50 characters.</small>
+              <small class="field-error">Enter a unit type up to {{ limits.unitType }} characters.</small>
             }
           </label>
           @if (!editingId()) {

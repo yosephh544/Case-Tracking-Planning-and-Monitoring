@@ -4,6 +4,13 @@ Initial .NET 10 API and Angular client foundation.
 
 ## Run locally
 
+Create your local secrets file (git ignores it), then set `Jwt:Key` (32+ random characters) and
+`Seed:AdminPassword` (the first admin's password, used only when the database is empty):
+
+```powershell
+Copy-Item PM_Case_Managemnt_API/appsettings.Local.example.json PM_Case_Managemnt_API/appsettings.Local.json
+```
+
 Start the API:
 
 ```powershell
@@ -14,11 +21,13 @@ Requires SQL Server. The Development connection string in
 `PM_Case_Managemnt_API/appsettings.Development.json` uses `localhost` with Windows authentication;
 change it if your instance differs. In Development the API applies migrations and seeds on start:
 
-- Office portal: username `admin`, password `Admin@12345`
-- Public portal: case `UTL-2026-000001`, National ID `ID-12345678`
+- Office portal: `Seed:AdminUsername` with the `Seed:AdminPassword` from your local file
+- Public portal: `Seed:DemoCaseNumber` and `Seed:DemoClientNationalId`
+
+The other seed values are in `appsettings.Development.json`.
 
 For any other environment set `ConnectionStrings__DefaultConnection` and `Jwt__Key` (32+ characters)
-as environment variables or user-secrets, and apply pending migrations with `dotnet ef database update`
+as environment variables, and apply pending migrations with `dotnet ef database update`
 before deploying. The latest migration adds `Users.AuthVersion` for immediate invalidation of staff
 access tokens when account status, role assignments, or role permissions change.
 
@@ -54,6 +63,16 @@ Use the real scheme, host, and port for each portal (no trailing slash or wildca
 then restart the API. Startup fails with a clear error if an environment has no
 valid CORS origins configured. Credentialed auth requests require exact origins.
 
+## Configuration
+
+Don't hardcode values that differ between environments or that someone may want to change:
+
+- API: `appsettings.json` holds token lifetimes (`Jwt`) and the lockout and rate limits (`Security`).
+  Environment variables override them, for example `Security__LockoutMinutes=30`. Startup fails if one is missing.
+- API: field lengths and input formats are in `Helpers/FieldLimits.cs`; the client mirrors them in
+  `src/app/shared/limits.ts`, along with page sizes and placeholder examples. Change both together.
+- Client: URLs, ports and the app name are in `src/environments/`.
+
 ## Production client builds
 
 Before building, replace `example.com` in
@@ -76,8 +95,8 @@ Angular route fallback separately. Add the deployed portal origins to the API's
 
 - **Office portal** (`/office`): username + password. The browser sends only a SHA-256 digest of the
   password; the API stores a PBKDF2 hash of that digest. Access tokens (JWT, 15 min) are kept in memory;
-  the rotating refresh token is an HttpOnly, SameSite=Strict cookie. Five failed attempts lock the
-  account for 15 minutes, and a replayed refresh token signs the user out everywhere.
+  the rotating refresh token is an HttpOnly, SameSite=Strict cookie. By default five failed attempts lock
+  the account for 15 minutes (`Security` settings), and a replayed refresh token signs the user out everywhere.
 - **Public portal** (`/track`): no account. Case Number + National ID returns a 30-minute token that
   only works on `/api/v1/public/*` endpoints for that case.
 

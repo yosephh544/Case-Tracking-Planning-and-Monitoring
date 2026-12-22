@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using PM_Case_Managemnt_API.Helpers;
 
 namespace PM_Case_Managemnt_API.Models.Common;
 
@@ -9,9 +10,9 @@ public class AuditLog
     public long Id { get; set; }
     public Guid? TenantId { get; set; }
     public Guid? ActorUserId { get; set; }
-    [MaxLength(100)] public string? ActorName { get; set; }
+    [MaxLength(FieldLimits.Username)] public string? ActorName { get; set; }
     [MaxLength(20)] public required string Action { get; set; }
-    [MaxLength(100)] public required string EntityType { get; set; }
+    [MaxLength(FieldLimits.EntityType)] public required string EntityType { get; set; }
     [MaxLength(200)] public required string EntityId { get; set; }
 
     // {"Property": {"old": ..., "new": ...}}; secrets are masked.

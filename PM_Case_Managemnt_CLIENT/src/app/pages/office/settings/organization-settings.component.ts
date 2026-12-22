@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
+import { Limits, Patterns } from '../../../shared/limits';
 import { ApiError } from '../../../shared/models/api-response';
 import { TenantSettings } from '../../../shared/models/admin.models';
 import { ApiService } from '../../../shared/services/api.service';
@@ -25,13 +26,13 @@ import { ApiService } from '../../../shared/services/api.service';
           @if (notice()) {
             <app-alert type="success">{{ notice() }}</app-alert>
           }
-          <app-form-field label="Organization name" formControlName="name" [maxlength]="150" />
+          <app-form-field label="Organization name" formControlName="name" [maxlength]="limits.name" />
           <app-form-field label="Organization code" formControlName="code" hint="Used in case numbers. It can't be changed." />
           <app-form-field
             label="SMS sender ID"
             formControlName="smsSenderId"
-            [maxlength]="11"
-            patternMessage="Use up to 11 letters, digits or spaces."
+            [maxlength]="limits.smsSenderId"
+            [patternMessage]="'Use up to ' + limits.smsSenderId + ' letters, digits or spaces.'"
             hint="The name customers see as the SMS sender."
           />
           <div class="form-actions">
@@ -49,10 +50,11 @@ import { ApiService } from '../../../shared/services/api.service';
 })
 export class OrganizationSettingsComponent implements OnInit {
   private readonly api = inject(ApiService);
+  readonly limits = Limits;
   readonly form = inject(FormBuilder).nonNullable.group({
-    name: ['', [Validators.required, Validators.maxLength(150)]],
+    name: ['', [Validators.required, Validators.maxLength(Limits.name)]],
     code: [{ value: '', disabled: true }],
-    smsSenderId: ['', Validators.pattern(/^[A-Za-z0-9 ]{1,11}$/)],
+    smsSenderId: ['', Validators.pattern(Patterns.smsSenderId)],
   });
   private rowVersion = '';
   readonly saving = signal(false);

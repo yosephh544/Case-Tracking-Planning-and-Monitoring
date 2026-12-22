@@ -20,10 +20,9 @@ public sealed class AuthService(
     TokenService tokens,
     IPasswordHasher<User> hasher,
     IOptions<JwtOptions> jwt,
+    IOptions<SecurityOptions> security,
     ILogger<AuthService> logger)
 {
-    public const int MaxFailedLogins = 5;
-    public static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
     private const string InvalidCredentials = "Invalid username or password.";
 
     // Verified against when the user doesn't exist, so a missing user takes as long as a wrong password.
@@ -52,11 +51,11 @@ public sealed class AuthService(
         if (result == PasswordVerificationResult.Failed)
         {
             user.FailedLoginCount++;
-            if (user.FailedLoginCount >= MaxFailedLogins)
+            if (user.FailedLoginCount >= security.Value.MaxFailedLogins)
             {
-                user.LockoutEndUtc = DateTime.UtcNow.Add(LockoutDuration);
+                user.LockoutEndUtc = DateTime.UtcNow.AddMinutes(security.Value.LockoutMinutes);
                 user.FailedLoginCount = 0;
-                logger.LogWarning("User {UserId} locked out after {Count} failed logins", user.Id, MaxFailedLogins);
+                logger.LogWarning("User {UserId} locked out after {Count} failed logins", user.Id, security.Value.MaxFailedLogins);
             }
             await db.SaveChangesAsync(ct);
             throw new AppException(InvalidCredentials, StatusCodes.Status401Unauthorized);

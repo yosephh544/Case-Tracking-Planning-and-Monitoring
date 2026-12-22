@@ -1,5 +1,5 @@
 <section class="access-card card" aria-labelledby="track-title">
-  <div class="card-brand" aria-label="Case Tracking public service portal">
+  <div class="card-brand" [attr.aria-label]="appName + ' public service portal'">
     <span class="card-brand-mark" aria-hidden="true">
       <svg viewBox="0 0 32 32" fill="none">
         <path d="M16 2.5 29 10v12L16 29.5 3 22V10L16 2.5Z" fill="currentColor" />
@@ -7,7 +7,7 @@
         <path d="M14 14h10v10H14z" fill="#41b9b0" />
       </svg>
     </span>
-    <span>Case Tracking</span>
+    <span>{{ appName }}</span>
   </div>
   <p class="card-caption">PUBLIC SERVICE PORTAL</p>
   <h2 id="track-title">Access your case</h2>
@@ -47,18 +47,18 @@
         <app-form-field
           label="National ID number"
           formControlName="nationalId"
-          placeholder="e.g. ID-99824102"
+          [placeholder]="'e.g. ' + examples.nationalId"
           autocomplete="off"
-          [maxlength]="32"
+          [maxlength]="limits.nationalId"
           patternMessage="Enter your National ID as printed on your card."
         />
         <app-form-field
           label="Case number"
           formControlName="caseNumber"
-          placeholder="e.g. UTL-2026-004821"
+          [placeholder]="'e.g. ' + examples.caseNumber"
           autocomplete="off"
-          [maxlength]="20"
-          patternMessage="Use the format on your case confirmation, e.g. UTL-2026-004821."
+          [maxlength]="limits.caseNumber"
+          [patternMessage]="'Use the format on your case confirmation, e.g. ' + examples.caseNumber + '.'"
         />
         <app-button type="submit" [loading]="loading()" block>
           <span class="button-label">
