@@ -1,84 +1,133 @@
-<div class="dashboard">
-  <section class="welcome-panel">
-    <div class="welcome-copy">
-      <span class="eyebrow">STAFF WORKSPACE</span>
-      <h1>Welcome back, {{ auth.user()?.fullName }}</h1>
+<div class="page dashboard-page">
+  <section class="hero" aria-labelledby="welcome-title">
+    <span class="orb orb-a" aria-hidden="true"></span>
+    <span class="orb orb-b" aria-hidden="true"></span>
+    <div class="hero-copy">
+      <span class="hero-pill"><span class="pill-dot" aria-hidden="true"></span>Staff workspace</span>
+      <h1 id="welcome-title">Welcome back, <span>{{ auth.user()?.fullName }}</span></h1>
       <p>Keep your organization, people, and access in sync from one calm workspace.</p>
-      <div class="welcome-meta">
-        <span class="meta-dot" aria-hidden="true"></span>
-        <span>{{ auth.user()?.orgUnitName }}</span>
+      <div class="hero-meta">
+        <span class="meta-chip">
+          <app-icon name="building" />
+          {{ auth.user()?.orgUnitName }}
+        </span>
         @for (role of auth.user()?.roles; track role) {
-          <span class="role-chip">{{ role }}</span>
+          <span class="role-chip"><app-icon name="shield-check" />{{ role }}</span>
         }
       </div>
     </div>
-    <div class="welcome-art" aria-hidden="true">
-      <span class="orbit orbit-one"></span>
-      <span class="orbit orbit-two"></span>
-      <span class="art-core"><span></span></span>
-      <span class="art-dot dot-one"></span>
-      <span class="art-dot dot-two"></span>
-      <span class="art-dot dot-three"></span>
-    </div>
+    <aside class="hero-aside" aria-hidden="true">
+      <span class="aside-label">{{ today | date: 'MMM' }}</span>
+      <strong>{{ today | date: 'd' }}</strong>
+      <small>{{ today | date: 'y' }}</small>
+      <span class="aside-badge"><app-icon name="shield-check" />Workspace secured</span>
+    </aside>
   </section>
 
   @if (auth.hasPermission(permissions.UserView)) {
-    <section class="overview" aria-labelledby="overview-title">
+    <section class="section" aria-labelledby="overview-title">
       <div class="section-heading">
         <div>
-          <span class="eyebrow">AT A GLANCE</span>
+          <p class="eyebrow">At a glance</p>
           <h2 id="overview-title">People overview</h2>
         </div>
-        <a routerLink="/office/users" class="text-link">View employees <span aria-hidden="true">→</span></a>
+        <a routerLink="/office/users" class="view-link">
+          View employees
+          <app-icon name="arrow-right" />
+        </a>
       </div>
       @if (error()) {
         <app-alert type="error">{{ error() }}</app-alert>
       }
       <div class="metric-grid" [attr.aria-busy]="loading()">
-        <article class="metric-card metric-total">
-          <span class="metric-label">Employees</span>
-          <strong>{{ summary()?.totalUsers ?? (loading() ? '—' : '0') }}</strong>
+        <article class="metric-card">
+          <div class="metric-top">
+            <span class="metric-label">Employees</span>
+            <span class="metric-icon tone-blue" aria-hidden="true"><app-icon name="users" /></span>
+          </div>
+          @if (loading()) {
+            <span class="skeleton metric-skeleton" aria-hidden="true"></span>
+          } @else {
+            <strong class="metric-value">{{ summary()?.totalUsers ?? 0 }}</strong>
+          }
           <span class="metric-footnote">In your organization scope</span>
+          <span class="metric-bar" aria-hidden="true">
+            <span [style.transform]="'scaleX(' + ratio(summary()?.totalUsers) + ')'"></span>
+          </span>
         </article>
         <article class="metric-card">
-          <span class="metric-label">Active</span>
-          <strong>{{ summary()?.activeUsers ?? (loading() ? '—' : '0') }}</strong>
+          <div class="metric-top">
+            <span class="metric-label">Active</span>
+            <span class="metric-icon tone-success" aria-hidden="true"><app-icon name="user-check" /></span>
+          </div>
+          @if (loading()) {
+            <span class="skeleton metric-skeleton" aria-hidden="true"></span>
+          } @else {
+            <strong class="metric-value">{{ summary()?.activeUsers ?? 0 }}</strong>
+          }
           <span class="metric-footnote">Can sign in</span>
+          <span class="metric-bar" aria-hidden="true">
+            <span class="bar-success" [style.transform]="'scaleX(' + ratio(summary()?.activeUsers) + ')'"></span>
+          </span>
         </article>
         <article class="metric-card">
-          <span class="metric-label">Inactive</span>
-          <strong>{{ summary()?.inactiveUsers ?? (loading() ? '—' : '0') }}</strong>
+          <div class="metric-top">
+            <span class="metric-label">Inactive</span>
+            <span class="metric-icon tone-amber" aria-hidden="true"><app-icon name="ban" /></span>
+          </div>
+          @if (loading()) {
+            <span class="skeleton metric-skeleton" aria-hidden="true"></span>
+          } @else {
+            <strong class="metric-value">{{ summary()?.inactiveUsers ?? 0 }}</strong>
+          }
           <span class="metric-footnote">Access paused</span>
+          <span class="metric-bar" aria-hidden="true">
+            <span class="bar-amber" [style.transform]="'scaleX(' + ratio(summary()?.inactiveUsers) + ')'"></span>
+          </span>
         </article>
         <article class="metric-card">
-          <span class="metric-label">Locked</span>
-          <strong>{{ summary()?.lockedUsers ?? (loading() ? '—' : '0') }}</strong>
+          <div class="metric-top">
+            <span class="metric-label">Locked</span>
+            <span class="metric-icon tone-danger" aria-hidden="true"><app-icon name="lock" /></span>
+          </div>
+          @if (loading()) {
+            <span class="skeleton metric-skeleton" aria-hidden="true"></span>
+          } @else {
+            <strong class="metric-value">{{ summary()?.lockedUsers ?? 0 }}</strong>
+          }
           <span class="metric-footnote">Needs an admin review</span>
+          <span class="metric-bar" aria-hidden="true">
+            <span class="bar-danger" [style.transform]="'scaleX(' + ratio(summary()?.lockedUsers) + ')'"></span>
+          </span>
         </article>
       </div>
     </section>
   }
 
-  <section class="shortcuts" aria-labelledby="shortcuts-title">
+  <section class="section" aria-labelledby="shortcuts-title">
     <div class="section-heading">
       <div>
-        <span class="eyebrow">YOUR TOOLS</span>
+        <p class="eyebrow">Your tools</p>
         <h2 id="shortcuts-title">Administration</h2>
       </div>
-      <p>Choose a workspace to continue.</p>
+      <p class="section-note">Choose a workspace to continue.</p>
     </div>
     <div class="shortcut-grid">
-      @for (item of shortcuts(); track item.route) {
-        <a class="shortcut-card" [routerLink]="item.route">
-          <span class="shortcut-marker">{{ item.marker }}</span>
-          <span class="shortcut-arrow" aria-hidden="true">↗</span>
+      @for (item of shortcuts(); track item.route; let i = $index) {
+        <a class="shortcut-card" [routerLink]="item.route" [style.animation-delay.ms]="i * 45">
+          <span class="shortcut-top">
+            <span [class]="'metric-icon ' + 'tone-' + item.tone" aria-hidden="true">
+              <app-icon [name]="item.icon" />
+            </span>
+            <span class="shortcut-arrow" aria-hidden="true"><app-icon name="arrow-up-right" /></span>
+          </span>
           <h3>{{ item.title }}</h3>
           <p>{{ item.description }}</p>
         </a>
       } @empty {
         <div class="empty-state">
-          <span class="empty-mark" aria-hidden="true">—</span>
-          <h3>Your workspace is ready</h3>
+          <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="inbox" /></span>
+          <strong>Your workspace is ready</strong>
           <p>There are no administration tools assigned to your account yet.</p>
         </div>
       }

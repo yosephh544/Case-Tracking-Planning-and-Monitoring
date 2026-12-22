@@ -1,12 +1,15 @@
 <div class="page">
   <header class="page-heading">
     <div>
-      <span class="eyebrow">PEOPLE & ACCESS</span>
+      <p class="eyebrow">People &amp; access</p>
       <h1>Employees</h1>
       <p>Manage staff accounts and their access to the organization.</p>
     </div>
     @if (canManageUsers) {
-      <button class="primary-button" type="button" (click)="openCreate()">Add employee</button>
+      <app-button type="button" (click)="openCreate()">
+        <app-icon name="user-plus" />
+        Add employee
+      </app-button>
     }
   </header>
 
@@ -20,105 +23,110 @@
   @if (formOpen()) {
     <section class="panel editor" aria-labelledby="editor-title">
       <div class="panel-heading">
-        <div>
-          <span class="eyebrow">{{ editingId() ? 'ACCOUNT DETAILS' : 'NEW ACCOUNT' }}</span>
-          <h2 id="editor-title">{{ editingId() ? 'Edit employee' : 'Add employee' }}</h2>
+        <div class="heading-with-icon">
+          <span [class]="'icon-tile ' + (editingId() ? 'tone-violet' : 'tone-blue')" aria-hidden="true">
+            <app-icon [name]="editingId() ? 'edit' : 'user-plus'" />
+          </span>
+          <div>
+            <p class="eyebrow">{{ editingId() ? 'Account details' : 'New account' }}</p>
+            <h2 id="editor-title">{{ editingId() ? 'Edit employee' : 'Add employee' }}</h2>
+          </div>
         </div>
-        <button class="close-button" type="button" aria-label="Close form" (click)="closeForm()">×</button>
+        <button class="close-button" type="button" aria-label="Close form" (click)="closeForm()">
+          <app-icon name="close" />
+        </button>
       </div>
 
-      <form [formGroup]="form" (ngSubmit)="save()">
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
         <div class="form-grid">
-          <label class="field">
-            <span>Full name</span>
-            <input class="input" type="text" formControlName="fullName" autocomplete="name" [maxlength]="limits.name" />
-            @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
-              <small class="field-error">Enter a name up to {{ limits.name }} characters.</small>
-            }
-          </label>
-
-          <label class="field">
-            <span>Username</span>
-            <input
-              class="input"
-              type="text"
-              formControlName="username"
-              autocomplete="username"
-              [maxlength]="limits.username"
-              [readonly]="!!editingId()"
-            />
-            @if (form.controls.username.touched && form.controls.username.invalid) {
-              <small class="field-error">Use letters, numbers, dots, underscores, @, or hyphens.</small>
-            }
-          </label>
-
-          <label class="field">
-            <span>Email <span class="optional">(optional)</span></span>
-            <input class="input" type="email" formControlName="email" autocomplete="email" [maxlength]="limits.email" />
-            @if (form.controls.email.touched && form.controls.email.invalid) {
-              <small class="field-error">Enter a valid email address.</small>
-            }
-          </label>
-
+          <app-form-field
+            label="Full name"
+            icon="id-card"
+            formControlName="fullName"
+            autocomplete="name"
+            [maxlength]="limits.name"
+          />
+          <app-form-field
+            label="Username"
+            icon="hash"
+            formControlName="username"
+            autocomplete="username"
+            [maxlength]="limits.username"
+            [readonly]="!!editingId()"
+            patternMessage="Use letters, numbers, dots, underscores, @, or hyphens."
+            hint="Used to sign in to the staff portal."
+          />
+          <app-form-field
+            label="Email (optional)"
+            icon="mail"
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+            [maxlength]="limits.email"
+          />
           @if (!editingId()) {
-            <label class="field">
-              <span>Temporary password</span>
-              <input
-                class="input"
-                type="password"
-                formControlName="password"
-                autocomplete="new-password"
-                [minlength]="limits.passwordMin"
-                [maxlength]="limits.passwordMax"
-              />
-              <small class="field-hint">At least {{ limits.passwordMin }} characters. The password is never sent as plain text.</small>
-              @if (form.controls.password.touched && form.controls.password.invalid) {
-                <small class="field-error">Use at least {{ limits.passwordMin }} characters.</small>
-              }
-            </label>
+            <app-form-field
+              label="Temporary password"
+              icon="lock"
+              type="password"
+              formControlName="password"
+              autocomplete="new-password"
+              [minlength]="limits.passwordMin"
+              [maxlength]="limits.passwordMax"
+              [hint]="'At least ' + limits.passwordMin + ' characters. The password is never sent as plain text.'"
+            />
           }
-
-          <label class="field">
-            <span>Organization unit</span>
-            <select class="input" formControlName="orgUnitId">
-              <option value="" disabled>Select an organization unit</option>
-              @for (unit of units(); track unit.id) {
-                <option [value]="unit.id">{{ unit.name }} · {{ unit.unitType }}</option>
-              }
-            </select>
+          <label class="field org-field">
+            <span class="field-label">Organization unit</span>
+            <div class="select-wrap">
+              <app-icon name="building" />
+              <select class="input" formControlName="orgUnitId">
+                <option value="" disabled>Select an organization unit</option>
+                @for (unit of units(); track unit.id) {
+                  <option [value]="unit.id">{{ unit.name }} · {{ unit.unitType }}</option>
+                }
+              </select>
+            </div>
+            @if (form.controls.orgUnitId.touched && form.controls.orgUnitId.invalid) {
+              <p class="field-error" role="alert">
+                <app-icon name="alert-circle" />
+                <span>Select an organization unit.</span>
+              </p>
+            }
           </label>
         </div>
 
         <fieldset class="role-fieldset" [disabled]="editingSelf() || loadingOptions()">
-          <legend>Assigned roles</legend>
+          <legend>
+            <span class="legend-title"><app-icon name="shield-check" /> Assigned roles</span>
+            <span class="count-chip">{{ selectedRoles().length }} selected</span>
+          </legend>
           @if (editingSelf()) {
-            <p class="field-hint">Your own roles and organization unit cannot be changed here.</p>
+            <p class="field-hint role-hint">Your own roles and organization unit cannot be changed here.</p>
           }
           <div class="role-options">
             @for (role of roles(); track role.id) {
-              <label class="role-option">
+              <label class="role-option" [class.selected]="selectedRoles().includes(role.id)">
                 <input
                   type="checkbox"
                   [checked]="selectedRoles().includes(role.id)"
                   (change)="onRoleChanged(role.id, $event)"
                 />
+                <span class="role-check" aria-hidden="true"><app-icon name="check" /></span>
                 <span>{{ role.name }}</span>
               </label>
             } @empty {
-              <p class="field-hint">No assignable roles are available.</p>
+              <p class="field-hint">{{ loadingOptions() ? 'Loading roles…' : 'No assignable roles are available.' }}</p>
             }
           </div>
         </fieldset>
 
         <div class="form-actions">
-          <button class="secondary-button" type="button" (click)="closeForm()">Cancel</button>
-          <button class="primary-button" type="submit" [disabled]="saving() || loadingOptions()">
-            @if (saving()) {
-              Saving…
-            } @else {
-              {{ editingId() ? 'Save changes' : 'Create account' }}
-            }
-          </button>
+          <app-button variant="outline" (click)="closeForm()">Cancel</app-button>
+          <app-button type="submit" [loading]="saving()" [disabled]="loadingOptions()">
+            <app-icon name="save" />
+            {{ editingId() ? 'Save changes' : 'Create account' }}
+          </app-button>
         </div>
       </form>
     </section>
@@ -127,24 +135,34 @@
   @if (resetting(); as user) {
     <section class="panel editor" aria-labelledby="reset-title">
       <div class="panel-heading">
-        <div>
-          <span class="eyebrow">RESET PASSWORD</span>
-          <h2 id="reset-title">{{ user.fullName }}</h2>
+        <div class="heading-with-icon">
+          <span class="icon-tile tone-amber" aria-hidden="true"><app-icon name="key" /></span>
+          <div>
+            <p class="eyebrow">Reset password</p>
+            <h2 id="reset-title">{{ user.fullName }}</h2>
+          </div>
         </div>
-        <button class="close-button" type="button" aria-label="Close" (click)="resetting.set(null)">×</button>
+        <button class="close-button" type="button" aria-label="Close reset form" (click)="resetting.set(null)">
+          <app-icon name="close" />
+        </button>
       </div>
-      <form (submit)="$event.preventDefault(); confirmReset()">
-        <label class="field">
-          <span>Temporary password</span>
-          <input class="input" type="password" [formControl]="resetPassword" autocomplete="new-password" [maxlength]="limits.passwordMax" />
-          <small class="field-hint">Their current sessions end, and they must choose a new password at next sign-in.</small>
-          @if (resetPassword.touched && resetPassword.invalid) {
-            <small class="field-error">Use at least {{ limits.passwordMin }} characters.</small>
-          }
-        </label>
+      <form (submit)="$event.preventDefault(); confirmReset()" novalidate>
+        <app-form-field
+          label="Temporary password"
+          icon="lock"
+          type="password"
+          [formControl]="resetPassword"
+          autocomplete="new-password"
+          [minlength]="limits.passwordMin"
+          [maxlength]="limits.passwordMax"
+          hint="Their current sessions end, and they must choose a new password at next sign-in."
+        />
         <div class="form-actions">
-          <button class="secondary-button" type="button" (click)="resetting.set(null)">Cancel</button>
-          <button class="primary-button" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Reset password' }}</button>
+          <app-button variant="outline" (click)="resetting.set(null)">Cancel</app-button>
+          <app-button type="submit" [loading]="saving()">
+            <app-icon name="key" />
+            Reset password
+          </app-button>
         </div>
       </form>
     </section>
@@ -152,15 +170,28 @@
 
   <section class="panel">
     <div class="list-heading">
-      <div>
-        <h2>Staff directory</h2>
-        @if (result(); as page) {
-          <p>{{ page.totalCount }} {{ page.totalCount === 1 ? 'employee' : 'employees' }} in your scope</p>
-        }
+      <div class="heading-with-icon">
+        <span class="icon-tile tone-teal" aria-hidden="true"><app-icon name="users" /></span>
+        <div>
+          <h2>Staff directory</h2>
+          @if (result(); as page) {
+            <p>{{ page.totalCount }} {{ page.totalCount === 1 ? 'employee' : 'employees' }} in your scope</p>
+          }
+        </div>
       </div>
       <form class="search-form" role="search" (submit)="$event.preventDefault(); search(term.value)">
-        <label class="sr-only" for="employee-search">Search employees</label>
-        <input #term id="employee-search" class="input" type="search" placeholder="Search employees" [attr.maxlength]="limits.search" />
+        <div class="search-box">
+          <app-icon name="search" />
+          <label class="sr-only" for="employee-search">Search employees</label>
+          <input
+            #term
+            id="employee-search"
+            class="input"
+            type="search"
+            placeholder="Search employees"
+            [attr.maxlength]="limits.search"
+          />
+        </div>
         <button class="secondary-button" type="submit">Search</button>
       </form>
     </div>
@@ -170,59 +201,112 @@
         <thead>
           <tr>
             <th scope="col">Employee</th>
-            <th scope="col">Username</th>
             <th scope="col">Organization unit</th>
             <th scope="col">Status</th>
             <th scope="col">Last sign-in</th>
             @if (canManageUsers) {
-              <th scope="col" aria-label="Actions"></th>
+              <th scope="col" class="actions">Actions</th>
             }
           </tr>
         </thead>
         <tbody>
-          @for (user of result()?.items; track user.id) {
-            <tr>
-              <td>
-                <span class="employee-name">{{ user.fullName }}</span>
-                @if (user.email) {
-                  <span class="employee-email">{{ user.email }}</span>
-                }
-              </td>
-              <td>{{ user.username }}</td>
-              <td>{{ user.orgUnitName }}</td>
-              <td>
-                <span class="status" [class]="'status status-' + user.status.toLowerCase()">{{ user.status }}</span>
-                @if (user.isLockedOut) {
-                  <span class="status status-locked">Too many attempts</span>
-                }
-              </td>
-              <td>{{ user.lastLoginAt ? (user.lastLoginAt | date: 'mediumDate') : 'Never' }}</td>
-              @if (canManageUsers) {
-                <td class="actions">
-                  <button class="table-action" type="button" (click)="openEdit(user)">Edit</button>
-                  @if (user.id !== auth.user()?.id) {
-                    <button class="table-action" type="button" (click)="openReset(user)">Reset password</button>
-                    @if (user.isLockedOut) {
-                      <button class="table-action" type="button" (click)="unlock(user)">Clear lockout</button>
-                    }
-                    @if (user.status === userStatus.Active) {
-                      <button class="table-action" type="button" (click)="setStatus(user, userStatus.Inactive)">Deactivate</button>
-                      <button class="table-action table-action-danger" type="button" (click)="setStatus(user, userStatus.Locked)">Lock</button>
-                    } @else {
-                      <button class="table-action" type="button" (click)="setStatus(user, userStatus.Active)">
-                        {{ user.status === userStatus.Locked ? 'Unlock' : 'Activate' }}
-                      </button>
-                    }
-                  }
+          @if (loading()) {
+            @for (row of skeletonRows; track row) {
+              <tr aria-hidden="true">
+                <td>
+                  <div class="employee-cell">
+                    <span class="skeleton avatar-skel"></span>
+                    <div class="skeleton-lines">
+                      <span class="skeleton skeleton-line line-name"></span>
+                      <span class="skeleton skeleton-line line-meta"></span>
+                    </div>
+                  </div>
                 </td>
-              }
-            </tr>
-          } @empty {
-            <tr>
-              <td class="empty-row" [attr.colspan]="canManageUsers ? 6 : 5">
-                {{ loading() ? 'Loading employees…' : 'No employees match your search.' }}
-              </td>
-            </tr>
+                <td><span class="skeleton skeleton-line line-unit"></span></td>
+                <td><span class="skeleton skeleton-line line-status"></span></td>
+                <td><span class="skeleton skeleton-line line-date"></span></td>
+                @if (canManageUsers) {
+                  <td class="actions"><span class="skeleton skeleton-line line-actions"></span></td>
+                }
+              </tr>
+            }
+          } @else {
+            @for (user of result()?.items; track user.id) {
+              <tr>
+                <td>
+                  <div class="employee-cell">
+                    <span class="avatar" aria-hidden="true">{{ initials(user.fullName) }}</span>
+                    <div class="employee-copy">
+                      <span class="employee-name">{{ user.fullName }}</span>
+                      <span class="employee-meta">&#64;{{ user.username }}@if (user.email) { · {{ user.email }} }</span>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <span class="unit-cell"><app-icon name="building" />{{ user.orgUnitName }}</span>
+                </td>
+                <td>
+                  <div class="status-stack">
+                    <span [class]="'status status-' + user.status.toLowerCase()">
+                      <span class="status-dot"></span>{{ user.status }}
+                    </span>
+                    @if (user.isLockedOut) {
+                      <span class="status status-locked"><app-icon name="lock" />Too many attempts</span>
+                    }
+                  </div>
+                </td>
+                <td>
+                  <span class="date-cell">
+                    <app-icon name="calendar" />
+                    {{ user.lastLoginAt ? (user.lastLoginAt | date: 'mediumDate') : 'Never' }}
+                  </span>
+                </td>
+                @if (canManageUsers) {
+                  <td class="actions">
+                    <div class="row-actions">
+                      <button class="table-action" type="button" (click)="openEdit(user)">
+                        <app-icon name="edit" />Edit
+                      </button>
+                      @if (user.id !== auth.user()?.id) {
+                        <button class="table-action" type="button" (click)="openReset(user)">
+                          <app-icon name="key" />Reset password
+                        </button>
+                        @if (user.isLockedOut) {
+                          <button class="table-action" type="button" (click)="unlock(user)">
+                            <app-icon name="unlock" />Clear lockout
+                          </button>
+                        }
+                        @if (user.status === userStatus.Active) {
+                          <button class="table-action" type="button" (click)="setStatus(user, userStatus.Inactive)">
+                            <app-icon name="ban" />Deactivate
+                          </button>
+                          <button class="table-action table-action-danger" type="button" (click)="setStatus(user, userStatus.Locked)">
+                            <app-icon name="lock" />Lock
+                          </button>
+                        } @else {
+                          <button class="table-action" type="button" (click)="setStatus(user, userStatus.Active)">
+                            <app-icon [name]="user.status === userStatus.Locked ? 'unlock' : 'user-check'" />
+                            {{ user.status === userStatus.Locked ? 'Unlock' : 'Activate' }}
+                          </button>
+                        }
+                      }
+                    </div>
+                  </td>
+                }
+              </tr>
+            } @empty {
+              <tr>
+                <td class="empty-row" [attr.colspan]="canManageUsers ? 5 : 4">
+                  <div class="empty-state">
+                    <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="inbox" /></span>
+                    <strong>{{ request().search ? 'No matching employees' : 'No employees yet' }}</strong>
+                    <p>
+                      {{ request().search ? 'Try a different search term or check the spelling.' : 'There are no staff accounts in your scope yet.' }}
+                    </p>
+                  </div>
+                </td>
+              </tr>
+            }
           }
         </tbody>
       </table>

@@ -26,6 +26,12 @@ export class TrackComponent {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly activeTab = signal<'track' | 'request'>('track');
+  readonly journey = [
+    { label: 'Submitted', icon: 'send' },
+    { label: 'In review', icon: 'search' },
+    { label: 'Decision', icon: 'file-text' },
+    { label: 'Complete', icon: 'check-circle' },
+  ] as const;
 
   async submit(): Promise<void> {
     this.form.markAllAsTouched();

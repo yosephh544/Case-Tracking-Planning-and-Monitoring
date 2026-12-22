@@ -1,10 +1,20 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../auth/auth.service';
+import { IconName } from '../../../shared/components/icon/icon.component';
 import { ApiError } from '../../../shared/models/api-response';
 import { DashboardSummary } from '../../../shared/models/admin.models';
 import { Permissions } from '../../../shared/models/enums';
 import { ApiService } from '../../../shared/services/api.service';
+
+interface Shortcut {
+  title: string;
+  description: string;
+  route: string;
+  permission: string;
+  icon: IconName;
+  tone: string;
+}
 
 @Component({
   selector: 'app-dashboard',
@@ -16,38 +26,82 @@ export class DashboardComponent implements OnInit {
   readonly auth = inject(AuthService);
   private readonly api = inject(ApiService);
   readonly permissions = Permissions;
+  readonly today = new Date();
 
   readonly summary = signal<DashboardSummary | null>(null);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly shortcuts = computed(() =>
-    [
-      {
-        title: 'Manage employees',
-        description: 'Create accounts, update access, and keep employee records current.',
-        route: '/office/users',
-        permission: Permissions.UserView,
-        marker: '01',
-      },
-      {
-        title: 'Organization units',
-        description: 'Keep departments and reporting structure aligned.',
-        route: '/office/organization',
-        permission: Permissions.OrgUnitManage,
-        marker: '02',
-      },
-      {
-        title: 'Roles & permissions',
-        description: 'Give teams the access they need, and no more.',
-        route: '/office/roles',
-        permission: Permissions.RoleManage,
-        marker: '03',
-      },
-    ].filter((item) => this.auth.hasPermission(item.permission)),
+    (
+      [
+        {
+          title: 'Manage employees',
+          description: 'Create accounts, update access, and keep employee records current.',
+          route: '/office/users',
+          permission: Permissions.UserView,
+          icon: 'users',
+          tone: 'blue',
+        },
+        {
+          title: 'Organization units',
+          description: 'Keep departments and reporting structure aligned.',
+          route: '/office/organization',
+          permission: Permissions.OrgUnitManage,
+          icon: 'building',
+          tone: 'teal',
+        },
+        {
+          title: 'Performance report',
+          description: 'Review an organogram of unit performance and overall readiness.',
+          route: '/office/reports',
+          permission: Permissions.ReportView,
+          icon: 'activity',
+          tone: 'blue',
+        },
+        {
+          title: 'Roles & permissions',
+          description: 'Give teams the access they need, and no more.',
+          route: '/office/roles',
+          permission: Permissions.RoleManage,
+          icon: 'shield-check',
+          tone: 'violet',
+        },
+        {
+          title: 'SMS templates',
+          description: 'Edit the messages sent to customers for each case event.',
+          route: '/office/sms-templates',
+          permission: Permissions.SmsTemplateManage,
+          icon: 'message',
+          tone: 'amber',
+        },
+        {
+          title: 'Organization settings',
+          description: 'Maintain your organization name and SMS sender identity.',
+          route: '/office/settings',
+          permission: Permissions.TenantManage,
+          icon: 'settings',
+          tone: 'rose',
+        },
+        {
+          title: 'Audit log',
+          description: 'Review a traceable record of changes made in the workspace.',
+          route: '/office/audit-log',
+          permission: Permissions.AuditView,
+          icon: 'history',
+          tone: 'success',
+        },
+      ] satisfies Shortcut[]
+    ).filter((item) => this.auth.hasPermission(item.permission)),
   );
 
   ngOnInit(): void {
     if (this.auth.hasPermission(Permissions.UserView)) void this.loadSummary();
+  }
+
+  ratio(value: number | undefined): number {
+    const total = this.summary()?.totalUsers ?? 0;
+    if (!total || value === undefined) return 0;
+    return Math.min(1, value / total);
   }
 
   private async loadSummary(): Promise<void> {

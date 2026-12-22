@@ -26,6 +26,34 @@ export interface OrganizationUnit {
   path: string;
 }
 
+export type PerformanceBand = 'good' | 'watch' | 'risk' | 'empty';
+
+export interface OrgUnitPerformance {
+  id: string;
+  parentUnitId: string | null;
+  name: string;
+  unitType: string;
+  path: string;
+  totalUsers: number;
+  activeUsers: number;
+  inactiveUsers: number;
+  lockedUsers: number;
+  performance: number;
+  band: PerformanceBand;
+}
+
+export interface OrganizationPerformanceReport {
+  overallPerformance: number;
+  overallBand: PerformanceBand;
+  totalUnits: number;
+  totalUsers: number;
+  activeUsers: number;
+  inactiveUsers: number;
+  lockedUsers: number;
+  generatedAt: string;
+  units: OrgUnitPerformance[];
+}
+
 export interface SmsTemplate {
   key: string;
   description: string;

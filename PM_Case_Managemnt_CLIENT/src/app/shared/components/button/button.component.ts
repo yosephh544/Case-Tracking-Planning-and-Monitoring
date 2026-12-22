@@ -9,6 +9,9 @@ import { Component, input } from '@angular/core';
       class="btn"
       [class.btn-primary]="variant() === 'primary'"
       [class.btn-outline]="variant() === 'outline'"
+      [class.btn-ghost]="variant() === 'ghost'"
+      [class.btn-danger]="variant() === 'danger'"
+      [class.btn-sm]="size() === 'sm'"
       [class.btn-block]="block()"
       [type]="type()"
       [disabled]="disabled() || loading()"
@@ -26,7 +29,8 @@ import { Component, input } from '@angular/core';
 })
 export class ButtonComponent {
   readonly type = input<'button' | 'submit'>('button');
-  readonly variant = input<'primary' | 'outline'>('primary');
+  readonly variant = input<'primary' | 'outline' | 'ghost' | 'danger'>('primary');
+  readonly size = input<'md' | 'sm'>('md');
   readonly loading = input(false);
   readonly disabled = input(false);
   readonly block = input(false, { transform: (v: boolean | '') => v === '' || v });

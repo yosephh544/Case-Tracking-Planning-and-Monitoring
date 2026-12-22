@@ -1,8 +1,15 @@
 <div class="field">
   <label class="field-label" [for]="id">{{ label() }}</label>
   <div class="field-control">
+    @if (icon()) {
+      <span class="field-icon" aria-hidden="true">
+        <app-icon [name]="iconName()" />
+      </span>
+    }
     <input
       class="input"
+      [class.has-leading]="icon()"
+      [class.has-trailing]="type() === 'password'"
       [class.invalid]="error()"
       [id]="id"
       [type]="inputType"
@@ -10,6 +17,8 @@
       [placeholder]="placeholder()"
       [attr.autocomplete]="autocomplete()"
       [attr.maxlength]="maxlength()"
+      [attr.minlength]="minlength()"
+      [attr.readonly]="readonly() ? '' : null"
       [attr.aria-invalid]="!!error()"
       [attr.aria-describedby]="error() ? id + '-error' : hint() ? id + '-hint' : null"
       [disabled]="disabled()"
@@ -24,12 +33,15 @@
         [attr.aria-label]="revealed() ? 'Hide password' : 'Show password'"
         [attr.aria-pressed]="revealed()"
       >
-        {{ revealed() ? 'Hide' : 'Show' }}
+        <app-icon [name]="revealed() ? 'eye-off' : 'eye'" />
       </button>
     }
   </div>
   @if (error()) {
-    <p class="field-error" [id]="id + '-error'" role="alert">{{ error() }}</p>
+    <p class="field-error" [id]="id + '-error'" role="alert">
+      <app-icon name="alert-circle" />
+      <span>{{ error() }}</span>
+    </p>
   } @else if (hint()) {
     <p class="field-hint" [id]="id + '-hint'">{{ hint() }}</p>
   }

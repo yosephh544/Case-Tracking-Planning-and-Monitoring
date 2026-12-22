@@ -1,5 +1,6 @@
-import { Component, DestroyRef, OnInit, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
 import { ControlValueAccessor, NgControl } from '@angular/forms';
+import { IconName } from '../icon/icon.component';
 
 let nextId = 0;
 
@@ -17,11 +18,15 @@ export class FormFieldComponent implements ControlValueAccessor, OnInit {
   readonly placeholder = input('');
   readonly autocomplete = input('off');
   readonly maxlength = input<number | null>(null);
+  readonly minlength = input<number | null>(null);
   readonly hint = input('');
   // Message for a `pattern` error, e.g. "Use the format UTL-2026-004821".
   readonly patternMessage = input('');
+  readonly icon = input<IconName | ''>('');
+  readonly readonly = input(false);
 
   readonly id = `ff-${++nextId}`;
+  readonly iconName = computed<IconName>(() => this.icon() || 'info');
   readonly value = signal('');
   readonly disabled = signal(false);
   readonly revealed = signal(false);

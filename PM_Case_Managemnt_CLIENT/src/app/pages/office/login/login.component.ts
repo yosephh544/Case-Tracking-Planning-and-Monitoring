@@ -10,51 +10,69 @@ import { environment } from '../../../../environments/environment';
   selector: 'app-office-login',
   standalone: false,
   template: `
-    <main class="employee-portal">
-      <aside class="employee-story">
-        <svg class="employee-network" viewBox="0 0 720 900" fill="none" aria-hidden="true">
-          <path d="M470 0v134h-80v108h-94v123m424-292H590v104h-84v106H402m318 79H610v105h-94v109H398M0 670h118v-82h102v-96h94" />
+    <div class="public-shell staff-auth-shell">
+      <div class="shell-bg" aria-hidden="true">
+        <span class="glow glow-a"></span>
+        <span class="glow glow-b"></span>
+        <span class="dots"></span>
+        <svg class="route-art" viewBox="0 0 900 620" fill="none">
+          <path d="M-40 488C150 488 198 348 358 348s214 114 366 114 188-88 248-184" />
+          <circle cx="126" cy="474" r="6" />
+          <circle cx="358" cy="348" r="7" />
+          <circle cx="724" cy="462" r="6" />
         </svg>
-        <div class="employee-story-content">
-          <a class="employee-brand" href="/" [attr.aria-label]="appName + ' employee portal'">
-            <span class="employee-brand-mark" aria-hidden="true">
-              <svg viewBox="0 0 32 32" fill="none">
-                <path d="M16 2.5 29 10v12L16 29.5 3 22V10L16 2.5Z" fill="currentColor" />
-                <path d="M11 11h10v10H11z" fill="#fff" />
-                <path d="M14 14h10v10H14z" fill="#B8AAFF" />
-              </svg>
-            </span>
-            <span>{{ appName }}</span>
-          </a>
-          <div class="employee-story-copy">
-            <p class="employee-kicker">INTERNAL MANAGEMENT PORTAL</p>
-            <h1>One workspace for better public service.</h1>
-            <p>Tools for authorized teams to coordinate cases, reviews, and service delivery.</p>
-            <div class="access-summary">
-              <span><strong>Role-based staff access</strong><small>Workspaces and permissions are assigned to your account.</small></span>
-            </div>
-          </div>
+      </div>
+
+      <header class="shell-header">
+        <app-brand link="/office/login" subtitle="Staff workspace" />
+        <div class="header-actions">
+          <span class="shell-chip staff-chip"><span class="chip-dot" aria-hidden="true"></span>Authorized staff only</span>
+          <app-theme-toggle />
         </div>
-      </aside>
+      </header>
 
-      <section class="employee-main">
-        <div class="login-column">
-          <div class="login-brand">
-            <span class="login-brand-mark" aria-hidden="true">
-              <svg viewBox="0 0 32 32" fill="none">
-                <path d="M16 2.5 29 10v12L16 29.5 3 22V10L16 2.5Z" fill="currentColor" />
-                <path d="M11 11h10v10H11z" fill="#fff" />
-                <path d="M14 14h10v10H14z" fill="#4d55b5" />
-              </svg>
-            </span>
-            <span><strong>{{ appName }}</strong><small>Office &amp; Administration Portal</small></span>
+      <main class="portal-main">
+        <section class="track-stage staff-stage" aria-labelledby="login-title">
+          <div class="track-copy">
+            <p class="stage-kicker"><span class="kicker-ping" aria-hidden="true"></span>Staff workspace, made simple</p>
+            <h1>Your workday, <span>in plain sight.</span></h1>
+            <p class="stage-lead">
+              Sign in to manage service requests, coordinate your teams, and keep every case moving toward resolution.
+            </p>
+
+            <ol class="journey" aria-label="How your staff workspace flows">
+              @for (step of journey; track step.label; let i = $index) {
+                <li [class.done]="i === 0" [class.active]="i === 1">
+                  <span class="journey-node" aria-hidden="true"><app-icon [name]="step.icon" /></span>
+                  <span class="journey-step">{{ step.label }}</span>
+                </li>
+              }
+            </ol>
+            <p class="journey-caption">Your role and organization unit shape exactly what you see and can act on.</p>
+
+            <ul class="trust-row">
+              <li><app-icon name="shield-check" />Role-based access</li>
+              <li><app-icon name="history" />Traceable actions</li>
+              <li><app-icon name="layers" />Scoped workspace</li>
+            </ul>
           </div>
 
-          <section class="employee-card card" aria-labelledby="login-title">
-            <div class="login-heading">
-              <span class="login-label">EMPLOYEE ACCESS</span>
-              <h2 id="login-title">Sign in to your workspace</h2>
-              <p>Enter your employee credentials to continue.</p>
+          <section class="access-card staff-access-card" aria-labelledby="login-title">
+            <header class="pass-head">
+              <div class="pass-title">
+                <span class="icon-tile tone-blue" aria-hidden="true"><app-icon name="shield-check" /></span>
+                <div>
+                  <p class="eyebrow">Staff sign in</p>
+                  <h2 id="login-title">Welcome back</h2>
+                </div>
+              </div>
+              <span class="pass-stamp"><app-icon name="lock" />Private</span>
+            </header>
+            <p class="pass-intro">Enter your employee credentials to open your organization workspace.</p>
+
+            <div class="access-hint">
+              <app-icon name="info" />
+              <p><strong>Staff access only:</strong> Use the account issued by your administrator. Access follows your assigned unit.</p>
             </div>
 
             <form class="stack" [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -63,6 +81,7 @@ import { environment } from '../../../../environments/environment';
               }
               <app-form-field
                 label="Employee email or ID"
+                icon="id-card"
                 formControlName="username"
                 [placeholder]="'e.g. ' + examples.username"
                 autocomplete="username"
@@ -70,27 +89,37 @@ import { environment } from '../../../../environments/environment';
               />
               <app-form-field
                 label="Password"
+                icon="lock"
                 type="password"
                 formControlName="password"
                 autocomplete="current-password"
                 [maxlength]="limits.passwordMax"
               />
-              <app-button type="submit" [loading]="loading()" block>Sign in to workspace</app-button>
+              <app-button type="submit" [loading]="loading()" block>
+                <app-icon name="shield-check" />
+                Sign in to workspace
+                <app-icon name="arrow-right" class="button-arrow" />
+              </app-button>
             </form>
 
-            <div class="secure-note">
-              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <rect x="4" y="8.5" width="12" height="9" rx="2" />
-                <path d="M6.5 8.5V6a3.5 3.5 0 0 1 7 0v2.5m-3.5 3v2" />
-              </svg>
-              <p>Private staff access. Your permissions follow your assigned organization unit.</p>
-            </div>
-          </section>
+            <p class="privacy-note">
+              <app-icon name="lock" />
+              Private staff access. Your session stays protected and every action is recorded for review.
+            </p>
 
-          <p class="public-link">Looking for a submitted case? <a [href]="publicPortalUrl" target="_blank" rel="noopener">Open the public service portal</a></p>
-        </div>
-      </section>
-    </main>
+            <a class="portal-link" [href]="publicPortalUrl" target="_blank" rel="noopener">
+              <span><app-icon name="globe" />Open the public service portal</span>
+              <app-icon name="arrow-up-right" />
+            </a>
+          </section>
+        </section>
+      </main>
+
+      <footer class="shell-footer">
+        <span>Authorized staff only &middot; Private workspace</span>
+        <span class="footer-brand">{{ appName }}</span>
+      </footer>
+    </div>
   `,
   styleUrl: './login.component.css',
 })
@@ -109,6 +138,12 @@ export class LoginComponent {
   readonly appName = environment.appName;
   readonly limits = Limits;
   readonly examples = Examples;
+  readonly journey = [
+    { label: 'Sign in', icon: 'lock' },
+    { label: 'Review', icon: 'search' },
+    { label: 'Act', icon: 'bolt' },
+    { label: 'Resolve', icon: 'check-circle' },
+  ] as const;
 
   async submit(): Promise<void> {
     this.form.markAllAsTouched();

@@ -1,7 +1,9 @@
 <nav class="pagination" aria-label="Pagination">
-  <span class="summary">Showing {{ from() }}–{{ to() }} of {{ totalCount() }}</span>
+  <span class="summary">Showing <strong>{{ from() }}–{{ to() }}</strong> of <strong>{{ totalCount() }}</strong></span>
   <div class="pages">
-    <button type="button" class="page" (click)="go(page() - 1)" [disabled]="page() <= 1" aria-label="Previous page">‹</button>
+    <button type="button" class="page" (click)="go(page() - 1)" [disabled]="page() <= 1" aria-label="Previous page">
+      <app-icon name="chevron-left" />
+    </button>
     @for (p of pages(); track p) {
       <button
         type="button"
@@ -13,6 +15,8 @@
         {{ p }}
       </button>
     }
-    <button type="button" class="page" (click)="go(page() + 1)" [disabled]="page() >= totalPages()" aria-label="Next page">›</button>
+    <button type="button" class="page" (click)="go(page() + 1)" [disabled]="page() >= totalPages()" aria-label="Next page">
+      <app-icon name="chevron-right" />
+    </button>
   </div>
 </nav>

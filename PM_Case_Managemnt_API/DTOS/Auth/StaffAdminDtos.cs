@@ -105,3 +105,27 @@ public sealed class UpdateOrgUnitRequest
 public sealed record OrgUnitDto(Guid Id, Guid? ParentUnitId, string? ParentUnitName, string Name, string UnitType, string Path);
 
 public sealed record DashboardSummaryDto(int TotalUsers, int ActiveUsers, int InactiveUsers, int LockedUsers);
+
+public sealed record OrgUnitPerformanceDto(
+    Guid Id,
+    Guid? ParentUnitId,
+    string Name,
+    string UnitType,
+    string Path,
+    int TotalUsers,
+    int ActiveUsers,
+    int InactiveUsers,
+    int LockedUsers,
+    int Performance,
+    string Band);
+
+public sealed record OrganizationPerformanceReportDto(
+    int OverallPerformance,
+    string OverallBand,
+    int TotalUnits,
+    int TotalUsers,
+    int ActiveUsers,
+    int InactiveUsers,
+    int LockedUsers,
+    DateTime GeneratedAt,
+    IReadOnlyList<OrgUnitPerformanceDto> Units);

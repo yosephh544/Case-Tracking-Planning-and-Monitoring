@@ -1,9 +1,10 @@
 import { TestBed } from '@angular/core/testing';
+import { IconComponent } from '../icon/icon.component';
 import { PaginationComponent } from './pagination.component';
 
 describe('PaginationComponent', () => {
   function create(page: number, pageSize: number, totalCount: number) {
-    TestBed.configureTestingModule({ declarations: [PaginationComponent] });
+    TestBed.configureTestingModule({ declarations: [PaginationComponent, IconComponent] });
     const fixture = TestBed.createComponent(PaginationComponent);
     fixture.componentRef.setInput('page', page);
     fixture.componentRef.setInput('pageSize', pageSize);

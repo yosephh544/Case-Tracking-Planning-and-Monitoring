@@ -1,48 +1,66 @@
-.field {
-  display: grid;
-  gap: 0.4rem;
-}
-
-.field-label {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--text);
+:host {
+  display: block;
 }
 
 .field-control {
   position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.field-icon {
+  position: absolute;
+  z-index: 1;
+  left: 0.95rem;
+  display: inline-flex;
+  color: var(--muted);
+  font-size: 19px;
+  pointer-events: none;
+  transition: color var(--t-fast) ease;
+}
+
+.field-control:focus-within .field-icon {
+  color: var(--primary);
+}
+
+.input.has-leading {
+  padding-left: 2.8rem;
+}
+
+.input.has-trailing {
+  padding-right: 3rem;
 }
 
 .reveal {
   position: absolute;
-  inset: 0 0.5rem 0 auto;
-  margin: auto 0;
-  height: 2rem;
-  padding: 0 0.6rem;
+  right: 0.4rem;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
   border: 0;
-  border-radius: 6px;
+  border-radius: 10px;
   background: transparent;
-  color: var(--primary);
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
+  color: var(--muted);
+  font-size: 19px;
   cursor: pointer;
+  transition:
+    background-color var(--t-fast) ease,
+    color var(--t-fast) ease,
+    transform var(--t-fast) var(--ease-out);
 }
 
 .reveal:hover {
   background: var(--primary-soft);
+  color: var(--primary-strong);
 }
 
-.field-error,
-.field-hint {
-  margin: 0;
-  font-size: 0.82rem;
+.reveal:active {
+  transform: scale(0.92);
 }
 
-.field-error {
-  color: var(--danger);
-}
-
-.field-hint {
-  color: var(--muted);
+.field-error app-icon {
+  flex: 0 0 auto;
+  margin-top: 0.14em;
+  font-size: 15px;
 }

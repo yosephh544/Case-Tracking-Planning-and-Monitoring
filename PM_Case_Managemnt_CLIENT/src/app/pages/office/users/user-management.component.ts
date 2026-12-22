@@ -23,6 +23,7 @@ export class UserManagementComponent implements OnInit {
   readonly canManageUsers = this.auth.hasPermission(Permissions.UserManage);
   readonly userStatus = UserStatus;
   readonly limits = Limits;
+  readonly skeletonRows = [1, 2, 3, 4, 5];
   readonly request = signal<PagedRequest>({ page: 1, pageSize: PageSizes.users, search: '' });
   readonly result = signal<PagedResult<UserListItem> | null>(null);
   readonly roles = signal<Pick<AdminRole, 'id' | 'name'>[]>([]);
@@ -241,6 +242,11 @@ export class UserManagementComponent implements OnInit {
     } finally {
       this.loadingOptions.set(false);
     }
+  }
+
+  initials(name: string): string {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    return (parts.slice(0, 2).map((part) => part[0]).join('') || '?').toUpperCase();
   }
 
   private errorMessage(error: unknown, fallback: string): string {

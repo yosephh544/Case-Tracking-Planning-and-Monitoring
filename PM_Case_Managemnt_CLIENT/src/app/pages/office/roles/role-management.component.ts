@@ -16,6 +16,7 @@ export class RoleManagementComponent implements OnInit {
   private readonly api = inject(ApiService);
 
   readonly limits = Limits;
+  readonly skeletonRows = [1, 2, 3, 4];
   readonly roles = signal<AdminRole[]>([]);
   readonly permissionOptions = signal<PermissionOption[]>([]);
   readonly selectedPermissions = signal<string[]>([]);
