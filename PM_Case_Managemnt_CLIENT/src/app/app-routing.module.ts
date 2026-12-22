@@ -4,6 +4,7 @@ import { employeePortalGuard, officeAuthGuard, officeGuestGuard, publicCaseGuard
 import { isEmployeePortal } from './auth/portal-mode';
 import { OfficeLayoutComponent } from './layouts/office-layout/office-layout.component';
 import { PublicLayoutComponent } from './layouts/public-layout/public-layout.component';
+import { ChangePasswordComponent } from './pages/office/change-password/change-password.component';
 import { DashboardComponent } from './pages/office/dashboard/dashboard.component';
 import { LoginComponent } from './pages/office/login/login.component';
 import { CaseStatusComponent } from './pages/public/case-status/case-status.component';
@@ -28,6 +29,7 @@ const routes: Routes = [
     canActivateChild: [employeePortalGuard, officeAuthGuard],
     children: [
       { path: '', pathMatch: 'full', component: DashboardComponent, title: 'Overview' },
+      { path: 'change-password', component: ChangePasswordComponent, title: 'Change password' },
       { path: '', loadChildren: () => import('./pages/office/office-admin.module').then((m) => m.OfficeAdminModule) },
     ],
   },

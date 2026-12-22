@@ -54,7 +54,16 @@ public sealed record UserDetailDto(
     Guid OrgUnitId,
     string OrgUnitName,
     DateTime? LastLoginAt,
+    bool MustChangePassword,
+    bool IsLockedOut,
     IReadOnlyList<UserRoleDto> Roles);
+
+public sealed class ResetPasswordRequest
+{
+    // SHA-256 hex digest of the temporary password, hashed in the browser like a sign-in.
+    [Required, RegularExpression("^[a-f0-9]{64}$", ErrorMessage = "Password must be sent as a SHA-256 hex digest.")]
+    public string PasswordHash { get; set; } = "";
+}
 
 public sealed class RoleMutationRequest
 {

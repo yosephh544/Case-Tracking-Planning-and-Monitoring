@@ -105,6 +105,20 @@ role/permission pages. These pages are permission-gated in Angular and re-author
 - `role.manage` creates and edits tenant roles. A caller can only grant permissions present on
   their own account, and roles with broader access are not exposed for editing.
 
+- `user.manage` can also reset a password (the user must choose a new one at next sign-in) and
+  clear a lockout caused by five failed sign-ins. New accounts must change their password too; until
+  they do, the API allows only `/auth/me` and `/auth/change-password`.
+- `sms_template.manage` edits the SMS text for each case event (FR-07). Only the placeholders
+  `{case_number}`, `{status}`, `{service_name}`, `{customer_name}` and `{due_date}` are accepted.
+- `tenant.manage` edits organization settings (name, SMS sender ID).
+- `audit.view` reads the audit log (FR-08). Every insert, update and delete made through the API is
+  recorded with who, when, from which IP, and old/new values (password hashes masked). A database
+  trigger rejects UPDATE and DELETE on `AuditLogs`.
+
+The configuration routes are `/api/v1/admin/{sms-templates,tenant,audit-logs}`. Staff tokens carry
+`user_id`, `scope` (the org unit paths the user may act in), `perm` and, while a password change is
+pending, `must_change_password`.
+
 The API routes are under `/api/v1/users` and `/api/v1/admin/{org-units,roles}`. User passwords
 continue to be SHA-256 digests in transit and are stored by the API with its existing PBKDF2
 hasher. Status or access changes revoke refresh tokens; existing short-lived access tokens expire

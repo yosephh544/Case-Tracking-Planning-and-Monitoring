@@ -18,6 +18,9 @@ public class User : TenantEntity
     public DateTime? LastLoginAt { get; set; }
     public int AuthVersion { get; set; }
 
+    // Set for new and reset accounts so the temporary password is replaced on first sign-in.
+    public bool MustChangePassword { get; set; }
+
     public Guid OrgUnitId { get; set; }
     public OrgUnit OrgUnit { get; set; } = null!;
 

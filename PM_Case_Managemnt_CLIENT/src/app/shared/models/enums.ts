@@ -65,4 +65,6 @@ export const Permissions = {
   ReportView: 'report.view',
   WorkflowManage: 'workflow.manage',
   SmsTemplateManage: 'sms_template.manage',
+  TenantManage: 'tenant.manage',
+  AuditView: 'audit.view',
 } as const;

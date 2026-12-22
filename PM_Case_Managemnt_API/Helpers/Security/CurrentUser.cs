@@ -6,6 +6,8 @@ public interface ICurrentUser
 {
     bool IsAuthenticated { get; }
     Guid? UserId { get; }
+    string? UserName => null;
+    string? IpAddress => null;
     Guid? TenantId { get; }
     string? OrgPath { get; }
     bool HasPermission(string permission);
@@ -22,6 +24,8 @@ public sealed class CurrentUser(IHttpContextAccessor accessor) : ICurrentUser
     public Guid? UserId => GetGuid(ClaimTypes.NameIdentifier);
     public Guid? TenantId => GetGuid(AppClaims.TenantId);
     public string? OrgPath => User?.FindFirstValue(AppClaims.OrgPath);
+    public string? UserName => User?.FindFirstValue(ClaimTypes.Name);
+    public string? IpAddress => accessor.HttpContext?.Connection.RemoteIpAddress?.ToString();
 
     public bool HasPermission(string permission) => User?.HasClaim(AppClaims.Permission, permission) == true;
 

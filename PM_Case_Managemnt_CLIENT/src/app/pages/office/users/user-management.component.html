@@ -124,6 +124,32 @@
     </section>
   }
 
+  @if (resetting(); as user) {
+    <section class="panel editor" aria-labelledby="reset-title">
+      <div class="panel-heading">
+        <div>
+          <span class="eyebrow">RESET PASSWORD</span>
+          <h2 id="reset-title">{{ user.fullName }}</h2>
+        </div>
+        <button class="close-button" type="button" aria-label="Close" (click)="resetting.set(null)">×</button>
+      </div>
+      <form (submit)="$event.preventDefault(); confirmReset()">
+        <label class="field">
+          <span>Temporary password</span>
+          <input class="input" type="password" [formControl]="resetPassword" autocomplete="new-password" maxlength="128" />
+          <small class="field-hint">Their current sessions end, and they must choose a new password at next sign-in.</small>
+          @if (resetPassword.touched && resetPassword.invalid) {
+            <small class="field-error">Use at least 8 characters.</small>
+          }
+        </label>
+        <div class="form-actions">
+          <button class="secondary-button" type="button" (click)="resetting.set(null)">Cancel</button>
+          <button class="primary-button" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Reset password' }}</button>
+        </div>
+      </form>
+    </section>
+  }
+
   <section class="panel">
     <div class="list-heading">
       <div>
@@ -164,12 +190,21 @@
               </td>
               <td>{{ user.username }}</td>
               <td>{{ user.orgUnitName }}</td>
-              <td><span class="status" [class]="'status status-' + user.status.toLowerCase()">{{ user.status }}</span></td>
+              <td>
+                <span class="status" [class]="'status status-' + user.status.toLowerCase()">{{ user.status }}</span>
+                @if (user.isLockedOut) {
+                  <span class="status status-locked">Too many attempts</span>
+                }
+              </td>
               <td>{{ user.lastLoginAt ? (user.lastLoginAt | date: 'mediumDate') : 'Never' }}</td>
               @if (canManageUsers) {
                 <td class="actions">
                   <button class="table-action" type="button" (click)="openEdit(user)">Edit</button>
                   @if (user.id !== auth.user()?.id) {
+                    <button class="table-action" type="button" (click)="openReset(user)">Reset password</button>
+                    @if (user.isLockedOut) {
+                      <button class="table-action" type="button" (click)="unlock(user)">Clear lockout</button>
+                    }
                     @if (user.status === userStatus.Active) {
                       <button class="table-action" type="button" (click)="setStatus(user, userStatus.Inactive)">Deactivate</button>
                       <button class="table-action table-action-danger" type="button" (click)="setStatus(user, userStatus.Locked)">Lock</button>

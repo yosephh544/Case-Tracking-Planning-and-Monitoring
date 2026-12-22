@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using PM_Case_Managemnt_API.DTOS.Auth;
 using PM_Case_Managemnt_API.DTOS.Common;
+using PM_Case_Managemnt_API.Helpers.Security;
 using PM_Case_Managemnt_API.Services.Common;
 
 namespace PM_Case_Managemnt_API.Controllers.Common;
@@ -43,6 +44,21 @@ public sealed class AuthController(AuthService auth, IWebHostEnvironment env) : 
         return ApiResponse<object>.Ok(new { }, "Signed out.");
     }
 
+    [Authorize(Policy = AuthPolicies.SignedIn)]
+    [EnableRateLimiting("auth")]
+    [HttpPost("change-password")]
+    public async Task<ActionResult<ApiResponse<LoginResponse>>> ChangePassword(ChangePasswordRequest request, CancellationToken ct)
+    {
+        var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        await auth.ChangePasswordAsync(userId, request, ct);
+        // Fresh session without the must-change flag; every other session is signed out.
+        var result = await auth.RefreshAsync(Request.Cookies[RefreshCookie], ClientIp, ct);
+        await auth.RevokeOtherSessionsAsync(userId, result.RefreshToken, ct);
+        SetRefreshCookie(result.RefreshToken, result.RefreshExpiresAt);
+        return ApiResponse<LoginResponse>.Ok(result.Response, "Password changed.");
+    }
+
+    [Authorize(Policy = AuthPolicies.SignedIn)]
     [HttpGet("me")]
     public async Task<ActionResult<ApiResponse<AuthUserDto>>> Me(CancellationToken ct) =>
         ApiResponse<AuthUserDto>.Ok(await auth.GetUserAsync(Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), ct));

@@ -410,6 +410,68 @@ public sealed class StaffAdministrationServiceTests
         Assert.Equal(1, user.AuthVersion);
     }
 
+    [Fact]
+    public async Task ResetPassword_ForcesChangeRevokesSessionsAndAuditsWithoutTheHash()
+    {
+        var rootId = Guid.NewGuid();
+        var caller = new TestCurrentUser(TenantId, $"/{rootId}/", Permissions.UserManage);
+        await using var db = CreateDb(caller);
+        var unit = new OrgUnit { TenantId = TenantId, Name = "Operations", UnitType = "Department", Path = $"/{rootId}/" };
+        var user = new User
+        {
+            TenantId = TenantId,
+            Username = "case.officer",
+            FullName = "Case Officer",
+            PasswordHash = "stored",
+            OrgUnit = unit,
+            OrgUnitId = unit.Id,
+            LockoutEndUtc = DateTime.UtcNow.AddMinutes(10),
+        };
+        var refresh = new RefreshToken { User = user, TokenHash = new string('d', 64), ExpiresAt = DateTime.UtcNow.AddDays(1) };
+        db.AddRange(unit, user, refresh);
+        await db.SaveChangesAsync();
+
+        var service = new UserAdministrationService(db, caller, new PasswordHasher<User>());
+        var dto = await service.ResetPasswordAsync(user.Id, new string('b', 64), default);
+
+        Assert.True(dto.MustChangePassword);
+        Assert.False(dto.IsLockedOut);
+        Assert.NotNull(refresh.RevokedAt);
+        Assert.Equal(1, user.AuthVersion);
+        var audit = await db.AuditLogs.SingleAsync(a => a.EntityType == nameof(User) && a.Action == "Modified");
+        Assert.Contains("\"PasswordHash\":{\"old\":\"***\",\"new\":\"***\"}", audit.Changes);
+        Assert.DoesNotContain(user.PasswordHash, audit.Changes);
+    }
+
+    [Fact]
+    public async Task ResetPassword_RefusesOwnAccount()
+    {
+        var rootId = Guid.NewGuid();
+        var caller = new TestCurrentUser(TenantId, $"/{rootId}/", Permissions.UserManage);
+        await using var db = CreateDb(caller);
+        var unit = new OrgUnit { TenantId = TenantId, Name = "Operations", UnitType = "Department", Path = $"/{rootId}/" };
+        var self = new User { TenantId = TenantId, Username = "me", FullName = "Me", PasswordHash = "stored", OrgUnit = unit, OrgUnitId = unit.Id };
+        caller.UserId = self.Id;
+        db.AddRange(unit, self);
+        await db.SaveChangesAsync();
+
+        var service = new UserAdministrationService(db, caller, new PasswordHasher<User>());
+        var error = await Assert.ThrowsAsync<AppException>(() => service.ResetPasswordAsync(self.Id, new string('b', 64), default));
+
+        Assert.Equal(403, error.StatusCode);
+    }
+
+    [Fact]
+    public void AuditLog_RejectsEditsToExistingEntries()
+    {
+        var caller = new TestCurrentUser(TenantId, "/x/");
+        using var db = CreateDb(caller);
+        var entry = new AuditLog { Action = "Added", EntityType = "User", EntityId = "1" };
+        db.Attach(entry).State = EntityState.Modified;
+
+        Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync()).GetAwaiter().GetResult();
+    }
+
     private static readonly Guid TenantId = Guid.NewGuid();
 
     private static AppDbContext CreateDb(TestCurrentUser caller)

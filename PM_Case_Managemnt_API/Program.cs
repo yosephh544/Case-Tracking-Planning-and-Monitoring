@@ -38,6 +38,7 @@ builder.Services.AddScoped<PublicAccessService>();
 builder.Services.AddScoped<UserAdministrationService>();
 builder.Services.AddScoped<RoleAdministrationService>();
 builder.Services.AddScoped<OrganizationAdministrationService>();
+builder.Services.AddScoped<SettingsAdministrationService>();
 
 var jwt = builder.Configuration.GetSection(JwtOptions.Section).Get<JwtOptions>() ?? new JwtOptions();
 void ConfigureBearer(JwtBearerOptions o, string audience)
@@ -75,7 +76,10 @@ builder.Services.AddSingleton<IAuthorizationHandler, PermissionHandler>();
 builder.Services.AddAuthorization(options =>
 {
     // Secure by default: any endpoint without [AllowAnonymous] needs a signed-in employee.
-    options.FallbackPolicy = new AuthorizationPolicyBuilder(AuthSchemes.Office).RequireAuthenticatedUser().Build();
+    // A pending password change blocks everything except the SignedIn endpoints (/auth/me, /auth/change-password).
+    options.FallbackPolicy = new AuthorizationPolicyBuilder(AuthSchemes.Office).RequireAuthenticatedUser()
+        .RequireAssertion(ctx => !ctx.User.HasClaim(c => c.Type == AppClaims.MustChangePassword)).Build();
+    options.AddPolicy(AuthPolicies.SignedIn, p => p.AddAuthenticationSchemes(AuthSchemes.Office).RequireAuthenticatedUser());
 });
 
 // Rate limits per client IP on the sign-in endpoints (brute force and case-number enumeration).

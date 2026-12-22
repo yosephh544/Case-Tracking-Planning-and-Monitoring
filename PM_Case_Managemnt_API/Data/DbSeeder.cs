@@ -25,6 +25,14 @@ public static class DbSeeder
         db.Permissions.AddRange(Permissions.All.Except(existing).Select(k => new Permission { Key = k }));
         await db.SaveChangesAsync();
 
+        // Existing databases: the built-in administrator role picks up permissions added to the catalogue later.
+        var allPermissions = await db.Permissions.ToListAsync();
+        foreach (var role in await db.Roles.IgnoreQueryFilters().Include(r => r.RolePermissions)
+                     .Where(r => r.Name == "System Administrator").ToListAsync())
+            role.RolePermissions.AddRange(allPermissions.Where(p => role.RolePermissions.All(rp => rp.PermissionId != p.Id))
+                .Select(p => new RolePermission { RoleId = role.Id, PermissionId = p.Id }));
+        await db.SaveChangesAsync();
+
         var adminPassword = config["Seed:AdminPassword"];
         if (string.IsNullOrEmpty(adminPassword) || await db.Tenants.AnyAsync()) return;
 

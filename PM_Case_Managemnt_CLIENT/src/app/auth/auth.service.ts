@@ -36,6 +36,15 @@ export class AuthService {
     return res.user;
   }
 
+  // The API answers with a fresh session that no longer carries the must-change flag.
+  async changePassword(current: string, next: string): Promise<void> {
+    const [currentPasswordHash, newPasswordHash] = await Promise.all([hashPassword(current), hashPassword(next)]);
+    const res = await firstValueFrom(
+      this.api.post<LoginResponse>('/v1/auth/change-password', { currentPasswordHash, newPasswordHash }),
+    );
+    this.setSession(res);
+  }
+
   // One refresh at a time: parallel 401s share the same call.
   refresh(): Observable<boolean> {
     this.refreshInFlight ??= this.api.post<LoginResponse>('/v1/auth/refresh').pipe(

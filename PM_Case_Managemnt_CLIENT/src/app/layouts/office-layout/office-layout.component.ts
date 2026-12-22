@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, inject, signal, viewChild } from '@angular/core';
 import { AuthService } from '../../auth/auth.service';
 import { Permissions } from '../../shared/models/enums';
 
@@ -68,6 +68,37 @@ import { Permissions } from '../../shared/models/enums';
               <span>Roles & permissions</span>
             </a>
           }
+
+          @if (hasAny(permissions.SmsTemplateManage, permissions.TenantManage, permissions.AuditView)) {
+            <span class="nav-heading nav-heading-spaced">CONFIGURATION</span>
+          }
+          @if (auth.hasPermission(permissions.SmsTemplateManage)) {
+            <a routerLink="/office/sms-templates" routerLinkActive="nav-active" (click)="closeNav()">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 5.5h16v10H9l-5 4z"></path>
+                <path d="M8 9.5h8M8 12.5h5"></path>
+              </svg>
+              <span>SMS templates</span>
+            </a>
+          }
+          @if (auth.hasPermission(permissions.TenantManage)) {
+            <a routerLink="/office/settings" routerLinkActive="nav-active" (click)="closeNav()">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"></path>
+              </svg>
+              <span>Organization settings</span>
+            </a>
+          }
+          @if (auth.hasPermission(permissions.AuditView)) {
+            <a routerLink="/office/audit-log" routerLinkActive="nav-active" (click)="closeNav()">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 3.5h9l3 3v14H6z"></path>
+                <path d="M9 10h6M9 13.5h6M9 17h4"></path>
+              </svg>
+              <span>Audit log</span>
+            </a>
+          }
         </nav>
 
         <div class="sidebar-bottom">
@@ -75,21 +106,6 @@ import { Permissions } from '../../shared/models/enums';
             <span class="security-indicator" aria-hidden="true"></span>
             <span>Secure staff workspace</span>
           </div>
-          @if (auth.user(); as user) {
-            <div class="account">
-              <div class="avatar" aria-hidden="true">{{ user.fullName.slice(0, 1).toUpperCase() }}</div>
-              <div class="account-copy">
-                <strong>{{ user.fullName }}</strong>
-                <span>{{ user.orgUnitName }}</span>
-              </div>
-              <button type="button" class="sign-out" (click)="auth.logout()" aria-label="Sign out">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M10 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H10"></path>
-                  <path d="M14 8l4 4-4 4M18 12H9"></path>
-                </svg>
-              </button>
-            </div>
-          }
         </div>
       </aside>
 
@@ -112,6 +128,49 @@ import { Permissions } from '../../shared/models/enums';
             <strong>Team workspace</strong>
           </div>
           <div class="topbar-status"><span aria-hidden="true"></span> Staff portal</div>
+          @if (auth.user(); as user) {
+            <div class="account" #account>
+              <button
+                #accountToggle
+                class="account-toggle"
+                type="button"
+                aria-label="Account menu"
+                aria-controls="account-menu"
+                [attr.aria-expanded]="accountOpen()"
+                (click)="accountOpen.set(!accountOpen())"
+              >
+                <span class="avatar" aria-hidden="true">{{ user.fullName.slice(0, 1).toUpperCase() }}</span>
+                <span class="account-name">{{ user.fullName }}</span>
+                <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"></path></svg>
+              </button>
+              @if (accountOpen()) {
+                <div class="account-menu" id="account-menu">
+                  <div class="account-details">
+                    <strong>{{ user.fullName }}</strong>
+                    <span>{{ user.username }}</span>
+                    <span>{{ user.orgUnitName }}</span>
+                    @if (user.roles.length) {
+                      <span>{{ user.roles.join(', ') }}</span>
+                    }
+                  </div>
+                  <a class="account-action" routerLink="/office/change-password" (click)="accountOpen.set(false)">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="5" y="10.5" width="14" height="9.5" rx="1.5"></rect>
+                      <path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"></path>
+                    </svg>
+                    Change password
+                  </a>
+                  <button class="account-action account-sign-out" type="button" (click)="auth.logout()">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M10 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H10"></path>
+                      <path d="M14 8l4 4-4 4M18 12H9"></path>
+                    </svg>
+                    Log out
+                  </button>
+                </div>
+              }
+            </div>
+          }
         </header>
 
         <main class="content" id="main-content">
@@ -126,6 +185,27 @@ export class OfficeLayoutComponent {
   readonly auth = inject(AuthService);
   readonly permissions = Permissions;
   readonly menuOpen = signal(false);
+  readonly accountOpen = signal(false);
+  private readonly account = viewChild<ElementRef<HTMLElement>>('account');
+  private readonly accountToggle = viewChild<ElementRef<HTMLElement>>('accountToggle');
+
+  // Close the account menu on a click or keyboard focus outside it.
+  @HostListener('document:click', ['$event.target'])
+  @HostListener('document:focusin', ['$event.target'])
+  closeAccountOutside(target: EventTarget | null): void {
+    if (!this.account()?.nativeElement.contains(target as Node)) this.accountOpen.set(false);
+  }
+
+  @HostListener('document:keydown.escape')
+  closeAccountOnEscape(): void {
+    if (!this.accountOpen()) return;
+    this.accountOpen.set(false);
+    this.accountToggle()?.nativeElement.focus();
+  }
+
+  hasAny(...keys: string[]): boolean {
+    return keys.some((key) => this.auth.hasPermission(key));
+  }
 
   toggleNav(): void {
     this.menuOpen.update((open) => !open);

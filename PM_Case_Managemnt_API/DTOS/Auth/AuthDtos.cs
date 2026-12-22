@@ -21,7 +21,17 @@ public sealed record AuthUserDto(
     Guid OrgUnitId,
     string OrgUnitName,
     IReadOnlyList<string> Roles,
-    IReadOnlyList<string> Permissions);
+    IReadOnlyList<string> Permissions,
+    bool MustChangePassword);
+
+public sealed class ChangePasswordRequest
+{
+    [Required, RegularExpression("^[a-f0-9]{64}$", ErrorMessage = "Password must be sent as a SHA-256 hex digest.")]
+    public string CurrentPasswordHash { get; set; } = "";
+
+    [Required, RegularExpression("^[a-f0-9]{64}$", ErrorMessage = "Password must be sent as a SHA-256 hex digest.")]
+    public string NewPasswordHash { get; set; } = "";
+}
 
 public sealed record LoginResponse(string AccessToken, DateTime ExpiresAt, AuthUserDto User);
 
@@ -39,4 +49,4 @@ public sealed record PublicCaseSummary(string CaseNumber, string Title, CaseStat
 
 public sealed record PublicAccessResponse(string AccessToken, DateTime ExpiresAt, PublicCaseSummary Case);
 
-public sealed record UserListItemDto(Guid Id, string Username, string FullName, string? Email, UserStatus Status, string OrgUnitName, DateTime? LastLoginAt);
+public sealed record UserListItemDto(Guid Id, string Username, string FullName, string? Email, UserStatus Status, string OrgUnitName, DateTime? LastLoginAt, bool IsLockedOut);

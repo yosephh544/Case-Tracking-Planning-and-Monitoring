@@ -47,6 +47,7 @@ public sealed class UserAdministrationService(
             PasswordHash = "",
             OrgUnit = unit,
             OrgUnitId = unit.Id,
+            MustChangePassword = true,
         };
         user.PasswordHash = hasher.HashPassword(user, request.PasswordHash);
         user.UserRoles = roles.Select(role => new UserRole
@@ -140,6 +141,34 @@ public sealed class UserAdministrationService(
         return ToDto(user);
     }
 
+    // The admin sets a temporary password; the user must replace it at next sign-in, and every session ends.
+    public async Task<UserDetailDto> ResetPasswordAsync(Guid id, string passwordHash, CancellationToken ct)
+    {
+        var user = await FindInScopeAsync(id, ct);
+        if (currentUser.UserId == user.Id)
+            throw new AppException("Use Change password for your own account.", StatusCodes.Status403Forbidden);
+
+        user.PasswordHash = hasher.HashPassword(user, passwordHash);
+        user.MustChangePassword = true;
+        user.FailedLoginCount = 0;
+        user.LockoutEndUtc = null;
+        user.AuthVersion++;
+        await RevokeRefreshTokensAsync(user.Id, ct);
+        await db.SaveChangesAsync(ct);
+        return ToDto(user);
+    }
+
+    // Clears a lockout from failed sign-ins (FR-01) without touching the password.
+    public async Task<UserDetailDto> UnlockAsync(Guid id, CancellationToken ct)
+    {
+        var user = await FindInScopeAsync(id, ct);
+        user.FailedLoginCount = 0;
+        user.LockoutEndUtc = null;
+        if (user.Status == UserStatus.Locked) user.Status = UserStatus.Active;
+        await db.SaveChangesAsync(ct);
+        return ToDto(user);
+    }
+
     private async Task<User> FindInScopeAsync(Guid id, CancellationToken ct)
     {
         var user = await db.Users
@@ -191,5 +220,5 @@ public sealed class UserAdministrationService(
 
     private static UserDetailDto ToDto(User user) =>
         new(user.Id, user.Username, user.FullName, user.Email, user.Status, user.OrgUnitId, user.OrgUnit.Name,
-            user.LastLoginAt, user.UserRoles.Select(ur => new UserRoleDto(ur.RoleId, ur.Role.Name)).OrderBy(r => r.Name).ToArray());
+            user.LastLoginAt, user.MustChangePassword, user.LockoutEndUtc > DateTime.UtcNow, user.UserRoles.Select(ur => new UserRoleDto(ur.RoleId, ur.Role.Name)).OrderBy(r => r.Name).ToArray());
 }

@@ -123,6 +123,31 @@ public sealed class AuthService(
         return ToDto(user, roles, perms);
     }
 
+    public async Task ChangePasswordAsync(Guid userId, ChangePasswordRequest request, CancellationToken ct)
+    {
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct)
+            ?? throw new AppException("User not found.", StatusCodes.Status404NotFound);
+
+        if (hasher.VerifyHashedPassword(user, user.PasswordHash, request.CurrentPasswordHash) == PasswordVerificationResult.Failed)
+            throw new AppException("Your current password is incorrect.");
+        if (request.NewPasswordHash == request.CurrentPasswordHash)
+            throw new AppException("Choose a new password that is different from the current one.");
+
+        user.PasswordHash = hasher.HashPassword(user, request.NewPasswordHash);
+        user.MustChangePassword = false;
+        user.AuthVersion++; // older access tokens (and the must-change flag in them) stop working at once
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("User {UserId} changed their password", user.Id);
+    }
+
+    // Signs out every other session after a password change; keepToken is the caller's new refresh token.
+    public Task RevokeOtherSessionsAsync(Guid userId, string keepToken, CancellationToken ct)
+    {
+        var keep = Hashing.Sha256Hex(keepToken);
+        return db.RefreshTokens.Where(t => t.UserId == userId && t.RevokedAt == null && t.TokenHash != keep)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, DateTime.UtcNow), ct);
+    }
+
     public static string HashForStorage(IPasswordHasher<User> hasher, User user, string plainPassword) =>
         hasher.HashPassword(user, Hashing.Sha256Hex(PasswordDigestPrefix + plainPassword));
 
@@ -135,13 +160,16 @@ public sealed class AuthService(
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
+            new(AppClaims.UserId, user.Id.ToString()),
             new(ClaimTypes.Name, user.Username),
             new(AppClaims.TenantId, user.TenantId.ToString()),
             new(AppClaims.OrgUnitId, user.OrgUnitId.ToString()),
             new(AppClaims.AuthVersion, user.AuthVersion.ToString(CultureInfo.InvariantCulture)),
             // shortcut: scope is the user's home unit subtree; switch to per-role unit scope when roles are granted in other units.
             new(AppClaims.OrgPath, user.OrgUnit.Path),
+            new(AppClaims.Scope, user.OrgUnit.Path),
         };
+        if (user.MustChangePassword) claims.Add(new Claim(AppClaims.MustChangePassword, "true"));
         claims.AddRange(roles.Select(r => new Claim(ClaimTypes.Role, r)));
         claims.AddRange(perms.Select(p => new Claim(AppClaims.Permission, p)));
 
@@ -171,5 +199,5 @@ public sealed class AuthService(
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, DateTime.UtcNow), ct);
 
     private static AuthUserDto ToDto(User u, List<string> roles, List<string> perms) =>
-        new(u.Id, u.Username, u.FullName, u.TenantId, u.OrgUnitId, u.OrgUnit.Name, roles, perms);
+        new(u.Id, u.Username, u.FullName, u.TenantId, u.OrgUnitId, u.OrgUnit.Name, roles, perms, u.MustChangePassword);
 }

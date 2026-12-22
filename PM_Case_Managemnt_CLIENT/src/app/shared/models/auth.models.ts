@@ -9,6 +9,7 @@ export interface AuthUser {
   orgUnitName: string;
   roles: string[];
   permissions: string[];
+  mustChangePassword: boolean;
 }
 
 export interface LoginResponse {
@@ -39,4 +40,5 @@ export interface UserListItem {
   status: UserStatus;
   orgUnitName: string;
   lastLoginAt: string | null;
+  isLockedOut: boolean;
 }

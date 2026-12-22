@@ -7,6 +7,9 @@ public class Tenant : BaseEntity
     [MaxLength(150)] public required string Name { get; set; }
     [MaxLength(50)] public required string Code { get; set; }
     public bool IsActive { get; set; } = true;
+
+    // Sender name shown on outgoing SMS (most gateways allow 11 characters).
+    [MaxLength(11)] public string? SmsSenderId { get; set; }
 }
 
 public class OrgUnit : TenantEntity

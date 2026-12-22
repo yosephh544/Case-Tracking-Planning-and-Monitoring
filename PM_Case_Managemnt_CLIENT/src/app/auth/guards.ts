@@ -13,6 +13,10 @@ export const officeAuthGuard: CanActivateFn = async (route, state) => {
   if (!(await auth.ensureSession())) {
     return router.createUrlTree(['/office/login'], { queryParams: { returnUrl: state.url } });
   }
+  // A new or reset account must pick its own password before using anything else (the API enforces this too).
+  if (auth.user()?.mustChangePassword && !state.url.startsWith('/office/change-password')) {
+    return router.createUrlTree(['/office/change-password']);
+  }
   const permission = route.data['permission'] as string | undefined;
   return !permission || auth.hasPermission(permission) ? true : router.createUrlTree(['/office']);
 };
@@ -20,7 +24,8 @@ export const officeAuthGuard: CanActivateFn = async (route, state) => {
 // Keeps a signed-in employee off the login page.
 export const officeGuestGuard: CanActivateFn = async () => {
   const auth = inject(AuthService);
-  return (await auth.ensureSession()) ? inject(Router).createUrlTree(['/office']) : true;
+  const router = inject(Router); // inject() only works before the first await
+  return (await auth.ensureSession()) ? router.createUrlTree(['/office']) : true;
 };
 
 export const publicCaseGuard: CanActivateFn = () =>

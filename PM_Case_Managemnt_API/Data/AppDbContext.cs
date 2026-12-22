@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using PM_Case_Managemnt_API.Helpers.Security;
 using PM_Case_Managemnt_API.Models.Auth;
@@ -19,6 +21,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Client> Clients => Set<Client>();
     public DbSet<CaseRecord> Cases => Set<CaseRecord>();
+    public DbSet<SmsTemplate> SmsTemplates => Set<SmsTemplate>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     // Read by the query filters on every query; null (anonymous, e.g. during login) means no tenant filter.
     private Guid? CurrentTenantId => currentUser.TenantId;
@@ -80,10 +84,27 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
             e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
         });
 
+        b.Entity<SmsTemplate>(e =>
+        {
+            e.HasIndex(x => new { x.TenantId, x.Key }).IsUnique();
+            e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
+        });
+
+        b.Entity<AuditLog>(e =>
+        {
+            e.HasIndex(x => new { x.TenantId, x.CreatedAt });
+            e.HasIndex(x => new { x.EntityType, x.EntityId });
+            e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
+        });
+
         // Records are deactivated, not deleted; Restrict also avoids SQL Server's multiple-cascade-path error.
         foreach (var fk in b.Model.GetEntityTypes().SelectMany(t => t.GetForeignKeys()))
             fk.DeleteBehavior = DeleteBehavior.Restrict;
     }
+
+    // Optimistic concurrency: the save fails (409) if the row changed since the client read rowVersion.
+    public void ExpectVersion(BaseEntity entity, byte[] rowVersion) =>
+        Entry(entity).Property(e => e.RowVersion).OriginalValue = rowVersion;
 
     public override Task<int> SaveChangesAsync(CancellationToken ct = default)
     {
@@ -94,6 +115,54 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
             if (entry.State == EntityState.Added && entry.Entity is TenantEntity { TenantId: var t } te && t == Guid.Empty && CurrentTenantId is { } tid)
                 te.TenantId = tid;
         }
+
+        if (ChangeTracker.Entries<AuditLog>().Any(e => e.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("Audit log entries are append-only.");
+
+        AuditLogs.AddRange(ChangeTracker.Entries().Select(BuildAudit).OfType<AuditLog>().ToList());
         return base.SaveChangesAsync(ct);
+    }
+
+    // FR-08 audit trail. Bookkeeping fields that change on every sign-in or save aren't worth a row on their own.
+    private static readonly HashSet<string> NotAudited =
+    [
+        nameof(BaseEntity.RowVersion), nameof(BaseEntity.UpdatedAt), nameof(User.FailedLoginCount),
+        nameof(User.LastLoginAt), nameof(User.LockoutEndUtc), nameof(User.AuthVersion),
+    ];
+    private static readonly HashSet<string> Masked = [nameof(User.PasswordHash)];
+
+    private AuditLog? BuildAudit(EntityEntry entry)
+    {
+        if (entry.Entity is AuditLog or RefreshToken) return null;
+        if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted)) return null;
+
+        var changes = new Dictionary<string, object?>();
+        foreach (var p in entry.Properties)
+        {
+            var name = p.Metadata.Name;
+            if (NotAudited.Contains(name)) continue;
+            if (entry.State == EntityState.Modified && !p.IsModified) continue;
+            object? Mask(object? v) => Masked.Contains(name) && v is not null ? "***" : v;
+            changes[name] = entry.State switch
+            {
+                EntityState.Added => new { @new = Mask(p.CurrentValue) },
+                EntityState.Deleted => new { old = Mask(p.OriginalValue) },
+                _ => new { old = Mask(p.OriginalValue), @new = Mask(p.CurrentValue) },
+            };
+        }
+        if (changes.Count == 0) return null;
+
+        var key = entry.Metadata.FindPrimaryKey()!.Properties.Select(k => entry.Property(k.Name).CurrentValue?.ToString());
+        return new AuditLog
+        {
+            TenantId = (entry.Entity as TenantEntity)?.TenantId ?? CurrentTenantId,
+            ActorUserId = currentUser.UserId,
+            ActorName = currentUser.UserName,
+            Action = entry.State.ToString(),
+            EntityType = entry.Metadata.ClrType.Name,
+            EntityId = string.Join(",", key),
+            Changes = JsonSerializer.Serialize(changes),
+            IpAddress = currentUser.IpAddress,
+        };
     }
 }

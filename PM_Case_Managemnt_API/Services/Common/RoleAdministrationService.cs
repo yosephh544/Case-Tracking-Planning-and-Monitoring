@@ -23,6 +23,8 @@ public sealed class RoleAdministrationService(AppDbContext db, ICurrentUser curr
         [Permissions.ReportView] = "View reports",
         [Permissions.WorkflowManage] = "Manage workflows",
         [Permissions.SmsTemplateManage] = "Manage SMS templates",
+        [Permissions.TenantManage] = "Manage organization settings",
+        [Permissions.AuditView] = "View the audit log",
     };
 
     public IReadOnlyList<PermissionOptionDto> GetAssignablePermissions() =>

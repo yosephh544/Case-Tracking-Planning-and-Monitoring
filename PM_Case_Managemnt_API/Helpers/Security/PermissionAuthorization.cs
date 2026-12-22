@@ -18,7 +18,7 @@ public sealed class PermissionHandler : AuthorizationHandler<PermissionRequireme
 {
     protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, PermissionRequirement requirement)
     {
-        if (context.User.HasClaim(AppClaims.Permission, requirement.Permission))
+        if (context.User.HasClaim(AppClaims.Permission, requirement.Permission) && !context.User.HasClaim(c => c.Type == AppClaims.MustChangePassword))
             context.Succeed(requirement);
         return Task.CompletedTask;
     }

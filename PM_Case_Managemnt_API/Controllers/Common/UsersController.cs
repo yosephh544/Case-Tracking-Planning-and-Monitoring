@@ -23,6 +23,7 @@ public sealed class UsersController(
     [HttpGet]
     public async Task<ActionResult<ApiResponse<PagedResult<UserListItemDto>>>> List([FromQuery] PagedRequest request, CancellationToken ct)
     {
+        var now = DateTime.UtcNow;
         var scope = currentUser.OrgPath ?? "\0";
         var query = db.Users.AsNoTracking().Where(u => u.OrgUnit.Path.StartsWith(scope));
 
@@ -33,7 +34,7 @@ public sealed class UsersController(
         }
 
         var page = await query.OrderBy(u => u.FullName).ThenBy(u => u.Id)
-            .Select(u => new UserListItemDto(u.Id, u.Username, u.FullName, u.Email, u.Status, u.OrgUnit.Name, u.LastLoginAt))
+            .Select(u => new UserListItemDto(u.Id, u.Username, u.FullName, u.Email, u.Status, u.OrgUnit.Name, u.LastLoginAt, u.LockoutEndUtc > now))
             .ToPagedResultAsync(request, ct);
 
         return ApiResponse<PagedResult<UserListItemDto>>.Ok(page);
@@ -85,4 +86,14 @@ public sealed class UsersController(
     [HttpPatch("{id:guid}/status")]
     public async Task<ActionResult<ApiResponse<UserDetailDto>>> SetStatus(Guid id, SetUserStatusRequest request, CancellationToken ct) =>
         ApiResponse<UserDetailDto>.Ok(await administration.SetStatusAsync(id, request.Status!.Value, ct), "User status updated.");
+
+    [HasPermission(Permissions.UserManage)]
+    [HttpPost("{id:guid}/reset-password")]
+    public async Task<ActionResult<ApiResponse<UserDetailDto>>> ResetPassword(Guid id, ResetPasswordRequest request, CancellationToken ct) =>
+        ApiResponse<UserDetailDto>.Ok(await administration.ResetPasswordAsync(id, request.PasswordHash, ct), "Password reset. The user must change it at next sign-in.");
+
+    [HasPermission(Permissions.UserManage)]
+    [HttpPost("{id:guid}/unlock")]
+    public async Task<ActionResult<ApiResponse<UserDetailDto>>> Unlock(Guid id, CancellationToken ct) =>
+        ApiResponse<UserDetailDto>.Ok(await administration.UnlockAsync(id, ct), "Account unlocked.");
 }

@@ -15,23 +15,36 @@ public static class Permissions
     public const string ReportView = "report.view";
     public const string WorkflowManage = "workflow.manage";
     public const string SmsTemplateManage = "sms_template.manage";
+    public const string TenantManage = "tenant.manage";
+    public const string AuditView = "audit.view";
 
     public static readonly string[] All =
     [
         UserView, UserManage, RoleManage, OrgUnitManage, CaseView, CaseCreate, CaseDecide,
-        CaseReassign, CaseEscalate, ReportView, WorkflowManage, SmsTemplateManage,
+        CaseReassign, CaseEscalate, ReportView, WorkflowManage, SmsTemplateManage, TenantManage, AuditView,
     ];
 }
 
 public static class AppClaims
 {
+    public const string UserId = "user_id";
     public const string TenantId = "tenant_id";
     public const string OrgUnitId = "org_unit_id";
     public const string OrgPath = "org_path";
+    // Org unit paths the user may act in (SRS 7.2 token claims); today the home unit subtree.
+    public const string Scope = "scope";
+    // Present until a new or reset account sets its own password; blocks everything but /auth/me and change-password.
+    public const string MustChangePassword = "must_change_password";
     public const string AuthVersion = "auth_version";
     public const string Permission = "perm";
     public const string CaseId = "case_id";
     public const string CaseNumber = "case_number";
+}
+
+public static class AuthPolicies
+{
+    // Signed in, even with a pending password change. Every other endpoint also needs the change done.
+    public const string SignedIn = "SignedIn";
 }
 
 public static class AuthSchemes

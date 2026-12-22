@@ -34,6 +34,11 @@ export class UserManagementComponent implements OnInit {
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
   readonly success = signal<string | null>(null);
+  readonly resetting = signal<UserListItem | null>(null);
+  readonly resetPassword = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, Validators.minLength(8), Validators.maxLength(128)],
+  });
 
   readonly form = new FormGroup({
     username: new FormControl('', {
@@ -163,6 +168,45 @@ export class UserManagementComponent implements OnInit {
       await this.load();
     } catch (e) {
       this.error.set(this.errorMessage(e, 'Could not update this account status.'));
+    }
+  }
+
+  openReset(user: UserListItem): void {
+    this.error.set(null);
+    this.success.set(null);
+    this.resetPassword.reset('');
+    this.resetting.set(user);
+  }
+
+  // The admin hands the temporary password over; the employee must replace it at next sign-in.
+  async confirmReset(): Promise<void> {
+    const user = this.resetting();
+    this.resetPassword.markAsTouched();
+    if (!user || this.resetPassword.invalid) return;
+    this.saving.set(true);
+    try {
+      const passwordHash = await hashPassword(this.resetPassword.value);
+      await firstValueFrom(this.api.post(`/v1/users/${user.id}/reset-password`, { passwordHash }));
+      this.resetting.set(null);
+      this.success.set(`${user.fullName}'s password was reset. They must choose a new one at next sign-in.`);
+      await this.load();
+    } catch (e) {
+      this.error.set(this.errorMessage(e, 'Could not reset this password.'));
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  // Clears a lockout caused by repeated failed sign-ins.
+  async unlock(user: UserListItem): Promise<void> {
+    this.error.set(null);
+    this.success.set(null);
+    try {
+      await firstValueFrom(this.api.post(`/v1/users/${user.id}/unlock`));
+      this.success.set(`${user.fullName} can sign in again.`);
+      await this.load();
+    } catch (e) {
+      this.error.set(this.errorMessage(e, 'Could not unlock this account.'));
     }
   }
 

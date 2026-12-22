@@ -52,6 +52,9 @@ export class FormFieldComponent implements ControlValueAccessor, OnInit {
     if (e['minlength']) return `${this.label()} must be at least ${e['minlength'].requiredLength} characters.`;
     if (e['email']) return 'Enter a valid email address.';
     if (e['server']) return e['server'] as string;
+    // Custom validators can return their own message, e.g. { mismatch: 'The passwords do not match.' }.
+    const custom = Object.values(e).find((v) => typeof v === 'string');
+    if (custom) return custom as string;
     return `${this.label()} is invalid.`;
   }
 
