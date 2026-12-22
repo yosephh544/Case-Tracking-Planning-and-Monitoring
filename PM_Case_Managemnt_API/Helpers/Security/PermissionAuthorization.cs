@@ -3,7 +3,7 @@ using Microsoft.Extensions.Options;
 
 namespace PM_Case_Managemnt_API.Helpers.Security;
 
-// Usage: [HasPermission(Permissions.CaseReassign)] on a controller or action.
+// Usage: [HasPermission(Permissions.RoleManage)] on a controller or action.
 public sealed class HasPermissionAttribute(string permission) : AuthorizeAttribute(PolicyPrefix + permission)
 {
     public const string PolicyPrefix = "perm:";

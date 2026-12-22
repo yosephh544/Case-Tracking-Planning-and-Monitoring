@@ -22,6 +22,9 @@ public class User : TenantEntity
     // Set for new and reset accounts so the temporary password is replaced on first sign-in.
     public bool MustChangePassword { get; set; }
 
+    // Seeded system administrator: holds every catalogue permission without any role. Not settable through the API.
+    public bool IsSuperAdmin { get; set; }
+
     public Guid OrgUnitId { get; set; }
     public OrgUnit OrgUnit { get; set; } = null!;
 

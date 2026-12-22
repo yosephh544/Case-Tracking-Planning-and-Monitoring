@@ -13,7 +13,7 @@ public class Role : TenantEntity
 
 public class Permission : BaseEntity
 {
-    // e.g. "case.reassign"; the catalogue is Helpers/Security/Permissions.cs.
+    // e.g. "role.manage"; the catalogue is wwwroot/CaseTracking.permissions.json.
     [MaxLength(100)] public required string Key { get; set; }
     [MaxLength(FieldLimits.Description)] public string? Description { get; set; }
 }
