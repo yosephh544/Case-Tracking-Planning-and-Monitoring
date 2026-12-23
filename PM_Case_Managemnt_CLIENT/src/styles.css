@@ -4948,10 +4948,10 @@ body {
 .roles-page .link-btn-danger { color: var(--danger); }
 
 .roles-page .perm-list {
-  display: grid;
-  align-content: start;
+  display: flex;
+  flex-direction: column;
   min-height: 300px;
-  max-height: 430px;
+  max-height: 460px;
   margin: 0;
   padding: 0;
   overflow-y: auto;
@@ -5091,6 +5091,120 @@ body {
 .roles-page .delta-inline-add { color: var(--success); }
 .roles-page .delta-inline-remove { color: var(--danger); }
 
+/* Create & Edit role modals */
+.roles-page .role-modal {
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.roles-page .role-create-modal {
+  width: min(94vw, 880px);
+  max-height: min(90vh, 820px);
+}
+
+.roles-page .role-edit-modal {
+  width: min(92vw, 480px);
+}
+
+.roles-page .role-modal::backdrop {
+  background: rgba(15, 23, 42, 0.52);
+  backdrop-filter: blur(3px);
+}
+
+.roles-page .role-modal[open] {
+  display: flex;
+  flex-direction: column;
+  animation: scale-in 0.22s var(--ease-out) both;
+}
+
+.roles-page .role-modal-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.35rem;
+  border-bottom: 1px solid var(--border);
+  background:
+    radial-gradient(circle at 0 0, color-mix(in srgb, var(--primary) 8%, transparent), transparent 18rem),
+    var(--surface-soft);
+}
+
+.roles-page .role-modal-title {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.roles-page .role-modal-title h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.roles-page .role-modal-form {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.roles-page .role-modal-body {
+  display: grid;
+  gap: 0.95rem;
+  min-height: 0;
+  flex: 1;
+  padding: 1.15rem 1.35rem;
+  overflow-y: auto;
+}
+
+.roles-page .edit-modal-body {
+  gap: 0.9rem;
+}
+
+.roles-page .role-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.roles-page .role-meta-desc {
+  min-width: 0;
+}
+
+.roles-page .modal-list-tabs {
+  margin: 0;
+}
+
+.roles-page .modal-transfer {
+  padding: 0;
+}
+
+.roles-page .modal-perm-list {
+  min-height: 250px;
+  max-height: 310px;
+}
+
+.roles-page .modal-perm-empty {
+  min-height: 200px;
+}
+
+.roles-page .role-modal-foot {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 1.35rem;
+  border-top: 1px solid var(--border);
+  background: var(--surface-soft);
+}
+
 /* Dialogs */
 .roles-page .confirm-dialog { width: min(92vw, 460px); padding: 1.4rem; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); color: var(--text); box-shadow: var(--shadow-lg); }
 .roles-page .confirm-dialog::backdrop { background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(2px); }
@@ -5124,6 +5238,8 @@ body {
   .roles-page .transfer-rail,
   .roles-page .mobile-hidden { display: none; }
   .roles-page .perm-list { min-height: 240px; max-height: 390px; }
+  .roles-page .role-meta-grid { grid-template-columns: 1fr 1fr; }
+  .roles-page .role-meta-desc { grid-column: 1 / -1; }
 }
 
 @media (max-width: 650px) {
@@ -5145,6 +5261,10 @@ body {
   .roles-page .hide-sm,
   .roles-page .shift-hint { display: none; }
   .roles-page .kpi-value { font-size: 1.45rem; }
+  .roles-page .role-meta-grid { grid-template-columns: 1fr; }
+  .roles-page .role-modal-head,
+  .roles-page .role-modal-body,
+  .roles-page .role-modal-foot { padding-left: 1rem; padding-right: 1rem; }
 }
 
 @media (max-width: 400px) {
@@ -5154,6 +5274,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .roles-page .role-item,
   .roles-page .details-drawer,
+  .roles-page .role-modal[open],
   .roles-page .confirm-dialog[open] { animation: none; }
   .roles-page .kpi-card:hover,
   .roles-page .assign-inline-btn:hover:not(:disabled),
