@@ -269,6 +269,48 @@ namespace PM_Case_Managemnt_API.Migrations
                     b.ToTable("UserRoles");
                 });
 
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.CaseNumberSequence", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BudgetYearId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CaseTypeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("LastNumber")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BudgetYearId");
+
+                    b.HasIndex("CaseTypeId");
+
+                    b.HasIndex("TenantId", "CaseTypeId", "BudgetYearId")
+                        .IsUnique();
+
+                    b.ToTable("CaseNumberSequences");
+                });
+
             modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.CaseRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -327,6 +369,51 @@ namespace PM_Case_Managemnt_API.Migrations
                     b.HasIndex("ClientId");
 
                     b.ToTable("Cases", (string)null);
+                });
+
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.CaseType", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(6)
+                        .HasColumnType("nvarchar(6)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("CaseTypes");
                 });
 
             modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.Client", b =>
@@ -673,6 +760,25 @@ namespace PM_Case_Managemnt_API.Migrations
                     b.Navigation("Role");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.CaseNumberSequence", b =>
+                {
+                    b.HasOne("PM_Case_Managemnt_API.Models.Common.BudgetYear", "BudgetYear")
+                        .WithMany()
+                        .HasForeignKey("BudgetYearId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PM_Case_Managemnt_API.Models.Case.CaseType", "CaseType")
+                        .WithMany()
+                        .HasForeignKey("CaseTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("BudgetYear");
+
+                    b.Navigation("CaseType");
                 });
 
             modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.CaseRecord", b =>

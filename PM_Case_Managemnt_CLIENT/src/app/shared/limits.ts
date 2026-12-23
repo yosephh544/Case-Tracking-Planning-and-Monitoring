@@ -8,7 +8,8 @@ export const Limits = {
   budgetYearName: 50,
   search: 100,
   nationalId: 32,
-  caseNumber: 20,
+  caseNumber: 30,
+  caseCode: 6,
   smsBody: 480,
   smsSenderId: 11,
   // Client only: the API never sees the plain password.
@@ -18,7 +19,8 @@ export const Limits = {
 
 export const Patterns = {
   username: /^[A-Za-z0-9._@-]+$/,
-  caseNumber: /^[A-Za-z]{2,5}-\d{4}-\d{4,8}$/,
+  caseNumber: /^([A-Za-z]{2,5}-\d{4}-\d{4,8}|[A-Za-z0-9]{1,8}-[A-Za-z0-9]{2,6}-\d{4,8})$/,
+  caseCode: /^[A-Za-z0-9]{2,6}$/,
   nationalId: /^[A-Za-z0-9-]{4,32}$/,
   smsSenderId: /^[A-Za-z0-9 ]{1,11}$/,
 } as const;

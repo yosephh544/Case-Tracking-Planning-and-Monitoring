@@ -49,18 +49,3 @@ export class ConfigurationComponent {
   private readonly auth = inject(AuthService);
   readonly visibleTabs = computed(() => CONFIG_TABS.filter((tab) => this.auth.hasPermission(tab.permission)));
 }
-
-@Component({
-  selector: 'app-case-types-placeholder',
-  standalone: false,
-  template: `
-    <div class="page">
-      <section class="panel config-placeholder">
-        <span class="icon-tile tone-violet" aria-hidden="true"><app-icon name="layers" /></span>
-        <h2>Case types &amp; workflows</h2>
-        <p>Service catalog, SLA timers, document checklists, and routing steps will be managed here.</p>
-      </section>
-    </div>
-  `,
-})
-export class CaseTypesPlaceholderComponent {}

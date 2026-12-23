@@ -10,6 +10,7 @@ public static class FieldLimits
     public const int RoleName = 100;
     public const int Description = 300;
     public const int BudgetYearName = 50;
+    public const int CaseCode = 6;
     public const int Search = 100;
     public const int EntityType = 100;
     public const int NationalId = 32;
@@ -21,7 +22,8 @@ public static class FieldLimits
 public static class InputPatterns
 {
     public const string Username = @"^[A-Za-z0-9._@-]+$";
-    public const string CaseNumber = @"^[A-Za-z]{2,5}-\d{4}-\d{4,8}$";
+    public const string CaseNumber = @"^([A-Za-z]{2,5}-\d{4}-\d{4,8}|[A-Za-z0-9]{1,8}-[A-Za-z0-9]{2,6}-\d{4,8})$";
+    public const string CaseCode = @"^[A-Za-z0-9]{2,6}$";
     public const string NationalId = @"^[A-Za-z0-9-]{4,32}$";
     public const string SmsSenderId = @"^[A-Za-z0-9 ]{1,11}$";
     public const string PasswordDigest = "^[a-f0-9]{64}$";

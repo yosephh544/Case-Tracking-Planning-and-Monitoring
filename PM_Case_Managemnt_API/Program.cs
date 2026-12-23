@@ -55,6 +55,7 @@ builder.Services.AddScoped<UserAdministrationService>();
 builder.Services.AddScoped<RoleAdministrationService>();
 builder.Services.AddScoped<OrganizationAdministrationService>();
 builder.Services.AddScoped<SettingsAdministrationService>();
+builder.Services.AddScoped<CaseTypeAdministrationService>();
 builder.Services.AddScoped<CaseService>();
 
 var jwt = builder.Configuration.GetSection(JwtOptions.Section).Get<JwtOptions>() ?? new JwtOptions();

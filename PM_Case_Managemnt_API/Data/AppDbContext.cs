@@ -21,6 +21,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Client> Clients => Set<Client>();
     public DbSet<CaseRecord> Cases => Set<CaseRecord>();
+    public DbSet<CaseType> CaseTypes => Set<CaseType>();
+    public DbSet<CaseNumberSequence> CaseNumberSequences => Set<CaseNumberSequence>();
     public DbSet<SmsTemplate> SmsTemplates => Set<SmsTemplate>();
     public DbSet<BudgetYear> BudgetYears => Set<BudgetYear>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
@@ -83,6 +85,19 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
         {
             e.ToTable("Cases");
             e.HasIndex(x => x.CaseNumber).IsUnique();
+            e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
+        });
+
+        b.Entity<CaseType>(e =>
+        {
+            e.HasIndex(x => new { x.TenantId, x.Name }).IsUnique();
+            e.HasIndex(x => new { x.TenantId, x.Code }).IsUnique();
+            e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
+        });
+
+        b.Entity<CaseNumberSequence>(e =>
+        {
+            e.HasIndex(x => new { x.TenantId, x.CaseTypeId, x.BudgetYearId }).IsUnique();
             e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
         });
 

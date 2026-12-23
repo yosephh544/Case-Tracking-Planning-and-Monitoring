@@ -90,6 +90,22 @@ export interface BudgetYear {
   rowVersion: string;
 }
 
+export interface CaseType {
+  id: string;
+  name: string;
+  code: string;
+  isActive: boolean;
+  nextNumber: number;
+  sampleCaseNumber: string | null;
+  rowVersion: string;
+}
+
+export interface CaseTypeCatalog {
+  activeBudgetYearName: string | null;
+  activeBudgetYearToken: string | null;
+  items: CaseType[];
+}
+
 export interface AuditLogEntry {
   id: number;
   createdAt: string;
