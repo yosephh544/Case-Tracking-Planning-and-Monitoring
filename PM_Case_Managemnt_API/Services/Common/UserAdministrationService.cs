@@ -21,7 +21,7 @@ public sealed class UserAdministrationService(
             .OrderBy(r => r.Name)
             .ToListAsync(ct);
         return roles.Where(r => r.RolePermissions.All(rp => currentUser.HasPermission(rp.Permission.Key)))
-            .Select(r => new UserRoleDto(r.Id, r.Name))
+            .Select(r => new UserRoleDto(r.Id, r.Name, r.OrgUnitType))
             .ToArray();
     }
 
@@ -38,7 +38,7 @@ public sealed class UserAdministrationService(
             throw new AppException("That username is already in use.", StatusCodes.Status409Conflict);
 
         var unit = await FindOrgUnitInScopeAsync(request.OrgUnitId, ct);
-        var roles = await ResolveRolesAsync(request.RoleIds, ct);
+        var roles = await ResolveRolesAsync(request.RoleIds, unit, ct);
         var user = new User
         {
             Username = username,
@@ -66,7 +66,7 @@ public sealed class UserAdministrationService(
     {
         var user = await FindInScopeAsync(id, ct);
         var unit = await FindOrgUnitInScopeAsync(request.OrgUnitId, ct);
-        var roles = await ResolveRolesAsync(request.RoleIds, ct);
+        var roles = await ResolveRolesAsync(request.RoleIds, unit, ct);
 
         if (currentUser.UserId == user.Id
             && (unit.Id != user.OrgUnitId || !roles.Select(r => r.Id).Order().SequenceEqual(user.UserRoles.Select(ur => ur.RoleId).Order())))
@@ -188,7 +188,7 @@ public sealed class UserAdministrationService(
         return unit;
     }
 
-    private async Task<List<Role>> ResolveRolesAsync(IReadOnlyCollection<Guid>? roleIds, CancellationToken ct)
+    private async Task<List<Role>> ResolveRolesAsync(IReadOnlyCollection<Guid>? roleIds, OrgUnit unit, CancellationToken ct)
     {
         if (roleIds is null)
             throw new AppException("Role assignments are required.");
@@ -206,6 +206,8 @@ public sealed class UserAdministrationService(
             throw new AppException("One or more roles were not found.", StatusCodes.Status404NotFound);
         if (roles.Any(r => r.RolePermissions.Any(rp => !currentUser.HasPermission(rp.Permission.Key))))
             throw new AppException("You cannot assign a role with permissions you do not have.", StatusCodes.Status403Forbidden);
+        if (roles.Any(r => r.OrgUnitType != unit.UnitType))
+            throw new AppException($"One or more selected roles do not apply to {unit.UnitType} units.");
         return roles;
     }
 
@@ -220,5 +222,5 @@ public sealed class UserAdministrationService(
 
     private static UserDetailDto ToDto(User user) =>
         new(user.Id, user.Username, user.FullName, user.Email, user.Status, user.OrgUnitId, user.OrgUnit.Name,
-            user.LastLoginAt, user.MustChangePassword, user.LockoutEndUtc > DateTime.UtcNow, user.UserRoles.Select(ur => new UserRoleDto(ur.RoleId, ur.Role.Name)).OrderBy(r => r.Name).ToArray());
+            user.LastLoginAt, user.MustChangePassword, user.LockoutEndUtc > DateTime.UtcNow, user.UserRoles.Select(ur => new UserRoleDto(ur.RoleId, ur.Role.Name, ur.Role.OrgUnitType)).OrderBy(r => r.Name).ToArray());
 }

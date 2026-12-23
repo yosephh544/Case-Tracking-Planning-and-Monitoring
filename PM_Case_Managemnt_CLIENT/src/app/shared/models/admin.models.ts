@@ -3,13 +3,14 @@ import { UserListItem } from './auth.models';
 
 export interface AdminUser extends UserListItem {
   orgUnitId: string;
-  roles: { id: string; name: string }[];
+  roles: { id: string; name: string; orgUnitType: OrgUnitType }[];
 }
 
 export interface AdminRole {
   id: string;
   name: string;
   description: string | null;
+  orgUnitType: OrgUnitType;
   permissionKeys: string[];
   userCount: number;
 }

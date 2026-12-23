@@ -105,6 +105,21 @@
           />
         </div>
 
+        @if (availableRoleTypes().length > 1) {
+          <label class="sr-only" for="role-type-filter">Filter by unit type</label>
+          <select
+            id="role-type-filter"
+            class="role-type-select"
+            [value]="roleTypeFilter()"
+            (change)="roleTypeFilter.set($any($event.target).value)"
+          >
+            <option value="all">All unit types</option>
+            @for (type of availableRoleTypes(); track type) {
+              <option [value]="type">{{ type }}</option>
+            }
+          </select>
+        }
+
         <div class="filter-pills" role="group" aria-label="Filter roles">
           <button type="button" class="filter-pill" [class.active]="roleFilter() === 'all'" (click)="roleFilter.set('all')">
             All <span class="pill-count">{{ roleCounts().all }}</span>
@@ -155,6 +170,7 @@
                   <span class="role-item-desc">{{ role.description }}</span>
                 }
                 <span class="role-item-meta">
+                  <span [class]="'role-type-badge type-' + role.orgUnitType.toLowerCase()">{{ role.orgUnitType }}</span>
                   <span><app-icon name="key" aria-hidden="true" /> {{ role.permissionKeys.length }}</span>
                   <span [class.meta-muted]="!role.userCount"><app-icon name="users" aria-hidden="true" /> {{ role.userCount }}</span>
                   <span class="role-mini-pct">{{ roleCoverage(role) }}%</span>
@@ -167,9 +183,9 @@
           } @empty {
             <div class="dir-empty">
               <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="inbox" /></span>
-              @if (roleSearch() || roleFilter() !== 'all') {
+              @if (roleSearch() || roleFilter() !== 'all' || roleTypeFilter() !== 'all') {
                 <strong>No matches</strong>
-                <button type="button" class="link-btn" (click)="roleSearch.set(''); roleFilter.set('all')">Clear filters</button>
+                <button type="button" class="link-btn" (click)="roleSearch.set(''); roleFilter.set('all'); roleTypeFilter.set('all')">Clear filters</button>
               } @else {
                 <strong>No roles yet</strong>
               }
@@ -206,6 +222,9 @@
                   <h2 id="studio-title">
                     {{ mode() === 'create' ? (draftName().trim() || 'New role') : (draftName().trim() || editingRole()?.name) }}
                   </h2>
+                  @if (mode() === 'edit' && editingRole(); as role) {
+                    <span [class]="'role-type-badge type-' + role.orgUnitType.toLowerCase()">{{ role.orgUnitType }}</span>
+                  }
                   @if (mode() === 'edit' && dirty()) {
                     <span class="status-pill status-pill-warn">Unsaved</span>
                   } @else if (mode() === 'edit' && editingRole(); as role) {
@@ -276,13 +295,37 @@
                   autocomplete="off"
                   [maxlength]="limits.roleName"
                 />
-                <app-form-field
-                  label="Description (optional)"
-                  icon="file-text"
-                  formControlName="description"
-                  autocomplete="off"
-                  [maxlength]="limits.description"
-                />
+                <label class="field">
+                  <span class="field-label">Unit type</span>
+                  <div class="role-select-wrap">
+                    <app-icon name="layers" aria-hidden="true" />
+                    <select
+                      class="input"
+                      formControlName="orgUnitType"
+                      [class.invalid]="form.controls.orgUnitType.touched && form.controls.orgUnitType.invalid"
+                    >
+                      <option value="" disabled>Select unit type</option>
+                      @for (type of unitTypes; track type) {
+                        <option [value]="type">{{ type }}</option>
+                      }
+                    </select>
+                  </div>
+                  @if (form.controls.orgUnitType.touched && form.controls.orgUnitType.invalid) {
+                    <p class="field-error" role="alert">
+                      <app-icon name="alert-circle" aria-hidden="true" />
+                      <span>Select a unit type.</span>
+                    </p>
+                  }
+                </label>
+                <div class="span-2">
+                  <app-form-field
+                    label="Description (optional)"
+                    icon="file-text"
+                    formControlName="description"
+                    autocomplete="off"
+                    [maxlength]="limits.description"
+                  />
+                </div>
               </div>
 
               @if (mode() === 'edit') {

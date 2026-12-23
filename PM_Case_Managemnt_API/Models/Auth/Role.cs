@@ -8,6 +8,8 @@ public class Role : TenantEntity
 {
     [MaxLength(FieldLimits.RoleName)] public required string Name { get; set; }
     [MaxLength(FieldLimits.Description)] public string? Description { get; set; }
+    // Ties this role to an org tier so case assignment & workflow routing resolve deterministically.
+    public OrgUnitType OrgUnitType { get; set; }
     public List<RolePermission> RolePermissions { get; set; } = [];
 }
 

@@ -4,6 +4,7 @@ using PM_Case_Managemnt_API.DTOS.Auth;
 using PM_Case_Managemnt_API.Helpers;
 using PM_Case_Managemnt_API.Helpers.Security;
 using PM_Case_Managemnt_API.Models.Auth;
+using PM_Case_Managemnt_API.Models.Common;
 
 namespace PM_Case_Managemnt_API.Services.Common;
 
@@ -60,7 +61,8 @@ public sealed class RoleAdministrationService(AppDbContext db, ICurrentUser curr
             throw new AppException("A role with that name already exists.", StatusCodes.Status409Conflict);
 
         var permissionKeys = ValidatePermissions(request.PermissionKeys);
-        var role = new Role { Name = name, Description = NormalizeDescription(request.Description) };
+        var orgUnitType = request.OrgUnitType ?? throw new AppException("Select an organization unit type.");
+        var role = new Role { Name = name, Description = NormalizeDescription(request.Description), OrgUnitType = orgUnitType };
         role.RolePermissions = await BuildRolePermissionsAsync(role, permissionKeys, ct);
         db.Roles.Add(role);
         await db.SaveChangesAsync(ct);
@@ -78,6 +80,18 @@ public sealed class RoleAdministrationService(AppDbContext db, ICurrentUser curr
         var name = request.Name.Trim();
         if (await db.Roles.AnyAsync(r => r.Id != id && r.Name == name, ct))
             throw new AppException("A role with that name already exists.", StatusCodes.Status409Conflict);
+
+        var orgUnitType = request.OrgUnitType ?? throw new AppException("Select an organization unit type.");
+        var orgUnitTypeChanged = role.OrgUnitType != orgUnitType;
+        if (orgUnitTypeChanged)
+        {
+            var hasMismatch = await db.UserRoles
+                .AnyAsync(ur => ur.RoleId == id && ur.OrgUnit.UnitType != orgUnitType, ct);
+            if (hasMismatch)
+                throw new AppException(
+                    "Remove this role from employees in other unit types before changing its unit type.",
+                    StatusCodes.Status409Conflict);
+        }
 
         var permissionKeys = ValidatePermissions(request.PermissionKeys);
         var permissionsChanged = !role.RolePermissions.Select(rp => rp.Permission.Key)
@@ -97,7 +111,8 @@ public sealed class RoleAdministrationService(AppDbContext db, ICurrentUser curr
         role.RolePermissions.AddRange(await BuildRolePermissionsAsync(role, addedKeys, ct));
         role.Name = name;
         role.Description = NormalizeDescription(request.Description);
-        if (permissionsChanged || nameChanged)
+        role.OrgUnitType = orgUnitType;
+        if (permissionsChanged || nameChanged || orgUnitTypeChanged)
         {
             var affectedUsers = await db.Users
                 .Where(user => user.UserRoles.Any(assignment => assignment.RoleId == role.Id))
@@ -138,7 +153,7 @@ public sealed class RoleAdministrationService(AppDbContext db, ICurrentUser curr
         role.RolePermissions.All(rp => currentUser.HasPermission(rp.Permission.Key));
 
     private static RoleDto ToDto(Role role, int userCount) =>
-        new(role.Id, role.Name, role.Description, role.RolePermissions.Select(rp => rp.Permission.Key).Order().ToArray(), userCount);
+        new(role.Id, role.Name, role.Description, role.OrgUnitType, role.RolePermissions.Select(rp => rp.Permission.Key).Order().ToArray(), userCount);
 
     private static string? NormalizeDescription(string? description) =>
         string.IsNullOrWhiteSpace(description) ? null : description.Trim();

@@ -92,7 +92,7 @@ public sealed class StaffAdministrationServiceTests
             UnitType = OrgUnitType.Department,
             Path = $"/{rootId}/",
         };
-        var role = new Role { TenantId = TenantId, Name = "Case Officer" };
+        var role = new Role { TenantId = TenantId, Name = "Case Officer", OrgUnitType = OrgUnitType.Department };
         db.AddRange(unit, role);
         await db.SaveChangesAsync();
 
@@ -129,6 +129,7 @@ public sealed class StaffAdministrationServiceTests
         var request = new RoleMutationRequest
         {
             Name = "Elevated",
+            OrgUnitType = OrgUnitType.Department,
             PermissionKeys = [Permissions.RoleManage, Permissions.CaseDecide],
         };
 
@@ -144,7 +145,7 @@ public sealed class StaffAdministrationServiceTests
         var caller = new TestCurrentUser(TenantId, $"/{Guid.NewGuid()}/", Permissions.RoleManage);
         await using var db = CreateDb(caller);
         var service = new RoleAdministrationService(db, caller);
-        var request = new RoleMutationRequest { Name = "Reviewers", PermissionKeys = null! };
+        var request = new RoleMutationRequest { Name = "Reviewers", OrgUnitType = OrgUnitType.Department, PermissionKeys = null! };
 
         var error = await Assert.ThrowsAsync<AppException>(() => service.CreateAsync(request, default));
 
@@ -165,7 +166,7 @@ public sealed class StaffAdministrationServiceTests
             UnitType = OrgUnitType.Department,
             Path = $"/{rootId}/",
         };
-        var role = new Role { TenantId = TenantId, Name = "Case Officer" };
+        var role = new Role { TenantId = TenantId, Name = "Case Officer", OrgUnitType = OrgUnitType.Department };
         var user = new User
         {
             TenantId = TenantId,
@@ -204,8 +205,8 @@ public sealed class StaffAdministrationServiceTests
             UnitType = OrgUnitType.Department,
             Path = $"/{rootId}/",
         };
-        var oldRole = new Role { TenantId = TenantId, Name = "Old role" };
-        var newRole = new Role { TenantId = TenantId, Name = "New role" };
+        var oldRole = new Role { TenantId = TenantId, Name = "Old role", OrgUnitType = OrgUnitType.Department };
+        var newRole = new Role { TenantId = TenantId, Name = "New role", OrgUnitType = OrgUnitType.Department };
         var user = new User
         {
             TenantId = TenantId,
@@ -407,7 +408,7 @@ public sealed class StaffAdministrationServiceTests
         await using var db = CreateDb(caller);
         var userView = new Permission { Key = Permissions.UserView };
         var caseView = new Permission { Key = Permissions.CaseView };
-        var role = new Role { TenantId = TenantId, Name = "Reviewers" };
+        var role = new Role { TenantId = TenantId, Name = "Reviewers", OrgUnitType = OrgUnitType.Department };
         var unit = new OrgUnit
         {
             TenantId = TenantId,
@@ -437,6 +438,7 @@ public sealed class StaffAdministrationServiceTests
         await service.UpdateAsync(role.Id, new RoleMutationRequest
         {
             Name = "Reviewers",
+            OrgUnitType = OrgUnitType.Department,
             PermissionKeys = [Permissions.UserView, Permissions.UserManage],
         }, default);
 

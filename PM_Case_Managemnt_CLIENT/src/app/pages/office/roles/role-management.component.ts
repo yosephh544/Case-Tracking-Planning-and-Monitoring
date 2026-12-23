@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { Limits } from '../../../shared/limits';
 import { ApiError } from '../../../shared/models/api-response';
 import { AdminRole, PermissionModule } from '../../../shared/models/admin.models';
+import { OrgUnitType, OrgUnitTypeOptions } from '../../../shared/models/enums';
 import { IconName } from '../../../shared/components/icon/icon.component';
 import { ApiService } from '../../../shared/services/api.service';
 
@@ -58,6 +59,7 @@ export class RoleManagementComponent implements OnInit {
   private readonly discardDialog = viewChild<ElementRef<HTMLDialogElement>>('discardDialog');
 
   readonly limits = Limits;
+  readonly unitTypes = OrgUnitTypeOptions;
   readonly skeletonRows = [1, 2, 3];
 
   // Remote data
@@ -75,6 +77,7 @@ export class RoleManagementComponent implements OnInit {
   // Left-pane role directory state
   readonly roleSearch = signal('');
   readonly roleFilter = signal<RoleFilter>('all');
+  readonly roleTypeFilter = signal<OrgUnitType | 'all'>('all');
 
   // Right-pane studio state
   readonly mode = signal<EditorMode>('empty');
@@ -88,11 +91,13 @@ export class RoleManagementComponent implements OnInit {
   // Saved snapshot for dirty/diff tracking
   readonly originalName = signal('');
   readonly originalDescription = signal('');
+  readonly originalOrgUnitType = signal<OrgUnitType | ''>('');
   readonly originalKeys = signal<string[]>([]);
 
   // Working form values mirrored as signals for reactive computed diffing
   readonly draftName = signal('');
   readonly draftDescription = signal('');
+  readonly draftOrgUnitType = signal<OrgUnitType | ''>('');
   readonly assignedKeys = signal<string[]>([]);
 
   // Dual-list filter & selection state
@@ -107,6 +112,7 @@ export class RoleManagementComponent implements OnInit {
 
   readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(Limits.roleName)] }),
+    orgUnitType: new FormControl<OrgUnitType | ''>('', { nonNullable: true, validators: [Validators.required] }),
     description: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(Limits.description)] }),
   });
 
@@ -264,7 +270,8 @@ export class RoleManagementComponent implements OnInit {
     if (this.mode() !== 'edit') return false;
     return (
       this.draftName().trim() !== this.originalName().trim() ||
-      this.draftDescription().trim() !== this.originalDescription().trim()
+      this.draftDescription().trim() !== this.originalDescription().trim() ||
+      this.draftOrgUnitType() !== this.originalOrgUnitType()
     );
   });
 
@@ -274,6 +281,7 @@ export class RoleManagementComponent implements OnInit {
       return (
         this.draftName().trim() !== this.originalName().trim() ||
         this.draftDescription().trim() !== this.originalDescription().trim() ||
+        this.draftOrgUnitType() !== this.originalOrgUnitType() ||
         this.assignedKeys().length !== this.originalKeys().length ||
         this.assignedKeys().some((k) => !this.originalKeySet().has(k))
       );
@@ -318,15 +326,23 @@ export class RoleManagementComponent implements OnInit {
     };
   });
 
+  readonly availableRoleTypes = computed(() => {
+    const present = new Set(this.roles().map((r) => r.orgUnitType));
+    return this.unitTypes.filter((t) => present.has(t));
+  });
+
   readonly filteredRoles = computed(() => {
     const filter = this.roleFilter();
+    const typeFilter = this.roleTypeFilter();
     const term = this.roleSearch().trim().toLowerCase();
     return this.roles().filter((role) => {
       if (filter === 'active' && role.userCount === 0) return false;
       if (filter === 'unassigned' && role.userCount > 0) return false;
+      if (typeFilter !== 'all' && role.orgUnitType !== typeFilter) return false;
       if (!term) return true;
       return (
         role.name.toLowerCase().includes(term) ||
+        role.orgUnitType.toLowerCase().includes(term) ||
         (role.description ?? '').toLowerCase().includes(term) ||
         role.permissionKeys.some((key) => {
           const perm = this.catalogMap().get(key);
@@ -340,6 +356,7 @@ export class RoleManagementComponent implements OnInit {
 
   constructor() {
     this.form.controls.name.valueChanges.pipe(takeUntilDestroyed()).subscribe((value) => this.draftName.set(value));
+    this.form.controls.orgUnitType.valueChanges.pipe(takeUntilDestroyed()).subscribe((value) => this.draftOrgUnitType.set(value));
     this.form.controls.description.valueChanges.pipe(takeUntilDestroyed()).subscribe((value) => this.draftDescription.set(value));
   }
 
@@ -354,7 +371,7 @@ export class RoleManagementComponent implements OnInit {
 
   // Navigation & mode switching (with unsaved-changes guard)
   requestCreate(): void {
-    this.guardUnsaved(() => this.enterCreate('', '', [], false));
+    this.guardUnsaved(() => this.enterCreate('', '', '', [], false));
   }
 
   requestSelectRole(role: AdminRole): void {
@@ -366,7 +383,7 @@ export class RoleManagementComponent implements OnInit {
     this.guardUnsaved(() => {
       const grantable = role.permissionKeys.filter((key) => this.catalogMap().has(key));
       const copyName = `${role.name} (copy)`.slice(0, Limits.roleName);
-      this.enterCreate(copyName, role.description ?? '', grantable, true);
+      this.enterCreate(copyName, role.orgUnitType, role.description ?? '', grantable, true);
       this.announce(`Duplicated “${role.name}” into a new role draft.`);
     });
   }
@@ -389,7 +406,7 @@ export class RoleManagementComponent implements OnInit {
 
   discardChanges(): void {
     this.error.set(null);
-    this.form.reset({ name: this.originalName(), description: this.originalDescription() });
+    this.form.reset({ name: this.originalName(), orgUnitType: this.originalOrgUnitType(), description: this.originalDescription() });
     if (this.mode() === 'edit') {
       this.detailsExpanded.set(false);
     } else {
@@ -586,11 +603,12 @@ export class RoleManagementComponent implements OnInit {
     try {
       const request = {
         name: this.form.controls.name.value.trim(),
+        orgUnitType: this.form.controls.orgUnitType.value,
         description: this.form.controls.description.value.trim() || null,
         permissionKeys: [...role.permissionKeys],
       };
       const updated = await firstValueFrom(this.api.put<AdminRole>(`/v1/admin/roles/${role.id}`, request));
-      const nextRole: AdminRole = updated ?? { ...role, name: request.name, description: request.description };
+      const nextRole: AdminRole = updated ?? { ...role, name: request.name, orgUnitType: request.orgUnitType as OrgUnitType, description: request.description };
       this.applySavedRole(nextRole);
       this.detailsExpanded.set(false);
       this.success.set(`Role “${nextRole.name}” details updated.`);
@@ -619,6 +637,7 @@ export class RoleManagementComponent implements OnInit {
     try {
       const request = {
         name: this.form.controls.name.value.trim(),
+        orgUnitType: this.form.controls.orgUnitType.value,
         description: this.form.controls.description.value.trim() || null,
         permissionKeys: [...this.assignedKeys()],
       };
@@ -709,6 +728,7 @@ export class RoleManagementComponent implements OnInit {
     try {
       const request = {
         name: role.name,
+        orgUnitType: role.orgUnitType,
         description: role.description ?? null,
         permissionKeys: nextKeys,
       };
@@ -733,8 +753,9 @@ export class RoleManagementComponent implements OnInit {
     this.assignedKeys.set([...updated.permissionKeys]);
     if (resetForm) {
       this.originalName.set(updated.name);
+      this.originalOrgUnitType.set(updated.orgUnitType);
       this.originalDescription.set(updated.description ?? '');
-      this.form.reset({ name: updated.name, description: updated.description ?? '' });
+      this.form.reset({ name: updated.name, orgUnitType: updated.orgUnitType, description: updated.description ?? '' });
     }
   }
 
@@ -768,7 +789,7 @@ export class RoleManagementComponent implements OnInit {
     anchor.set(key);
   }
 
-  private enterCreate(name: string, description: string, keys: string[], scroll: boolean): void {
+  private enterCreate(name: string, orgUnitType: OrgUnitType | '', description: string, keys: string[], scroll: boolean): void {
     this.error.set(null);
     this.success.set(null);
     this.mode.set('create');
@@ -776,10 +797,11 @@ export class RoleManagementComponent implements OnInit {
     this.detailsExpanded.set(true);
     this.activeTab.set('available');
     this.originalName.set('');
+    this.originalOrgUnitType.set('');
     this.originalDescription.set('');
     this.originalKeys.set([]);
     this.assignedKeys.set([...keys]);
-    this.form.reset({ name, description });
+    this.form.reset({ name, orgUnitType, description });
     this.clearSelections();
     this.clearAvailableFilters();
     this.clearAssignedFilters();
@@ -794,10 +816,11 @@ export class RoleManagementComponent implements OnInit {
     this.detailsExpanded.set(false);
     this.activeTab.set('available');
     this.originalName.set(role.name);
+    this.originalOrgUnitType.set(role.orgUnitType);
     this.originalDescription.set(role.description ?? '');
     this.originalKeys.set([...role.permissionKeys]);
     this.assignedKeys.set([...role.permissionKeys]);
-    this.form.reset({ name: role.name, description: role.description ?? '' });
+    this.form.reset({ name: role.name, orgUnitType: role.orgUnitType, description: role.description ?? '' });
     this.clearSelections();
     this.clearAvailableFilters();
     this.clearAssignedFilters();
@@ -870,7 +893,7 @@ export class RoleManagementComponent implements OnInit {
       if (target) {
         this.enterEdit(target, false);
       } else if (!roles.length && this.mode() === 'empty') {
-        this.enterCreate('', '', [], false);
+        this.enterCreate('', '', '', [], false);
       } else if (!roles.length) {
         this.mode.set('create');
       }

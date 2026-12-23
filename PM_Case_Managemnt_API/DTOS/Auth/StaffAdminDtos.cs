@@ -44,7 +44,7 @@ public sealed class SetUserStatusRequest
     public UserStatus? Status { get; set; }
 }
 
-public sealed record UserRoleDto(Guid Id, string Name);
+public sealed record UserRoleDto(Guid Id, string Name, OrgUnitType OrgUnitType);
 
 public sealed record UserDetailDto(
     Guid Id,
@@ -74,11 +74,14 @@ public sealed class RoleMutationRequest
     [MaxLength(FieldLimits.Description)]
     public string? Description { get; set; }
 
+    [Required, EnumDataType(typeof(OrgUnitType))]
+    public OrgUnitType? OrgUnitType { get; set; }
+
     [Required]
     public List<string> PermissionKeys { get; set; } = [];
 }
 
-public sealed record RoleDto(Guid Id, string Name, string? Description, IReadOnlyList<string> PermissionKeys, int UserCount);
+public sealed record RoleDto(Guid Id, string Name, string? Description, OrgUnitType OrgUnitType, IReadOnlyList<string> PermissionKeys, int UserCount);
 
 public sealed record PermissionOptionDto(string Key, string Name, string Description);
 

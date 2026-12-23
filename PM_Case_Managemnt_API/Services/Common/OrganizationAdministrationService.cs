@@ -50,8 +50,19 @@ public sealed class OrganizationAdministrationService(AppDbContext db, ICurrentU
         if (unit is null || !currentUser.IsInScope(unit.Path))
             throw new AppException("Organization unit not found.", StatusCodes.Status404NotFound);
 
+        var nextType = request.UnitType ?? throw new AppException("Select a unit type.");
+        if (unit.UnitType != nextType)
+        {
+            var hasRoleMismatch = await db.UserRoles
+                .AnyAsync(ur => ur.OrgUnitId == unit.Id && ur.Role.OrgUnitType != nextType, ct);
+            if (hasRoleMismatch)
+                throw new AppException(
+                    "Cannot change unit type while employees in this unit hold roles for another unit type.",
+                    StatusCodes.Status409Conflict);
+        }
+
         unit.Name = request.Name.Trim();
-        unit.UnitType = request.UnitType ?? throw new AppException("Select a unit type.");
+        unit.UnitType = nextType;
         await db.SaveChangesAsync(ct);
         return new OrgUnitDto(unit.Id, unit.ParentUnitId, unit.ParentUnit?.Name, unit.Name, unit.UnitType, unit.Path);
     }

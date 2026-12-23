@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { AdminRole, PermissionModule } from '../../../shared/models/admin.models';
+import { OrgUnitType } from '../../../shared/models/enums';
 import { ApiService } from '../../../shared/services/api.service';
 import { OfficeAdminModule } from '../office-admin.module';
 import { RoleManagementComponent } from './role-management.component';
@@ -29,6 +30,7 @@ const MOCK_ROLES: AdminRole[] = [
     id: 'r1',
     name: 'System Administrator',
     description: null,
+    orgUnitType: OrgUnitType.Organization,
     permissionKeys: ['user.view', 'case.legacy'],
     userCount: 1,
   },
@@ -36,6 +38,7 @@ const MOCK_ROLES: AdminRole[] = [
     id: 'r2',
     name: 'Auditor',
     description: 'Read-only access',
+    orgUnitType: OrgUnitType.Department,
     permissionKeys: ['audit.view', 'report.view'],
     userCount: 0,
   },
@@ -95,6 +98,7 @@ describe('RoleManagementComponent', () => {
     await flush();
     expect(apiMock.put).toHaveBeenLastCalledWith('/v1/admin/roles/r1', {
       name: 'System Administrator',
+      orgUnitType: OrgUnitType.Organization,
       description: null,
       permissionKeys: ['user.view', 'case.legacy', 'role.manage'],
     });
@@ -111,6 +115,7 @@ describe('RoleManagementComponent', () => {
     expect(component.checkedAvailable()).toEqual([]);
     expect(apiMock.put).toHaveBeenLastCalledWith('/v1/admin/roles/r1', {
       name: 'System Administrator',
+      orgUnitType: OrgUnitType.Organization,
       description: null,
       permissionKeys: expect.arrayContaining(['user.view', 'case.legacy', 'role.manage', 'user.manage', 'audit.view']),
     });
@@ -155,11 +160,13 @@ describe('RoleManagementComponent', () => {
     expect(component.assignedKeys()).toEqual(readOnly.keys);
 
     component.form.controls.name.setValue('Compliance Reader');
+    component.form.controls.orgUnitType.setValue(OrgUnitType.Branch);
     component.form.controls.description.setValue('Read-only reviewer');
     await component.save();
 
     expect(apiMock.post).toHaveBeenCalledWith('/v1/admin/roles', {
       name: 'Compliance Reader',
+      orgUnitType: OrgUnitType.Branch,
       description: 'Read-only reviewer',
       permissionKeys: ['user.view', 'audit.view', 'report.view'],
     });
@@ -176,12 +183,13 @@ describe('RoleManagementComponent', () => {
     expect(component.filteredAvailable().length).toBe(5);
   });
 
-  it('duplicates only grantable permissions into create mode', async () => {
+  it('duplicates only grantable permissions and preserves orgUnitType', async () => {
     const { component } = await setup();
 
     component.requestDuplicate(MOCK_ROLES[0]);
     expect(component.mode()).toBe('create');
     expect(component.form.controls.name.value).toBe('System Administrator (copy)');
+    expect(component.form.controls.orgUnitType.value).toBe(OrgUnitType.Organization);
     expect(component.assignedKeys()).toEqual(['user.view']);
   });
 

@@ -99,13 +99,16 @@
         <fieldset class="role-fieldset" [disabled]="editingSelf() || loadingOptions()">
           <legend>
             <span class="legend-title"><app-icon name="shield-check" /> Assigned roles</span>
+            @if (selectedOrgUnit(); as unit) {
+              <span class="count-chip">{{ unit.unitType }}</span>
+            }
             <span class="count-chip">{{ selectedRoles().length }} selected</span>
           </legend>
           @if (editingSelf()) {
             <p class="field-hint role-hint">Your own roles and organization unit cannot be changed here.</p>
           }
           <div class="role-options">
-            @for (role of roles(); track role.id) {
+            @for (role of compatibleRoles(); track role.id) {
               <label class="role-option" [class.selected]="selectedRoles().includes(role.id)">
                 <input
                   type="checkbox"
@@ -116,7 +119,15 @@
                 <span>{{ role.name }}</span>
               </label>
             } @empty {
-              <p class="field-hint">{{ loadingOptions() ? 'Loading roles…' : 'No assignable roles are available.' }}</p>
+              <p class="field-hint">
+                @if (loadingOptions()) {
+                  Loading roles…
+                } @else if (selectedOrgUnit(); as unit) {
+                  No roles configured for {{ unit.unitType }}. <a routerLink="/office/roles">Create one</a>.
+                } @else {
+                  Select an organization unit first.
+                }
+              </p>
             }
           </div>
         </fieldset>

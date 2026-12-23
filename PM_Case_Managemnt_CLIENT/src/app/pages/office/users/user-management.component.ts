@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../auth/auth.service';
@@ -26,8 +27,14 @@ export class UserManagementComponent implements OnInit {
   readonly skeletonRows = [1, 2, 3, 4, 5];
   readonly request = signal<PagedRequest>({ page: 1, pageSize: PageSizes.users, search: '' });
   readonly result = signal<PagedResult<UserListItem> | null>(null);
-  readonly roles = signal<Pick<AdminRole, 'id' | 'name'>[]>([]);
+  readonly roles = signal<Pick<AdminRole, 'id' | 'name' | 'orgUnitType'>[]>([]);
   readonly units = signal<OrganizationUnit[]>([]);
+  readonly selectedOrgUnitId = signal('');
+  readonly selectedOrgUnit = computed(() => this.units().find((unit) => unit.id === this.selectedOrgUnitId()) ?? null);
+  readonly compatibleRoles = computed(() => {
+    const unit = this.selectedOrgUnit();
+    return unit ? this.roles().filter((role) => role.orgUnitType === unit.unitType) : [];
+  });
   readonly selectedRoles = signal<string[]>([]);
   readonly editingId = signal<string | null>(null);
   readonly editingSelf = computed(() => this.editingId() === this.auth.user()?.id);
@@ -54,6 +61,17 @@ export class UserManagementComponent implements OnInit {
     orgUnitId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   });
 
+  constructor() {
+    this.form.controls.orgUnitId.valueChanges.pipe(takeUntilDestroyed()).subscribe((unitId) => {
+      this.selectedOrgUnitId.set(unitId);
+      const unitType = this.units().find((unit) => unit.id === unitId)?.unitType;
+      if (unitType) {
+        const allowed = new Set(this.roles().filter((r) => r.orgUnitType === unitType).map((r) => r.id));
+        this.selectedRoles.update((ids) => ids.filter((id) => allowed.has(id)));
+      }
+    });
+  }
+
   ngOnInit(): void {
     void this.load();
     if (this.canManageUsers) void this.loadOptions();
@@ -75,7 +93,9 @@ export class UserManagementComponent implements OnInit {
     this.editingId.set(null);
     this.form.controls.orgUnitId.enable();
     this.selectedRoles.set([]);
-    this.form.reset({ username: '', fullName: '', email: '', password: '', orgUnitId: this.units()[0]?.id ?? '' });
+    const defaultUnitId = this.units()[0]?.id ?? '';
+    this.form.reset({ username: '', fullName: '', email: '', password: '', orgUnitId: defaultUnitId });
+    this.selectedOrgUnitId.set(defaultUnitId);
     this.formOpen.set(true);
   }
 
@@ -94,6 +114,7 @@ export class UserManagementComponent implements OnInit {
         password: '',
         orgUnitId: details.orgUnitId,
       });
+      this.selectedOrgUnitId.set(details.orgUnitId);
       if (this.editingSelf()) this.form.controls.orgUnitId.disable();
       else this.form.controls.orgUnitId.enable();
       this.selectedRoles.set(details.roles.map((role) => role.id));
@@ -232,7 +253,7 @@ export class UserManagementComponent implements OnInit {
     this.loadingOptions.set(true);
     try {
       const [roles, units] = await Promise.all([
-        firstValueFrom(this.api.get<Pick<AdminRole, 'id' | 'name'>[]>('/v1/users/assignable-roles')),
+        firstValueFrom(this.api.get<Pick<AdminRole, 'id' | 'name' | 'orgUnitType'>[]>('/v1/users/assignable-roles')),
         firstValueFrom(this.api.get<OrganizationUnit[]>('/v1/users/assignable-org-units')),
       ]);
       this.roles.set(roles);
