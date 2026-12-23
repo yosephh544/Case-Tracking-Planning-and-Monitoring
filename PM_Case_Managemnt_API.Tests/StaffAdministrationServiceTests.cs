@@ -26,7 +26,7 @@ public sealed class StaffAdministrationServiceTests
         {
             TenantId = TenantId,
             Name = "Outside",
-            UnitType = "Department",
+            UnitType = OrgUnitType.Department,
             Path = $"/{Guid.NewGuid()}/",
         };
         db.OrgUnits.Add(outsideUnit);
@@ -58,7 +58,7 @@ public sealed class StaffAdministrationServiceTests
         {
             TenantId = TenantId,
             Name = "Operations",
-            UnitType = "Department",
+            UnitType = OrgUnitType.Department,
             Path = $"/{rootId}/",
         });
         await db.SaveChangesAsync();
@@ -89,7 +89,7 @@ public sealed class StaffAdministrationServiceTests
         {
             TenantId = TenantId,
             Name = "Operations",
-            UnitType = "Department",
+            UnitType = OrgUnitType.Department,
             Path = $"/{rootId}/",
         };
         var role = new Role { TenantId = TenantId, Name = "Case Officer" };
@@ -162,7 +162,7 @@ public sealed class StaffAdministrationServiceTests
         {
             TenantId = TenantId,
             Name = "Operations",
-            UnitType = "Department",
+            UnitType = OrgUnitType.Department,
             Path = $"/{rootId}/",
         };
         var role = new Role { TenantId = TenantId, Name = "Case Officer" };
@@ -201,7 +201,7 @@ public sealed class StaffAdministrationServiceTests
         {
             TenantId = TenantId,
             Name = "Operations",
-            UnitType = "Department",
+            UnitType = OrgUnitType.Department,
             Path = $"/{rootId}/",
         };
         var oldRole = new Role { TenantId = TenantId, Name = "Old role" };
@@ -247,7 +247,7 @@ public sealed class StaffAdministrationServiceTests
         {
             TenantId = TenantId,
             Name = "Operations",
-            UnitType = "Department",
+            UnitType = OrgUnitType.Department,
             Path = $"/{rootId}/",
         };
         var user = new User
@@ -284,7 +284,7 @@ public sealed class StaffAdministrationServiceTests
         {
             TenantId = TenantId,
             Name = "Operations",
-            UnitType = "Department",
+            UnitType = OrgUnitType.Department,
             Path = caller.OrgPath!,
         };
         var user = new User
@@ -323,7 +323,7 @@ public sealed class StaffAdministrationServiceTests
     {
         var caller = new TestCurrentUser(TenantId, $"/{Guid.NewGuid()}/");
         await using var db = CreateDb(caller);
-        var unit = new OrgUnit { TenantId = TenantId, Name = "Operations", UnitType = "Department", Path = caller.OrgPath! };
+        var unit = new OrgUnit { TenantId = TenantId, Name = "Operations", UnitType = OrgUnitType.Department, Path = caller.OrgPath! };
         var user = new User { TenantId = TenantId, Username = "case.officer", FullName = "Case Officer", OrgUnit = unit, OrgUnitId = unit.Id };
         var hasher = new PasswordHasher<User>();
         user.PasswordHash = hasher.HashPassword(user, new string('a', 64));
@@ -368,7 +368,7 @@ public sealed class StaffAdministrationServiceTests
             {
                 TenantId = TenantId,
                 Name = "Operations",
-                UnitType = "Department",
+                UnitType = OrgUnitType.Department,
                 Path = caller.OrgPath!,
             },
         };
@@ -412,7 +412,7 @@ public sealed class StaffAdministrationServiceTests
         {
             TenantId = TenantId,
             Name = "Operations",
-            UnitType = "Department",
+            UnitType = OrgUnitType.Department,
             Path = $"/{rootId}/",
         };
         var user = new User
@@ -452,7 +452,7 @@ public sealed class StaffAdministrationServiceTests
         var rootId = Guid.NewGuid();
         var caller = new TestCurrentUser(TenantId, $"/{rootId}/", Permissions.UserManage);
         await using var db = CreateDb(caller);
-        var unit = new OrgUnit { TenantId = TenantId, Name = "Operations", UnitType = "Department", Path = $"/{rootId}/" };
+        var unit = new OrgUnit { TenantId = TenantId, Name = "Operations", UnitType = OrgUnitType.Department, Path = $"/{rootId}/" };
         var user = new User
         {
             TenantId = TenantId,
@@ -485,7 +485,7 @@ public sealed class StaffAdministrationServiceTests
         var rootId = Guid.NewGuid();
         var caller = new TestCurrentUser(TenantId, $"/{rootId}/", Permissions.UserManage);
         await using var db = CreateDb(caller);
-        var unit = new OrgUnit { TenantId = TenantId, Name = "Operations", UnitType = "Department", Path = $"/{rootId}/" };
+        var unit = new OrgUnit { TenantId = TenantId, Name = "Operations", UnitType = OrgUnitType.Department, Path = $"/{rootId}/" };
         var self = new User { TenantId = TenantId, Username = "me", FullName = "Me", PasswordHash = "stored", OrgUnit = unit, OrgUnitId = unit.Id };
         caller.UserId = self.Id;
         db.AddRange(unit, self);

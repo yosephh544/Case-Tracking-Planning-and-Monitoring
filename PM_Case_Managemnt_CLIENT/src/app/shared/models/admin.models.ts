@@ -1,3 +1,4 @@
+import { OrgUnitType } from './enums';
 import { UserListItem } from './auth.models';
 
 export interface AdminUser extends UserListItem {
@@ -30,7 +31,7 @@ export interface OrganizationUnit {
   parentUnitId: string | null;
   parentUnitName: string | null;
   name: string;
-  unitType: string;
+  unitType: OrgUnitType;
   path: string;
 }
 
@@ -40,7 +41,7 @@ export interface OrgUnitPerformance {
   id: string;
   parentUnitId: string | null;
   name: string;
-  unitType: string;
+  unitType: OrgUnitType;
   path: string;
   totalUsers: number;
   activeUsers: number;

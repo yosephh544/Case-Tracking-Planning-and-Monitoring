@@ -1,4 +1,6 @@
 import { Component, input, output } from '@angular/core';
+import { IconName } from '../icon/icon.component';
+import { OrgUnitType } from '../../models/enums';
 import { OrgChartNode, OrgTreeNode, PerformanceBand } from '../../utils/org-tree';
 
 @Component({
@@ -21,7 +23,9 @@ import { OrgChartNode, OrgTreeNode, PerformanceBand } from '../../utils/org-tree
         <li role="treeitem" [attr.aria-expanded]="node.children.length ? true : null">
           <article
             class="org-node"
+            [class]="'org-node type-' + node.unit.unitType.toLowerCase()"
             [class.is-root]="depth === 0"
+            [class.is-dimmed]="highlightIds() !== null && !highlightIds()!.has(node.unit.id)"
             [class.has-band]="variant() === 'performance'"
             [class.band-good]="node.unit.performance?.band === 'good'"
             [class.band-watch]="node.unit.performance?.band === 'watch'"
@@ -30,7 +34,7 @@ import { OrgChartNode, OrgTreeNode, PerformanceBand } from '../../utils/org-tree
           >
             <div class="org-node-head">
               <span class="org-node-icon" aria-hidden="true">
-                <app-icon [name]="depth === 0 ? 'building' : 'layers'" />
+                <app-icon [name]="nodeIcon(node.unit.unitType, depth)" />
               </span>
               <div class="org-node-title">
                 <strong>{{ node.unit.name }}</strong>
@@ -62,13 +66,29 @@ import { OrgChartNode, OrgTreeNode, PerformanceBand } from '../../utils/org-tree
             @if (variant() === 'structure') {
               <div class="org-node-actions">
                 <span class="org-child-count">
-                  <app-icon name="layers" />
-                  {{ node.children.length }} {{ node.children.length === 1 ? 'sub-unit' : 'sub-units' }}
+                  <app-icon name="layers" aria-hidden="true" />
+                  {{ node.children.length }}
                 </span>
-                <button type="button" class="org-edit" (click)="edit.emit(node.unit)">
-                  <app-icon name="edit" />
-                  Edit
-                </button>
+                <div class="org-node-btns">
+                  <button
+                    type="button"
+                    class="org-icon-btn"
+                    (click)="addChild.emit(node.unit)"
+                    [attr.aria-label]="'Add unit under ' + node.unit.name"
+                    title="Add sub-unit"
+                  >
+                    <app-icon name="plus" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    class="org-edit"
+                    (click)="edit.emit(node.unit)"
+                    [attr.aria-label]="'Edit ' + node.unit.name"
+                  >
+                    <app-icon name="edit" aria-hidden="true" />
+                    Edit
+                  </button>
+                </div>
               </div>
             }
           </article>
@@ -88,7 +108,16 @@ import { OrgChartNode, OrgTreeNode, PerformanceBand } from '../../utils/org-tree
 export class OrgChartComponent {
   readonly nodes = input.required<OrgTreeNode<OrgChartNode>[]>();
   readonly variant = input<'structure' | 'performance'>('structure');
+  readonly highlightIds = input<ReadonlySet<string> | null>(null);
   readonly edit = output<OrgChartNode>();
+  readonly addChild = output<OrgChartNode>();
+
+  nodeIcon(type: OrgUnitType, depth: number): IconName {
+    if (depth === 0 || type === OrgUnitType.Organization) return 'building';
+    if (type === OrgUnitType.Team) return 'users';
+    if (type === OrgUnitType.Branch) return 'globe';
+    return 'layers';
+  }
 
   bandLabel(band: PerformanceBand): string {
     switch (band) {

@@ -31,7 +31,7 @@ public sealed class ReportsController(AppDbContext db, ICurrentUser currentUser)
 
         var pathByUnit = units.ToDictionary(unit => unit.Id, unit => unit.Path);
 
-        OrgUnitPerformanceDto Build(Guid id, Guid? parentId, string name, string type, string path)
+        OrgUnitPerformanceDto Build(Guid id, Guid? parentId, string name, OrgUnitType type, string path)
         {
             var total = 0;
             var active = 0;

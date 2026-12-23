@@ -1,9 +1,11 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
+import { IconName } from '../../../shared/components/icon/icon.component';
 import { Limits } from '../../../shared/limits';
 import { ApiError } from '../../../shared/models/api-response';
 import { OrganizationUnit } from '../../../shared/models/admin.models';
+import { OrgUnitType, OrgUnitTypeOptions } from '../../../shared/models/enums';
 import { ApiService } from '../../../shared/services/api.service';
 import { OrgChartNode, buildOrgTree } from '../../../shared/utils/org-tree';
 
@@ -15,10 +17,26 @@ import { OrgChartNode, buildOrgTree } from '../../../shared/utils/org-tree';
 })
 export class OrganizationUnitsComponent implements OnInit {
   private readonly api = inject(ApiService);
+  private readonly editorDialog = viewChild<ElementRef<HTMLDialogElement>>('editorDialog');
 
   readonly limits = Limits;
-  readonly skeletonRows = [1, 2, 3, 4];
+  readonly unitTypes = OrgUnitTypeOptions;
+  readonly skeletonRows = [1, 2, 3];
+
   readonly units = signal<OrganizationUnit[]>([]);
+  readonly search = signal('');
+  readonly typeFilter = signal<OrgUnitType | 'all'>('all');
+  readonly viewMode = signal<'chart' | 'list'>('chart');
+
+  readonly editingId = signal<string | null>(null);
+  readonly loading = signal(false);
+  readonly saving = signal(false);
+  readonly error = signal<string | null>(null);
+  readonly dialogError = signal<string | null>(null);
+  readonly success = signal<string | null>(null);
+
+  readonly editingUnit = computed(() => this.units().find((unit) => unit.id === this.editingId()) ?? null);
+
   readonly tree = computed(() => {
     const nodes: OrgChartNode[] = this.units().map((unit) => ({
       id: unit.id,
@@ -29,17 +47,47 @@ export class OrganizationUnitsComponent implements OnInit {
     }));
     return buildOrgTree(nodes);
   });
-  readonly editingId = signal<string | null>(null);
-  readonly editingUnit = computed(() => this.units().find((unit) => unit.id === this.editingId()) ?? null);
-  readonly formOpen = signal(false);
-  readonly loading = signal(false);
-  readonly saving = signal(false);
-  readonly error = signal<string | null>(null);
-  readonly success = signal<string | null>(null);
+
+  readonly childCounts = computed(() => {
+    const counts = new Map<string, number>();
+    for (const unit of this.units()) {
+      if (unit.parentUnitId) counts.set(unit.parentUnitId, (counts.get(unit.parentUnitId) ?? 0) + 1);
+    }
+    return counts;
+  });
+
+  readonly hasActiveFilter = computed(() => this.search().trim().length > 0 || this.typeFilter() !== 'all');
+
+  readonly filteredUnits = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    const type = this.typeFilter();
+    return this.units().filter((unit) => {
+      if (type !== 'all' && unit.unitType !== type) return false;
+      if (!term) return true;
+      return unit.name.toLowerCase().includes(term) || unit.unitType.toLowerCase().includes(term);
+    });
+  });
+
+  readonly matchIds = computed<ReadonlySet<string> | null>(() => {
+    if (!this.hasActiveFilter()) return null;
+    return new Set(this.filteredUnits().map((u) => u.id));
+  });
+
+  readonly stats = computed(() => {
+    const all = this.units();
+    const levels = all.reduce((max, u) => Math.max(max, this.depth(u.path) + 1), 0);
+    const typesInUse = new Set(all.map((u) => u.unitType)).size;
+    return { total: all.length, levels, typesInUse };
+  });
+
+  readonly availableTypes = computed(() => {
+    const present = new Set(this.units().map((u) => u.unitType));
+    return this.unitTypes.filter((t) => present.has(t));
+  });
 
   readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(Limits.name)] }),
-    unitType: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(Limits.unitType)] }),
+    unitType: new FormControl<OrgUnitType | ''>('', { nonNullable: true, validators: [Validators.required] }),
     parentUnitId: new FormControl('', { nonNullable: true }),
   });
 
@@ -51,32 +99,55 @@ export class OrganizationUnitsComponent implements OnInit {
     return Math.max(0, path.split('/').filter(Boolean).length - 1);
   }
 
+  childrenOf(id: string): number {
+    return this.childCounts().get(id) ?? 0;
+  }
+
+  typeIcon(type: OrgUnitType): IconName {
+    if (type === OrgUnitType.Organization) return 'building';
+    if (type === OrgUnitType.Team) return 'users';
+    if (type === OrgUnitType.Branch) return 'globe';
+    return 'layers';
+  }
+
+  clearFilters(): void {
+    this.search.set('');
+    this.typeFilter.set('all');
+  }
+
   openCreate(parentId?: string): void {
     this.error.set(null);
+    this.dialogError.set(null);
     this.success.set(null);
     this.editingId.set(null);
     this.form.controls.parentUnitId.setValidators([Validators.required]);
     this.form.controls.parentUnitId.updateValueAndValidity();
-    this.form.reset({ name: '', unitType: '', parentUnitId: parentId ?? this.units()[0]?.id ?? '' });
-    this.formOpen.set(true);
+    const defaultType = parentId ? OrgUnitType.Department : (this.units().length ? OrgUnitType.Department : OrgUnitType.Organization);
+    this.form.reset({ name: '', unitType: defaultType, parentUnitId: parentId ?? this.units()[0]?.id ?? '' });
+    this.openDialog();
   }
 
-  openEdit(unit: OrgChartNode): void {
+  openEdit(unit: Pick<OrgChartNode, 'id' | 'name' | 'unitType' | 'parentUnitId'>): void {
     this.error.set(null);
+    this.dialogError.set(null);
     this.success.set(null);
     this.editingId.set(unit.id);
     this.form.controls.parentUnitId.clearValidators();
     this.form.controls.parentUnitId.updateValueAndValidity();
     this.form.reset({ name: unit.name, unitType: unit.unitType, parentUnitId: unit.parentUnitId ?? '' });
-    this.formOpen.set(true);
+    this.openDialog();
   }
 
   closeForm(): void {
-    this.formOpen.set(false);
+    this.editorDialog()?.nativeElement.close();
+  }
+
+  onDialogClosed(): void {
+    this.dialogError.set(null);
   }
 
   async save(): Promise<void> {
-    this.error.set(null);
+    this.dialogError.set(null);
     this.success.set(null);
     this.form.markAllAsTouched();
     if (this.form.invalid || (!this.editingId() && !this.form.controls.parentUnitId.value)) {
@@ -88,26 +159,36 @@ export class OrganizationUnitsComponent implements OnInit {
     this.saving.set(true);
     try {
       if (this.editingId()) {
-        await firstValueFrom(this.api.put(`/v1/admin/org-units/${this.editingId()}`, {
-          name: values.name,
-          unitType: values.unitType,
-        }));
-        this.success.set('Organization unit updated.');
+        await firstValueFrom(
+          this.api.put(`/v1/admin/org-units/${this.editingId()}`, {
+            name: values.name.trim(),
+            unitType: values.unitType,
+          }),
+        );
+        this.success.set(`Updated “${values.name.trim()}”.`);
       } else {
-        await firstValueFrom(this.api.post('/v1/admin/org-units', {
-          name: values.name,
-          unitType: values.unitType,
-          parentUnitId: values.parentUnitId,
-        }));
-        this.success.set('Organization unit created.');
+        await firstValueFrom(
+          this.api.post('/v1/admin/org-units', {
+            name: values.name.trim(),
+            unitType: values.unitType,
+            parentUnitId: values.parentUnitId,
+          }),
+        );
+        this.success.set(`Created “${values.name.trim()}”.`);
       }
-      this.formOpen.set(false);
+      this.closeForm();
       await this.load();
     } catch (e) {
-      this.error.set(this.errorMessage(e, 'Could not save this organization unit.'));
+      this.dialogError.set(this.errorMessage(e, 'Could not save this organization unit.'));
     } finally {
       this.saving.set(false);
     }
+  }
+
+  private openDialog(): void {
+    const dialog = this.editorDialog()?.nativeElement;
+    if (dialog && !dialog.open) dialog.showModal();
+    setTimeout(() => dialog?.querySelector<HTMLInputElement>('app-form-field input')?.focus({ preventScroll: true }));
   }
 
   private async load(): Promise<void> {

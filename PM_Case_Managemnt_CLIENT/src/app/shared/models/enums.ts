@@ -1,5 +1,25 @@
 // Mirrors Models/Common/Enums.cs. The API sends enums by name.
 
+export enum OrgUnitType {
+  Organization = 'Organization',
+  Directorate = 'Directorate',
+  Department = 'Department',
+  Division = 'Division',
+  Branch = 'Branch',
+  Team = 'Team',
+  Unit = 'Unit',
+}
+
+export const OrgUnitTypeOptions: readonly OrgUnitType[] = [
+  OrgUnitType.Organization,
+  OrgUnitType.Directorate,
+  OrgUnitType.Department,
+  OrgUnitType.Division,
+  OrgUnitType.Branch,
+  OrgUnitType.Team,
+  OrgUnitType.Unit,
+];
+
 export enum UserStatus {
   Active = 'Active',
   Inactive = 'Inactive',

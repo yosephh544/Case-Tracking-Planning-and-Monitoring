@@ -1,7 +1,9 @@
 namespace PM_Case_Managemnt_API.Models.Common;
 
 // Shared enums, stored as strings in SQL Server (see AppDbContext.ConfigureConventions).
-// Anything admins must add without a deploy (roles, unit types, case types) is data, not an enum.
+// Anything admins must add without a deploy (roles, case types) is data, not an enum.
+
+public enum OrgUnitType { Organization, Directorate, Department, Division, Branch, Team, Unit }
 
 public enum UserStatus { Active, Inactive, Locked }
 

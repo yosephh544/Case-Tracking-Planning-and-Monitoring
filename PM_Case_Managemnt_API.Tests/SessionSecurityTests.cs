@@ -37,7 +37,7 @@ public sealed class SessionSecurityTests : IAsyncLifetime
     {
         _hasher = new CountingHasher(_security.PasswordHashIterations);
         var tenant = Guid.NewGuid();
-        var unit = new OrgUnit { TenantId = tenant, Name = "Operations", UnitType = "Department", Path = "/x/" };
+        var unit = new OrgUnit { TenantId = tenant, Name = "Operations", UnitType = OrgUnitType.Department, Path = "/x/" };
         _user = new User { TenantId = tenant, Username = "case.officer", FullName = "Case Officer", OrgUnit = unit, OrgUnitId = unit.Id };
         _user.PasswordHash = _hasher.HashPassword(_user, Digest);
         _db.AddRange(unit, _user);

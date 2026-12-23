@@ -453,8 +453,8 @@ namespace PM_Case_Managemnt_API.Migrations
 
                     b.Property<string>("UnitType")
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");

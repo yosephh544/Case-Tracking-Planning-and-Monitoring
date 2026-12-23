@@ -32,7 +32,7 @@ public sealed class OrganizationAdministrationService(AppDbContext db, ICurrentU
             ParentUnit = parent,
             ParentUnitId = parent.Id,
             Name = request.Name.Trim(),
-            UnitType = request.UnitType.Trim(),
+            UnitType = request.UnitType ?? throw new AppException("Select a unit type."),
             Path = "",
         };
         unit.Path = $"{parent.Path}{unit.Id}/";
@@ -51,7 +51,7 @@ public sealed class OrganizationAdministrationService(AppDbContext db, ICurrentU
             throw new AppException("Organization unit not found.", StatusCodes.Status404NotFound);
 
         unit.Name = request.Name.Trim();
-        unit.UnitType = request.UnitType.Trim();
+        unit.UnitType = request.UnitType ?? throw new AppException("Select a unit type.");
         await db.SaveChangesAsync(ct);
         return new OrgUnitDto(unit.Id, unit.ParentUnitId, unit.ParentUnit?.Name, unit.Name, unit.UnitType, unit.Path);
     }

@@ -19,7 +19,7 @@ public class OrgUnit : TenantEntity
     public OrgUnit? ParentUnit { get; set; }
 
     [MaxLength(FieldLimits.Name)] public required string Name { get; set; }
-    [MaxLength(FieldLimits.UnitType)] public required string UnitType { get; set; }
+    public OrgUnitType UnitType { get; set; }
 
     // Materialized path ("/{id}/{id}/") so hierarchy scope checks are a prefix match.
     [MaxLength(900)] public required string Path { get; set; }

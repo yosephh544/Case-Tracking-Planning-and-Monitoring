@@ -1,3 +1,5 @@
+import { OrgUnitType } from '../models/enums';
+
 export type PerformanceBand = 'good' | 'watch' | 'risk' | 'empty';
 
 export interface OrgPerformanceMetrics {
@@ -13,7 +15,7 @@ export interface OrgChartNode {
   id: string;
   parentUnitId: string | null;
   name: string;
-  unitType: string;
+  unitType: OrgUnitType;
   path: string;
   performance?: OrgPerformanceMetrics;
 }

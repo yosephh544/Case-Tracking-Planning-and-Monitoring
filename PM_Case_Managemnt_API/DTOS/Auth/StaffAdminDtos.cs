@@ -91,8 +91,8 @@ public sealed class CreateOrgUnitRequest
     [Required, MaxLength(FieldLimits.Name)]
     public string Name { get; set; } = "";
 
-    [Required, MaxLength(FieldLimits.UnitType)]
-    public string UnitType { get; set; } = "";
+    [Required, EnumDataType(typeof(OrgUnitType))]
+    public OrgUnitType? UnitType { get; set; }
 }
 
 public sealed class UpdateOrgUnitRequest
@@ -100,11 +100,11 @@ public sealed class UpdateOrgUnitRequest
     [Required, MaxLength(FieldLimits.Name)]
     public string Name { get; set; } = "";
 
-    [Required, MaxLength(FieldLimits.UnitType)]
-    public string UnitType { get; set; } = "";
+    [Required, EnumDataType(typeof(OrgUnitType))]
+    public OrgUnitType? UnitType { get; set; }
 }
 
-public sealed record OrgUnitDto(Guid Id, Guid? ParentUnitId, string? ParentUnitName, string Name, string UnitType, string Path);
+public sealed record OrgUnitDto(Guid Id, Guid? ParentUnitId, string? ParentUnitName, string Name, OrgUnitType UnitType, string Path);
 
 public sealed record DashboardSummaryDto(int TotalUsers, int ActiveUsers, int InactiveUsers, int LockedUsers);
 
@@ -112,7 +112,7 @@ public sealed record OrgUnitPerformanceDto(
     Guid Id,
     Guid? ParentUnitId,
     string Name,
-    string UnitType,
+    OrgUnitType UnitType,
     string Path,
     int TotalUsers,
     int ActiveUsers,
