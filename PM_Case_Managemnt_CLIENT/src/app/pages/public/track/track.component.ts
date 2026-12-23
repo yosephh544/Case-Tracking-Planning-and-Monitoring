@@ -4,7 +4,6 @@ import { Router } from '@angular/router';
 import { PublicAccessService } from '../../../auth/public-access.service';
 import { Examples, Limits, Patterns } from '../../../shared/limits';
 import { ApiError } from '../../../shared/models/api-response';
-import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-track',
@@ -20,18 +19,11 @@ export class TrackComponent {
     caseNumber: ['', [Validators.required, Validators.pattern(Patterns.caseNumber)]],
     nationalId: ['', [Validators.required, Validators.pattern(Patterns.nationalId)]],
   });
-  readonly appName = environment.appName;
   readonly limits = Limits;
   readonly examples = Examples;
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly activeTab = signal<'track' | 'request'>('track');
-  readonly journey = [
-    { label: 'Submitted', icon: 'send' },
-    { label: 'In review', icon: 'search' },
-    { label: 'Decision', icon: 'file-text' },
-    { label: 'Complete', icon: 'check-circle' },
-  ] as const;
 
   async submit(): Promise<void> {
     this.form.markAllAsTouched();

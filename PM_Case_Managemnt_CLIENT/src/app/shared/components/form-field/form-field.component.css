@@ -11,11 +11,13 @@
 .field-icon {
   position: absolute;
   z-index: 1;
+  top: 50%;
   left: 0.95rem;
   display: inline-flex;
   color: var(--muted);
   font-size: 19px;
   pointer-events: none;
+  transform: translateY(-50%);
   transition: color var(--t-fast) ease;
 }
 
@@ -33,6 +35,8 @@
 
 .reveal {
   position: absolute;
+  z-index: 2;
+  top: 50%;
   right: 0.4rem;
   display: grid;
   width: 40px;
@@ -44,6 +48,7 @@
   color: var(--muted);
   font-size: 19px;
   cursor: pointer;
+  transform: translateY(-50%);
   transition:
     background-color var(--t-fast) ease,
     color var(--t-fast) ease,
