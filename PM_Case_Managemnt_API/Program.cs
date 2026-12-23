@@ -15,6 +15,7 @@ using PM_Case_Managemnt_API.DTOS.Common;
 using PM_Case_Managemnt_API.Helpers;
 using PM_Case_Managemnt_API.Helpers.Security;
 using PM_Case_Managemnt_API.Models.Auth;
+using PM_Case_Managemnt_API.Services.CaseMGMT;
 using PM_Case_Managemnt_API.Services.Common;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -54,6 +55,7 @@ builder.Services.AddScoped<UserAdministrationService>();
 builder.Services.AddScoped<RoleAdministrationService>();
 builder.Services.AddScoped<OrganizationAdministrationService>();
 builder.Services.AddScoped<SettingsAdministrationService>();
+builder.Services.AddScoped<CaseService>();
 
 var jwt = builder.Configuration.GetSection(JwtOptions.Section).Get<JwtOptions>() ?? new JwtOptions();
 var security = builder.Configuration.GetSection(SecurityOptions.Section).Get<SecurityOptions>() ?? new SecurityOptions();

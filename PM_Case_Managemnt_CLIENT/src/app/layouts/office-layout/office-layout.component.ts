@@ -37,6 +37,40 @@ import { environment } from '../../../environments/environment';
             <span>Overview</span>
           </a>
 
+          @if (hasAny(permissions.CaseView, permissions.CaseCreate, permissions.CaseDecide, permissions.WorkflowManage)) {
+            <span class="nav-heading nav-heading-spaced">Case management</span>
+          }
+          @if (auth.hasPermission(permissions.CaseView)) {
+            <a
+              routerLink="/office/cases"
+              routerLinkActive="nav-active"
+              ariaCurrentWhenActive="page"
+              [routerLinkActiveOptions]="{ exact: true }"
+              (click)="closeNav()"
+            >
+              <span class="nav-icon" aria-hidden="true"><app-icon name="file-text" /></span>
+              <span>Cases</span>
+            </a>
+          }
+          @if (auth.hasPermission(permissions.CaseCreate)) {
+            <a routerLink="/office/cases/new" routerLinkActive="nav-active" ariaCurrentWhenActive="page" (click)="closeNav()">
+              <span class="nav-icon" aria-hidden="true"><app-icon name="plus" /></span>
+              <span>New case</span>
+            </a>
+          }
+          @if (auth.hasPermission(permissions.CaseDecide)) {
+            <a routerLink="/office/cases/queue" routerLinkActive="nav-active" ariaCurrentWhenActive="page" (click)="closeNav()">
+              <span class="nav-icon" aria-hidden="true"><app-icon name="inbox" /></span>
+              <span>My queue</span>
+            </a>
+          }
+          @if (auth.hasPermission(permissions.WorkflowManage)) {
+            <a routerLink="/office/cases/case-types" routerLinkActive="nav-active" ariaCurrentWhenActive="page" (click)="closeNav()">
+              <span class="nav-icon" aria-hidden="true"><app-icon name="layers" /></span>
+              <span>Case types</span>
+            </a>
+          }
+
           @if (auth.hasPermission(permissions.UserView)) {
             <span class="nav-heading nav-heading-spaced">People &amp; access</span>
             <a routerLink="/office/users" routerLinkActive="nav-active" ariaCurrentWhenActive="page" (click)="closeNav()">
@@ -251,6 +285,11 @@ export class OfficeLayoutComponent {
   private contextFor(url: string): { eyebrow: string; title: string } {
     const path = url.split(/[?#]/)[0];
     if (path === '/office') return { eyebrow: 'Workspace', title: 'Overview' };
+    if (path === '/office/cases/new') return { eyebrow: 'Case management', title: 'New case' };
+    if (path === '/office/cases/queue') return { eyebrow: 'Case management', title: 'My queue' };
+    if (path === '/office/cases/case-types') return { eyebrow: 'Case management', title: 'Case types & workflows' };
+    if (path.startsWith('/office/cases/')) return { eyebrow: 'Case management', title: 'Case details' };
+    if (path === '/office/cases') return { eyebrow: 'Case management', title: 'Cases' };
     if (path.startsWith('/office/users')) return { eyebrow: 'People & access', title: 'Employees' };
     if (path.startsWith('/office/organization')) return { eyebrow: 'People & access', title: 'Organization units' };
     if (path.startsWith('/office/reports')) return { eyebrow: 'Reports', title: 'Organization performance' };

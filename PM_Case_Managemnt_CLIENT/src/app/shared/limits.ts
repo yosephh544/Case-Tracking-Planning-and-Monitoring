@@ -23,7 +23,7 @@ export const Patterns = {
 } as const;
 
 // Rows per page; the API caps this at PagedRequest.MaxPageSize.
-export const PageSizes = { users: 10, auditLog: 25 } as const;
+export const PageSizes = { users: 10, cases: 20, auditLog: 25 } as const;
 
 // Example values shown in form placeholders.
 export const Examples = {

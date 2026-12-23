@@ -30,6 +30,7 @@ const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', component: DashboardComponent, title: 'Overview' },
       { path: 'change-password', component: ChangePasswordComponent, title: 'Change password' },
+      { path: 'cases', loadChildren: () => import('./pages/Case/case.module').then((m) => m.CaseModule) },
       { path: '', loadChildren: () => import('./pages/office/office-admin.module').then((m) => m.OfficeAdminModule) },
     ],
   },

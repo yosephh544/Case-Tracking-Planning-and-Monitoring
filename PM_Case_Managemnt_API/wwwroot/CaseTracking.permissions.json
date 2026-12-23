@@ -14,6 +14,18 @@
       ]
     },
     {
+      "key": "cases",
+      "name": "Case management",
+      "permissions": [
+        { "name": "View cases", "key": "case.view", "description": "View cases and case details" },
+        { "name": "Create cases", "key": "case.create", "description": "Register new cases" },
+        { "name": "Decide cases", "key": "case.decide", "description": "Review and decide assigned cases" },
+        { "name": "Reassign cases", "key": "case.reassign", "description": "Transfer or reassign cases" },
+        { "name": "Escalate cases", "key": "case.escalate", "description": "Escalate cases for review" },
+        { "name": "Manage workflows", "key": "workflow.manage", "description": "Manage case types and workflow steps" }
+      ]
+    },
+    {
       "key": "reports",
       "name": "Reports",
       "permissions": [

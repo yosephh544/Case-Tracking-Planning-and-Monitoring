@@ -15,6 +15,14 @@ public static class Permissions
     public const string TenantManage = "tenant.manage";
     public const string AuditView = "audit.view";
 
+    // Case management module
+    public const string CaseView = "case.view";
+    public const string CaseCreate = "case.create";
+    public const string CaseDecide = "case.decide";
+    public const string CaseReassign = "case.reassign";
+    public const string CaseEscalate = "case.escalate";
+    public const string WorkflowManage = "workflow.manage";
+
     // Reports module
     public const string ReportView = "report.view";
 
