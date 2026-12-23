@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../auth/auth.service';
-import { Examples, Limits, Patterns } from '../../../shared/limits';
+import { Limits, Patterns } from '../../../shared/limits';
 import { ApiError } from '../../../shared/models/api-response';
 import { environment } from '../../../../environments/environment';
 
@@ -67,10 +67,10 @@ import { environment } from '../../../../environments/environment';
                 <app-alert type="error">{{ error() }}</app-alert>
               }
               <app-form-field
-                label="Employee email or ID"
+                label="Username"
                 icon="user"
                 formControlName="username"
-                [placeholder]="'e.g. ' + examples.username"
+                placeholder="e.g. j.doe"
                 autocomplete="username"
                 [maxlength]="limits.username"
               />
@@ -113,7 +113,6 @@ export class LoginComponent {
   readonly error = signal<string | null>(null);
   readonly publicPortalUrl = environment.publicPortalUrl;
   readonly limits = Limits;
-  readonly examples = Examples;
 
   async submit(): Promise<void> {
     this.form.markAllAsTouched();
