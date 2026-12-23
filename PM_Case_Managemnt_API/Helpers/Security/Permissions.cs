@@ -20,7 +20,7 @@ public static class Permissions
 
     public const string CatalogFileName = "CaseTracking.permissions.json";
 
-    public sealed record PermissionEntry(string Key, string Description);
+    public sealed record PermissionEntry(string Key, string Name, string Description);
     public sealed record PermissionModule(string Key, string Name, IReadOnlyList<PermissionEntry> Permissions);
     private sealed record CatalogFile(List<PermissionModule>? Modules);
 
@@ -42,6 +42,8 @@ public static class Permissions
         var duplicate = entries.GroupBy(e => e.Key, StringComparer.Ordinal).FirstOrDefault(g => g.Count() > 1);
         if (duplicate is not null)
             throw new InvalidOperationException($"{path}: permission '{duplicate.Key}' is listed twice.");
+        if (entries.Any(e => string.IsNullOrWhiteSpace(e.Name)))
+            throw new InvalidOperationException($"{path}: every permission must have a name.");
 
         var declared = typeof(Permissions).GetFields()
             .Where(f => f.IsLiteral && f.FieldType == typeof(string) && f.Name != nameof(CatalogFileName))

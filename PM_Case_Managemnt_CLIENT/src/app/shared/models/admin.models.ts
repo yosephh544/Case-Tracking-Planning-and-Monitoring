@@ -10,11 +10,19 @@ export interface AdminRole {
   name: string;
   description: string | null;
   permissionKeys: string[];
+  userCount: number;
 }
 
 export interface PermissionOption {
   key: string;
+  name: string;
   description: string;
+}
+
+export interface PermissionModule {
+  key: string;
+  name: string;
+  permissions: PermissionOption[];
 }
 
 export interface OrganizationUnit {

@@ -4,20 +4,20 @@
       "key": "administration",
       "name": "Administration",
       "permissions": [
-        { "key": "user.view", "description": "View employee accounts" },
-        { "key": "user.manage", "description": "Create and manage employee accounts" },
-        { "key": "role.manage", "description": "Manage roles and permissions" },
-        { "key": "org_unit.manage", "description": "Manage organization units" },
-        { "key": "sms_template.manage", "description": "Manage SMS templates" },
-        { "key": "tenant.manage", "description": "Manage organization settings" },
-        { "key": "audit.view", "description": "View the audit log" }
+        { "name": "View employees", "key": "user.view", "description": "View employee accounts" },
+        { "name": "Manage employees", "key": "user.manage", "description": "Create and manage employee accounts" },
+        { "name": "Manage roles", "key": "role.manage", "description": "Manage roles and permissions" },
+        { "name": "Manage organization units", "key": "org_unit.manage", "description": "Manage organization units" },
+        { "name": "Manage SMS templates", "key": "sms_template.manage", "description": "Manage SMS templates" },
+        { "name": "Manage organization settings", "key": "tenant.manage", "description": "Manage organization settings" },
+        { "name": "View audit log", "key": "audit.view", "description": "View the audit log" }
       ]
     },
     {
       "key": "reports",
       "name": "Reports",
       "permissions": [
-        { "key": "report.view", "description": "View organization performance reports" }
+        { "name": "View performance reports", "key": "report.view", "description": "View organization performance reports" }
       ]
     }
   ]

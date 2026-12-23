@@ -9,9 +9,14 @@ namespace PM_Case_Managemnt_API.Services.Common;
 
 public sealed class RoleAdministrationService(AppDbContext db, ICurrentUser currentUser)
 {
-    public IReadOnlyList<PermissionOptionDto> GetAssignablePermissions() =>
-        Permissions.All.Where(currentUser.HasPermission)
-            .Select(key => new PermissionOptionDto(key, Permissions.Descriptions[key]))
+    // The catalogue grouped by module, limited to what the caller holds (they cannot grant anything else).
+    public IReadOnlyList<PermissionModuleDto> GetAssignablePermissions() =>
+        Permissions.Modules
+            .Select(m => new PermissionModuleDto(m.Key, m.Name, m.Permissions
+                .Where(p => currentUser.HasPermission(p.Key))
+                .Select(p => new PermissionOptionDto(p.Key, p.Name, p.Description))
+                .ToArray()))
+            .Where(m => m.Permissions.Count > 0)
             .ToArray();
 
     public async Task<IReadOnlyList<RoleDto>> ListAsync(CancellationToken ct)
@@ -20,9 +25,32 @@ public sealed class RoleAdministrationService(AppDbContext db, ICurrentUser curr
             .Include(r => r.RolePermissions).ThenInclude(rp => rp.Permission)
             .OrderBy(r => r.Name)
             .ToListAsync(ct);
+        var userCounts = await db.UserRoles
+            .GroupBy(ur => ur.RoleId)
+            .Select(g => new { RoleId = g.Key, Count = g.Select(ur => ur.UserId).Distinct().Count() })
+            .ToDictionaryAsync(x => x.RoleId, x => x.Count, ct);
         return roles.Where(CanManage)
-            .Select(ToDto)
+            .Select(r => ToDto(r, userCounts.GetValueOrDefault(r.Id)))
             .ToArray();
+    }
+
+    // Refused while anyone holds the role, so deleting never silently strips a user's access.
+    public async Task DeleteAsync(Guid id, CancellationToken ct)
+    {
+        var role = await db.Roles
+            .Include(r => r.RolePermissions).ThenInclude(rp => rp.Permission)
+            .SingleOrDefaultAsync(r => r.Id == id, ct);
+        if (role is null || !CanManage(role))
+            throw new AppException("Role not found.", StatusCodes.Status404NotFound);
+
+        var holders = await db.UserRoles.Where(ur => ur.RoleId == id).Select(ur => ur.UserId).Distinct().CountAsync(ct);
+        if (holders > 0)
+            throw new AppException(
+                $"This role is assigned to {holders} {(holders == 1 ? "employee" : "employees")}. Remove it from them first.",
+                StatusCodes.Status409Conflict);
+
+        db.Roles.Remove(role);
+        await db.SaveChangesAsync(ct);
     }
 
     public async Task<RoleDto> CreateAsync(RoleMutationRequest request, CancellationToken ct)
@@ -36,7 +64,7 @@ public sealed class RoleAdministrationService(AppDbContext db, ICurrentUser curr
         role.RolePermissions = await BuildRolePermissionsAsync(role, permissionKeys, ct);
         db.Roles.Add(role);
         await db.SaveChangesAsync(ct);
-        return ToDto(role);
+        return ToDto(role, 0);
     }
 
     public async Task<RoleDto> UpdateAsync(Guid id, RoleMutationRequest request, CancellationToken ct)
@@ -77,7 +105,8 @@ public sealed class RoleAdministrationService(AppDbContext db, ICurrentUser curr
             foreach (var user in affectedUsers) user.AuthVersion++;
         }
         await db.SaveChangesAsync(ct);
-        return ToDto(role);
+        var userCount = await db.UserRoles.Where(ur => ur.RoleId == role.Id).Select(ur => ur.UserId).Distinct().CountAsync(ct);
+        return ToDto(role, userCount);
     }
 
     private string[] ValidatePermissions(IReadOnlyCollection<string>? permissionKeys)
@@ -108,8 +137,8 @@ public sealed class RoleAdministrationService(AppDbContext db, ICurrentUser curr
     private bool CanManage(Role role) =>
         role.RolePermissions.All(rp => currentUser.HasPermission(rp.Permission.Key));
 
-    private static RoleDto ToDto(Role role) =>
-        new(role.Id, role.Name, role.Description, role.RolePermissions.Select(rp => rp.Permission.Key).Order().ToArray());
+    private static RoleDto ToDto(Role role, int userCount) =>
+        new(role.Id, role.Name, role.Description, role.RolePermissions.Select(rp => rp.Permission.Key).Order().ToArray(), userCount);
 
     private static string? NormalizeDescription(string? description) =>
         string.IsNullOrWhiteSpace(description) ? null : description.Trim();

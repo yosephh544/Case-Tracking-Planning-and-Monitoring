@@ -16,8 +16,8 @@ public sealed class RolesController(RoleAdministrationService administration) : 
         ApiResponse<IReadOnlyList<RoleDto>>.Ok(await administration.ListAsync(ct));
 
     [HttpGet("permissions")]
-    public ActionResult<ApiResponse<IReadOnlyList<PermissionOptionDto>>> GetPermissions() =>
-        ApiResponse<IReadOnlyList<PermissionOptionDto>>.Ok(administration.GetAssignablePermissions());
+    public ActionResult<ApiResponse<IReadOnlyList<PermissionModuleDto>>> GetPermissions() =>
+        ApiResponse<IReadOnlyList<PermissionModuleDto>>.Ok(administration.GetAssignablePermissions());
 
     [HttpPost]
     public async Task<ActionResult<ApiResponse<RoleDto>>> Create(RoleMutationRequest request, CancellationToken ct)
@@ -29,4 +29,11 @@ public sealed class RolesController(RoleAdministrationService administration) : 
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<ApiResponse<RoleDto>>> Update(Guid id, RoleMutationRequest request, CancellationToken ct) =>
         ApiResponse<RoleDto>.Ok(await administration.UpdateAsync(id, request, ct), "Role updated.");
+
+    [HttpDelete("{id:guid}")]
+    public async Task<ActionResult<ApiResponse<object>>> Delete(Guid id, CancellationToken ct)
+    {
+        await administration.DeleteAsync(id, ct);
+        return ApiResponse<object>.Ok(new { }, "Role deleted.");
+    }
 }

@@ -78,9 +78,11 @@ public sealed class RoleMutationRequest
     public List<string> PermissionKeys { get; set; } = [];
 }
 
-public sealed record RoleDto(Guid Id, string Name, string? Description, IReadOnlyList<string> PermissionKeys);
+public sealed record RoleDto(Guid Id, string Name, string? Description, IReadOnlyList<string> PermissionKeys, int UserCount);
 
-public sealed record PermissionOptionDto(string Key, string Description);
+public sealed record PermissionOptionDto(string Key, string Name, string Description);
+
+public sealed record PermissionModuleDto(string Key, string Name, IReadOnlyList<PermissionOptionDto> Permissions);
 
 public sealed class CreateOrgUnitRequest
 {

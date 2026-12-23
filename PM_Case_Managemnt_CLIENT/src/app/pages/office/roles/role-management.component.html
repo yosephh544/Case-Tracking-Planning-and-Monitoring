@@ -1,156 +1,797 @@
-<div class="page">
-  <header class="page-heading">
-    <div>
-      <p class="eyebrow">People &amp; access</p>
+<div class="page roles-page">
+  <header class="page-heading roles-header">
+    <div class="header-copy">
+      <p class="eyebrow"><app-icon name="shield-check" aria-hidden="true" /> People &amp; access</p>
       <h1>Roles &amp; permissions</h1>
-      <p>Define reusable access profiles for the work your teams perform.</p>
+      <p>Create roles, pick permissions singly or in bulk from the catalog, and assign them in one place.</p>
     </div>
-    <app-button type="button" (click)="openCreate()">
-      <app-icon name="plus" />
-      Create role
-    </app-button>
+    <div class="header-actions">
+      <a class="btn btn-outline" routerLink="/office/users">
+        <app-icon name="users" aria-hidden="true" />
+        Employees
+      </a>
+      <app-button type="button" (click)="requestCreate()">
+        <app-icon name="plus" aria-hidden="true" />
+        Create role
+      </app-button>
+    </div>
   </header>
 
-  @if (error()) {
-    <app-alert type="error">{{ error() }}</app-alert>
-  }
-  @if (success()) {
-    <app-alert type="success">{{ success() }}</app-alert>
-  }
+  <div class="sr-only" aria-live="polite" aria-atomic="true">{{ announcement() }}</div>
 
-  @if (formOpen()) {
-    <section class="panel editor" aria-labelledby="role-editor-title">
-      <div class="panel-heading">
-        <div class="heading-with-icon">
-          <span [class]="'icon-tile ' + (editingId() ? 'tone-violet' : 'tone-blue')" aria-hidden="true">
-            <app-icon [name]="editingId() ? 'edit' : 'shield-check'" />
-          </span>
-          <div>
-            <p class="eyebrow">{{ editingId() ? 'Role details' : 'New role' }}</p>
-            <h2 id="role-editor-title">{{ editingId() ? 'Edit role' : 'Create role' }}</h2>
-          </div>
-        </div>
-        <button class="close-button" type="button" aria-label="Close form" (click)="closeForm()">
-          <app-icon name="close" />
-        </button>
+  <div aria-live="polite">
+    @if (error()) {
+      <app-alert type="error">{{ error() }}</app-alert>
+    }
+    @if (success()) {
+      <app-alert type="success">{{ success() }}</app-alert>
+    }
+  </div>
+
+  <!-- Compact KPI summary strip -->
+  <section class="kpi-strip" aria-label="Access summary">
+    <article class="kpi-card">
+      <div class="kpi-top">
+        <span class="kpi-label">Roles</span>
+        <span class="kpi-icon tone-violet" aria-hidden="true"><app-icon name="shield-check" /></span>
       </div>
-
-      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-        <div class="form-grid">
-          <app-form-field
-            label="Role name"
-            icon="shield"
-            formControlName="name"
-            autocomplete="off"
-            [maxlength]="limits.roleName"
-          />
-          <app-form-field
-            label="Description (optional)"
-            icon="file-text"
-            formControlName="description"
-            autocomplete="off"
-            [maxlength]="limits.description"
-          />
-        </div>
-
-        <fieldset class="permission-fieldset">
-          <legend>
-            <span class="legend-title"><app-icon name="key" /> Permissions</span>
-            <span class="count-chip">{{ selectedPermissions().length }} selected</span>
-          </legend>
-          <p class="field-hint permission-hint">You can only grant permissions that are already assigned to your own account.</p>
-          <div class="permission-grid">
-            @for (permission of permissionOptions(); track permission.key) {
-              <label class="permission-option" [class.selected]="selectedPermissions().includes(permission.key)">
-                <input
-                  type="checkbox"
-                  [checked]="selectedPermissions().includes(permission.key)"
-                  (change)="onPermissionChanged(permission.key, $event)"
-                />
-                <span class="permission-check" aria-hidden="true"><app-icon name="check" /></span>
-                <span class="permission-copy">
-                  <strong>{{ permission.description }}</strong>
-                  <code>{{ permission.key }}</code>
-                </span>
-              </label>
-            } @empty {
-              <p class="field-hint">No assignable permissions are available for this account.</p>
-            }
-          </div>
-        </fieldset>
-
-        <div class="form-actions">
-          <app-button variant="outline" (click)="closeForm()">Cancel</app-button>
-          <app-button type="submit" [loading]="saving()">
-            <app-icon name="save" />
-            {{ editingId() ? 'Save changes' : 'Create role' }}
-          </app-button>
-        </div>
-      </form>
-    </section>
-  }
-
-  <section class="panel">
-    <div class="list-heading">
-      <div class="heading-with-icon">
-        <span class="icon-tile tone-violet" aria-hidden="true"><app-icon name="shield-check" /></span>
-        <div>
-          <h2>Available roles</h2>
-          <p>Roles with permissions outside your access are not shown.</p>
-        </div>
-      </div>
-      <span class="count-chip">{{ roles().length }} {{ roles().length === 1 ? 'role' : 'roles' }}</span>
-    </div>
-
-    <div class="role-list" [attr.aria-busy]="loading()">
-      @if (loading()) {
-        @for (row of skeletonRows; track row) {
-          <article class="role-card" aria-hidden="true">
-            <div class="role-head">
-              <span class="skeleton role-skel-icon"></span>
-              <div class="skeleton-lines">
-                <span class="skeleton skeleton-line line-title"></span>
-                <span class="skeleton skeleton-line line-desc"></span>
-              </div>
-            </div>
-            <div class="role-chips">
-              <span class="skeleton skeleton-line line-chip"></span>
-              <span class="skeleton skeleton-line line-chip-sm"></span>
-            </div>
-          </article>
-        }
+      @if (loading() && !roles().length) {
+        <span class="skeleton kpi-skel"></span>
       } @else {
-        @for (role of roles(); track role.id; let i = $index) {
-          <article class="role-card" [style.animation-delay.ms]="i * 50">
-            <div class="role-head">
-              <span class="role-icon" aria-hidden="true"><app-icon name="shield-check" /></span>
-              <div class="role-info">
-                <h3>{{ role.name }}</h3>
-                <p>{{ role.description || 'No description provided.' }}</p>
+        <strong class="kpi-value">{{ stats().totalRoles }}</strong>
+      }
+      <span class="kpi-meta">{{ stats().activeRoles }} in use · {{ stats().unassignedRoles }} unassigned</span>
+    </article>
+
+    <article class="kpi-card">
+      <div class="kpi-top">
+        <span class="kpi-label">Assigned employees</span>
+        <span class="kpi-icon tone-blue" aria-hidden="true"><app-icon name="users" /></span>
+      </div>
+      @if (loading() && !roles().length) {
+        <span class="skeleton kpi-skel"></span>
+      } @else {
+        <strong class="kpi-value">{{ stats().totalAssignments }}</strong>
+      }
+      <span class="kpi-meta">Role assignments across visible roles</span>
+    </article>
+
+    <article class="kpi-card">
+      <div class="kpi-top">
+        <span class="kpi-label">Grantable permissions</span>
+        <span class="kpi-icon tone-teal" aria-hidden="true"><app-icon name="key" /></span>
+      </div>
+      @if (loading() && !modules().length) {
+        <span class="skeleton kpi-skel"></span>
+      } @else {
+        <strong class="kpi-value">{{ stats().totalCatalog }}</strong>
+      }
+      <span class="kpi-meta">Across {{ stats().moduleCount }} {{ stats().moduleCount === 1 ? 'module' : 'modules' }}</span>
+    </article>
+
+    <article class="kpi-card">
+      <div class="kpi-top">
+        <span class="kpi-label">Avg. coverage</span>
+        <span class="kpi-icon tone-amber" aria-hidden="true"><app-icon name="layers" /></span>
+      </div>
+      @if (loading() && !roles().length) {
+        <span class="skeleton kpi-skel"></span>
+      } @else {
+        <strong class="kpi-value">{{ stats().avgCoverage }}%</strong>
+      }
+      <span class="kpi-bar" aria-hidden="true">
+        <span [style.transform]="'scaleX(' + stats().avgCoverage / 100 + ')'"></span>
+      </span>
+    </article>
+  </section>
+
+  <!-- Main master-detail RBAC workspace -->
+  <div class="workspace-grid">
+    <!-- Left Rail: Role directory -->
+    <aside class="panel directory-panel" aria-labelledby="roles-dir-title">
+      <div class="directory-head">
+        <div class="dir-title-row">
+          <h2 id="roles-dir-title">Roles</h2>
+          <span class="count-chip">{{ filteredRoles().length }}</span>
+        </div>
+        <p class="dir-sub">Roles with permissions outside your access are hidden.</p>
+
+        <div class="search-box dir-search">
+          <app-icon name="search" aria-hidden="true" />
+          <label class="sr-only" for="role-search">Search roles or permissions</label>
+          <input
+            id="role-search"
+            class="input"
+            type="search"
+            placeholder="Search roles or permissions…"
+            autocomplete="off"
+            [value]="roleSearch()"
+            (input)="roleSearch.set($any($event.target).value)"
+          />
+        </div>
+
+        <div class="filter-pills" role="group" aria-label="Filter roles by assignment">
+          <button
+            type="button"
+            class="filter-pill"
+            [class.active]="roleFilter() === 'all'"
+            (click)="roleFilter.set('all')"
+          >
+            All <span class="pill-count">{{ roleCounts().all }}</span>
+          </button>
+          <button
+            type="button"
+            class="filter-pill"
+            [class.active]="roleFilter() === 'active'"
+            (click)="roleFilter.set('active')"
+          >
+            In use <span class="pill-count">{{ roleCounts().active }}</span>
+          </button>
+          <button
+            type="button"
+            class="filter-pill"
+            [class.active]="roleFilter() === 'unassigned'"
+            (click)="roleFilter.set('unassigned')"
+          >
+            Unused <span class="pill-count">{{ roleCounts().unassigned }}</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="directory-list" [attr.aria-busy]="loading()">
+        @if (loading() && !roles().length) {
+          @for (row of skeletonRows; track row) {
+            <div class="role-item role-item-skel" aria-hidden="true">
+              <span class="skeleton skel-avatar"></span>
+              <div class="skel-stack">
+                <span class="skeleton skeleton-line skel-w60"></span>
+                <span class="skeleton skeleton-line skel-w85"></span>
+                <span class="skeleton skeleton-line skel-w45"></span>
               </div>
-              <button class="table-action role-edit" type="button" (click)="openEdit(role)" [attr.aria-label]="'Edit ' + role.name">
-                <app-icon name="edit" />Edit
-              </button>
             </div>
-            <div class="role-chips">
-              @for (key of role.permissionKeys; track key) {
-                <span class="permission-chip"><app-icon name="check" />{{ permissionDescription(key) }}</span>
-              } @empty {
-                <span class="permission-chip permission-empty">No permissions</span>
+          }
+        } @else {
+          @for (role of filteredRoles(); track role.id; let i = $index) {
+            <button
+              type="button"
+              class="role-item"
+              [class.active]="mode() === 'edit' && editingId() === role.id"
+              [attr.aria-current]="mode() === 'edit' && editingId() === role.id ? 'true' : null"
+              [style.animation-delay.ms]="i * 35"
+              (click)="requestSelectRole(role)"
+            >
+              <span [class]="'role-avatar tone-' + roleTone(role.name)" aria-hidden="true">
+                {{ roleInitials(role.name) }}
+              </span>
+              <span class="role-item-body">
+                <span class="role-item-top">
+                  <strong class="role-item-name">{{ role.name }}</strong>
+                  @if (mode() === 'edit' && editingId() === role.id && dirty()) {
+                    <span class="unsaved-dot" title="Unsaved changes" aria-label="Unsaved changes"></span>
+                  } @else if (role.userCount > 0) {
+                    <span class="role-dot active" title="Assigned to employees" aria-hidden="true"></span>
+                  }
+                </span>
+                <span class="role-item-desc">{{ role.description || 'No description provided' }}</span>
+                <span class="role-item-meta">
+                  <span><app-icon name="key" aria-hidden="true" /> {{ role.permissionKeys.length }}</span>
+                  <span [class.meta-muted]="!role.userCount">
+                    <app-icon name="users" aria-hidden="true" /> {{ role.userCount }}
+                  </span>
+                  <span class="role-mini-pct">{{ roleCoverage(role) }}%</span>
+                </span>
+                <span class="mini-progress" aria-hidden="true">
+                  <span [class]="'tone-' + roleTone(role.name)" [style.transform]="'scaleX(' + roleCoverage(role) / 100 + ')'"></span>
+                </span>
+              </span>
+            </button>
+          } @empty {
+            <div class="dir-empty">
+              <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="inbox" /></span>
+              @if (roleSearch() || roleFilter() !== 'all') {
+                <strong>No matching roles</strong>
+                <p>Try a different keyword or clear filters.</p>
+                <button
+                  type="button"
+                  class="link-btn"
+                  (click)="roleSearch.set(''); roleFilter.set('all')"
+                >
+                  Clear filters
+                </button>
+              } @else {
+                <strong>No roles yet</strong>
+                <p>Create your first role to start assigning permissions.</p>
               }
             </div>
-            <div class="role-foot">
-              <span class="permission-count">{{ role.permissionKeys.length }} {{ role.permissionKeys.length === 1 ? 'permission' : 'permissions' }}</span>
-            </div>
-          </article>
-        } @empty {
-          <div class="empty-state">
-            <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="inbox" /></span>
-            <strong>No roles available</strong>
-            <p>No roles are available in your access scope.</p>
-          </div>
+          }
         }
+      </div>
+
+      <div class="directory-foot">
+        <button type="button" class="new-role-rail-btn" (click)="requestCreate()">
+          <app-icon name="plus" aria-hidden="true" />
+          New role
+        </button>
+      </div>
+    </aside>
+
+    <!-- Right Pane: Role Studio & Dual-List Permission Assignment -->
+    <section #studio class="panel studio-panel" aria-labelledby="studio-title">
+      @if (mode() === 'empty') {
+        <div class="studio-empty">
+          <span class="studio-empty-icon" aria-hidden="true"><app-icon name="shield-check" /></span>
+          <h2 id="studio-title">Select a role to manage permissions</h2>
+          <p>Choose a role from the list on the left to inspect and assign permissions, or create a brand-new role.</p>
+          <app-button type="button" (click)="requestCreate()">
+            <app-icon name="plus" aria-hidden="true" />
+            Create new role
+          </app-button>
+        </div>
+      } @else {
+        <form [formGroup]="form" (ngSubmit)="save()" novalidate class="studio-form">
+          <!-- Studio Header -->
+          <div class="studio-header">
+            <div class="studio-identity">
+              @if (mode() === 'create') {
+                <span class="studio-avatar tone-blue" aria-hidden="true"><app-icon name="shield-check" /></span>
+              } @else if (editingRole(); as role) {
+                <span [class]="'studio-avatar tone-' + roleTone(role.name)" aria-hidden="true">
+                  {{ roleInitials(role.name) }}
+                </span>
+              }
+              <div class="studio-title-block">
+                <div class="studio-eyebrow-row">
+                  <span class="eyebrow">{{ mode() === 'create' ? 'New role' : 'Role workspace' }}</span>
+                  @if (mode() === 'edit' && dirty()) {
+                    <span class="status-pill status-pill-warn">Unsaved changes</span>
+                  } @else if (mode() === 'edit' && editingRole(); as role) {
+                    @if (role.userCount > 0) {
+                      <span class="status-pill status-pill-success">
+                        <span class="status-dot" aria-hidden="true"></span>
+                        {{ role.userCount }} {{ role.userCount === 1 ? 'employee' : 'employees' }}
+                      </span>
+                    } @else {
+                      <span class="status-pill status-pill-muted">Not assigned</span>
+                    }
+                  }
+                </div>
+                <h2 id="studio-title">
+                  {{ mode() === 'create' ? (draftName().trim() || 'Create a new role') : (draftName().trim() || editingRole()?.name) }}
+                </h2>
+                @if (mode() === 'edit' && !detailsExpanded()) {
+                  <p class="studio-desc">{{ draftDescription().trim() || 'No description provided for this role.' }}</p>
+                } @else if (mode() === 'create') {
+                  <p class="studio-desc">Name this role, then pick permissions from the list below and assign them.</p>
+                }
+              </div>
+            </div>
+
+            <div class="studio-header-actions">
+              @if (mode() === 'edit' && editingRole(); as role) {
+                <button
+                  type="button"
+                  class="toolbar-btn"
+                  [class.active]="detailsExpanded()"
+                  (click)="toggleDetails()"
+                  [attr.aria-expanded]="detailsExpanded()"
+                >
+                  <app-icon name="edit" aria-hidden="true" />
+                  <span>{{ detailsExpanded() ? 'Hide details' : 'Edit details' }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="toolbar-btn"
+                  (click)="requestDuplicate(role)"
+                  [attr.aria-label]="'Duplicate ' + role.name"
+                  title="Duplicate role"
+                >
+                  <app-icon name="copy" aria-hidden="true" />
+                  <span class="hide-sm">Duplicate</span>
+                </button>
+                <button
+                  type="button"
+                  class="toolbar-btn toolbar-btn-danger"
+                  (click)="askDelete(role)"
+                  [attr.aria-label]="'Delete ' + role.name"
+                  title="Delete role"
+                >
+                  <app-icon name="ban" aria-hidden="true" />
+                  <span class="hide-sm">Delete</span>
+                </button>
+              } @else {
+                <button class="close-button" type="button" aria-label="Close create role" (click)="requestCancel()">
+                  <app-icon name="close" />
+                </button>
+              }
+            </div>
+          </div>
+
+          <!-- Role Details Inputs (always shown in Create, expandable in Edit) -->
+          @if (mode() === 'create' || detailsExpanded()) {
+            <div class="details-drawer">
+              <div class="form-grid">
+                <app-form-field
+                  label="Role name"
+                  icon="shield"
+                  formControlName="name"
+                  placeholder="e.g. Regional Supervisor"
+                  autocomplete="off"
+                  [maxlength]="limits.roleName"
+                />
+                <app-form-field
+                  label="Description (optional)"
+                  icon="file-text"
+                  formControlName="description"
+                  placeholder="Briefly explain who holds this role"
+                  autocomplete="off"
+                  [maxlength]="limits.description"
+                />
+              </div>
+
+              @if (mode() === 'edit') {
+                <div class="details-actions">
+                  <app-button variant="outline" size="sm" [disabled]="savingDetails()" (click)="discardChanges()">
+                    Cancel
+                  </app-button>
+                  <app-button type="submit" size="sm" [disabled]="!detailsChanged()" [loading]="savingDetails()">
+                    <app-icon name="save" aria-hidden="true" />
+                    Save details
+                  </app-button>
+                </div>
+              } @else if (presets().length > 1) {
+                <div class="preset-bar">
+                  <span class="preset-label"><app-icon name="sparkles" aria-hidden="true" /> Quick start</span>
+                  <div class="preset-chips" role="group" aria-label="Role permission presets">
+                    @for (preset of presets(); track preset.id) {
+                      <button
+                        type="button"
+                        class="preset-chip"
+                        [class.active]="activePresetId() === preset.id"
+                        (click)="applyPreset(preset)"
+                      >
+                        <app-icon [name]="preset.icon" aria-hidden="true" />
+                        <span>{{ preset.label }}</span>
+                        <span class="preset-count">{{ preset.keys.length }}</span>
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
+          <!-- Coverage Progress Strip -->
+          <div class="coverage-strip">
+            <div class="coverage-top">
+              <div class="coverage-copy">
+                <span class="coverage-title">Permission coverage</span>
+                <span class="coverage-ratio">
+                  <strong>{{ assignedCatalogCount() }}</strong> of {{ totalPermissions() }} grantable assigned
+                </span>
+                @if (outsideCatalogCount() > 0) {
+                  <span class="delta-chip delta-warn" title="This role holds permissions outside the current grantable catalog">
+                    +{{ outsideCatalogCount() }} outside catalog
+                  </span>
+                }
+              </div>
+              <div class="coverage-right">
+                <strong class="coverage-pct">{{ coveragePercent() }}%</strong>
+              </div>
+            </div>
+            <div class="coverage-track" aria-hidden="true">
+              <div class="coverage-fill" [style.transform]="'scaleX(' + coveragePercent() / 100 + ')'"></div>
+            </div>
+          </div>
+
+          <!-- Responsive segmented tab bar (<= 960px only) -->
+          <div class="mobile-list-tabs" role="tablist" aria-label="Permission lists">
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="activeTab() === 'available'"
+              [class.active]="activeTab() === 'available'"
+              (click)="activeTab.set('available')"
+            >
+              Available
+              <span class="tab-badge">{{ availableAll().length }}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="activeTab() === 'assigned'"
+              [class.active]="activeTab() === 'assigned'"
+              (click)="activeTab.set('assigned')"
+            >
+              Assigned
+              <span class="tab-badge tab-badge-primary">{{ assignedAll().length }}</span>
+            </button>
+          </div>
+
+          <!-- Dual-List Permission Selector & Assignment Workspace -->
+          <div class="transfer-workspace">
+            <!-- LEFT: Available Permissions List -->
+            <section
+              class="list-pane"
+              [class.mobile-hidden]="activeTab() !== 'available'"
+              aria-labelledby="available-heading"
+            >
+              <div class="pane-header">
+                <div class="pane-title-row">
+                  <div class="pane-heading-group">
+                    <h3 id="available-heading">Available permissions</h3>
+                    <span class="pane-count">{{ availableAll().length }}</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="assign-inline-btn"
+                    [disabled]="checkedAvailable().length === 0 || saving()"
+                    (click)="assignSelected()"
+                  >
+                    <app-icon name="arrow-right" aria-hidden="true" />
+                    Assign{{ checkedAvailable().length ? ' (' + checkedAvailable().length + ')' : '' }}
+                  </button>
+                </div>
+
+                <div class="pane-search">
+                  <app-icon name="search" aria-hidden="true" />
+                  <label class="sr-only" for="avail-perm-search">Filter available permissions</label>
+                  <input
+                    id="avail-perm-search"
+                    type="search"
+                    placeholder="Filter permissions…"
+                    autocomplete="off"
+                    [value]="availableSearch()"
+                    (input)="availableSearch.set($any($event.target).value)"
+                  />
+                </div>
+
+                @if (availableModuleChips().length > 1) {
+                  <div class="module-chips" role="group" aria-label="Filter available permissions by module">
+                    <button
+                      type="button"
+                      class="module-chip"
+                      [class.active]="availableModule() === 'all'"
+                      (click)="availableModule.set('all')"
+                    >
+                      All ({{ availableAll().length }})
+                    </button>
+                    @for (chip of availableModuleChips(); track chip.key) {
+                      <button
+                        type="button"
+                        class="module-chip"
+                        [class.active]="availableModule() === chip.key"
+                        (click)="availableModule.set(chip.key)"
+                      >
+                        <span [class]="'chip-dot tone-' + chip.tone" aria-hidden="true"></span>
+                        {{ chip.name }} ({{ chip.count }})
+                      </button>
+                    }
+                  </div>
+                }
+
+                <div class="selection-bar">
+                  <label class="select-all-label">
+                    <input
+                      type="checkbox"
+                      [checked]="allVisibleAvailableChecked()"
+                      [indeterminate]="someVisibleAvailableChecked()"
+                      [disabled]="!filteredAvailable().length"
+                      (change)="toggleSelectAllAvailable($event)"
+                    />
+                    <span>
+                      @if (visibleAvailableCheckedCount() > 0) {
+                        {{ visibleAvailableCheckedCount() }} of {{ filteredAvailable().length }} selected
+                      } @else {
+                        Select all ({{ filteredAvailable().length }})
+                      }
+                    </span>
+                  </label>
+                  @if (checkedAvailable().length > 0) {
+                    <button type="button" class="link-btn" (click)="checkedAvailable.set([])">Clear</button>
+                  } @else if (filteredAvailable().length > 0) {
+                    <span class="shift-hint">Shift+click range</span>
+                  }
+                </div>
+              </div>
+
+              <ul class="perm-list" aria-label="Available permissions">
+                @for (perm of filteredAvailable(); track perm.key) {
+                  <li
+                    class="perm-row"
+                    [class.checked]="checkedAvailableSet().has(perm.key)"
+                  >
+                    <label class="perm-row-select">
+                      <input
+                        type="checkbox"
+                        [checked]="checkedAvailableSet().has(perm.key)"
+                        (click)="onToggleAvailable(perm.key, $event)"
+                      />
+                      <span class="perm-check" aria-hidden="true"><app-icon name="check" /></span>
+                      <span class="perm-copy">
+                        <span class="perm-desc">{{ perm.name }}</span>
+                      </span>
+                    </label>
+                    <button
+                      type="button"
+                      class="row-move-btn row-move-add"
+                      [disabled]="saving()"
+                      (click)="assignOne(perm.key)"
+                      [attr.aria-label]="'Assign ' + perm.name"
+                      title="Assign this permission"
+                    >
+                      <app-icon name="plus" aria-hidden="true" />
+                    </button>
+                  </li>
+                } @empty {
+                  <li class="perm-empty">
+                    @if (availableAll().length === 0) {
+                      <span class="empty-badge tone-success" aria-hidden="true"><app-icon name="check-circle" /></span>
+                      <strong>All permissions assigned</strong>
+                      <p>Every grantable permission in the catalog is assigned to this role.</p>
+                    } @else {
+                      <span class="empty-badge tone-slate" aria-hidden="true"><app-icon name="search" /></span>
+                      <strong>No matching permissions</strong>
+                      <p>Try another keyword or clear your module filter.</p>
+                      <button type="button" class="link-btn" (click)="clearAvailableFilters()">Reset filters</button>
+                    }
+                  </li>
+                }
+              </ul>
+            </section>
+
+            <!-- CENTER: Transfer Action Rail (desktop) -->
+            <div class="transfer-rail" aria-label="Bulk transfer actions">
+              <button
+                type="button"
+                class="rail-btn rail-btn-primary"
+                [disabled]="checkedAvailable().length === 0 || saving()"
+                (click)="assignSelected()"
+                [attr.aria-label]="'Assign ' + checkedAvailable().length + ' selected permissions'"
+                title="Assign selected permissions"
+              >
+                <app-icon name="arrow-right" aria-hidden="true" />
+                @if (checkedAvailable().length > 0) {
+                  <span class="rail-count">{{ checkedAvailable().length }}</span>
+                }
+              </button>
+              <button
+                type="button"
+                class="rail-btn rail-btn-remove"
+                [disabled]="checkedAssigned().length === 0 || saving()"
+                (click)="removeSelected()"
+                [attr.aria-label]="'Remove ' + checkedAssigned().length + ' selected permissions'"
+                title="Remove selected permissions"
+              >
+                <app-icon name="arrow-left" aria-hidden="true" />
+                @if (checkedAssigned().length > 0) {
+                  <span class="rail-count">{{ checkedAssigned().length }}</span>
+                }
+              </button>
+              <span class="rail-divider" aria-hidden="true"></span>
+              <button
+                type="button"
+                class="rail-btn-subtle"
+                [disabled]="!filteredAvailable().length || saving()"
+                (click)="assignAllVisible()"
+                aria-label="Assign all visible available permissions"
+                title="Assign all visible"
+              >
+                All <app-icon name="arrow-right" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                class="rail-btn-subtle"
+                [disabled]="!filteredAssigned().length || saving()"
+                (click)="removeAllVisible()"
+                aria-label="Remove all visible assigned permissions"
+                title="Remove all visible"
+              >
+                <app-icon name="arrow-left" aria-hidden="true" /> All
+              </button>
+            </div>
+
+            <!-- RIGHT: Assigned Permissions List -->
+            <section
+              class="list-pane list-pane-assigned"
+              [class.mobile-hidden]="activeTab() !== 'assigned'"
+              aria-labelledby="assigned-heading"
+            >
+              <div class="pane-header">
+                <div class="pane-title-row">
+                  <div class="pane-heading-group">
+                    <h3 id="assigned-heading">Assigned permissions</h3>
+                    <span class="pane-count pane-count-primary">{{ assignedAll().length }}</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="remove-inline-btn"
+                    [disabled]="checkedAssigned().length === 0 || saving()"
+                    (click)="removeSelected()"
+                  >
+                    <app-icon name="arrow-left" aria-hidden="true" />
+                    Remove{{ checkedAssigned().length ? ' (' + checkedAssigned().length + ')' : '' }}
+                  </button>
+                </div>
+
+                <div class="pane-search">
+                  <app-icon name="search" aria-hidden="true" />
+                  <label class="sr-only" for="assigned-perm-search">Filter assigned permissions</label>
+                  <input
+                    id="assigned-perm-search"
+                    type="search"
+                    placeholder="Filter assigned permissions…"
+                    autocomplete="off"
+                    [value]="assignedSearch()"
+                    (input)="assignedSearch.set($any($event.target).value)"
+                  />
+                </div>
+
+                @if (assignedModuleChips().length > 1) {
+                  <div class="module-chips" role="group" aria-label="Filter assigned permissions by module">
+                    <button
+                      type="button"
+                      class="module-chip"
+                      [class.active]="assignedModule() === 'all'"
+                      (click)="assignedModule.set('all')"
+                    >
+                      All ({{ assignedAll().length }})
+                    </button>
+                    @for (chip of assignedModuleChips(); track chip.key) {
+                      <button
+                        type="button"
+                        class="module-chip"
+                        [class.active]="assignedModule() === chip.key"
+                        (click)="assignedModule.set(chip.key)"
+                      >
+                        <span [class]="'chip-dot tone-' + chip.tone" aria-hidden="true"></span>
+                        {{ chip.name }} ({{ chip.count }})
+                      </button>
+                    }
+                  </div>
+                }
+
+                <div class="selection-bar">
+                  <label class="select-all-label">
+                    <input
+                      type="checkbox"
+                      [checked]="allVisibleAssignedChecked()"
+                      [indeterminate]="someVisibleAssignedChecked()"
+                      [disabled]="!filteredAssigned().length"
+                      (change)="toggleSelectAllAssigned($event)"
+                    />
+                    <span>
+                      @if (visibleAssignedCheckedCount() > 0) {
+                        {{ visibleAssignedCheckedCount() }} of {{ filteredAssigned().length }} selected
+                      } @else {
+                        Select all ({{ filteredAssigned().length }})
+                      }
+                    </span>
+                  </label>
+                  @if (checkedAssigned().length > 0) {
+                    <button type="button" class="link-btn" (click)="checkedAssigned.set([])">Clear</button>
+                  } @else if (filteredAssigned().length > 0) {
+                    <button type="button" class="link-btn link-btn-danger" [disabled]="saving()" (click)="removeAllVisible()">Remove all</button>
+                  }
+                </div>
+              </div>
+
+              <ul class="perm-list" aria-label="Assigned permissions">
+                @for (perm of filteredAssigned(); track perm.key) {
+                  <li
+                    class="perm-row perm-row-assigned"
+                    [class.checked]="checkedAssignedSet().has(perm.key)"
+                  >
+                    <label class="perm-row-select">
+                      <input
+                        type="checkbox"
+                        [checked]="checkedAssignedSet().has(perm.key)"
+                        (click)="onToggleAssigned(perm.key, $event)"
+                      />
+                      <span class="perm-check" aria-hidden="true"><app-icon name="check" /></span>
+                      <span class="perm-copy">
+                        <span class="perm-desc">{{ perm.name }}</span>
+                      </span>
+                    </label>
+                    <button
+                      type="button"
+                      class="row-move-btn row-move-remove"
+                      [disabled]="saving()"
+                      (click)="removeOne(perm.key)"
+                      [attr.aria-label]="'Remove ' + perm.name"
+                      title="Remove from role"
+                    >
+                      <app-icon name="close" aria-hidden="true" />
+                    </button>
+                  </li>
+                } @empty {
+                  <li class="perm-empty">
+                    @if (assignedAll().length === 0) {
+                      <span class="empty-badge tone-blue" aria-hidden="true"><app-icon name="key" /></span>
+                      <strong>No permissions assigned</strong>
+                      <p>Select permissions from the Available list and click Assign, or pick a quick-start preset.</p>
+                    } @else {
+                      <span class="empty-badge tone-slate" aria-hidden="true"><app-icon name="search" /></span>
+                      <strong>No matching permissions</strong>
+                      <p>Try another keyword or clear your module filter.</p>
+                      <button type="button" class="link-btn" (click)="clearAssignedFilters()">Reset filters</button>
+                    }
+                  </li>
+                }
+              </ul>
+            </section>
+          </div>
+
+          <p class="permission-footnote">
+            <app-icon name="info" aria-hidden="true" />
+            @if (mode() === 'edit') {
+              <span>Assign and Remove save immediately. You can only grant permissions held by your own account.</span>
+            } @else {
+              <span>You can only grant permissions held by your own account.</span>
+            }
+          </p>
+
+          @if (mode() === 'create') {
+            <div class="studio-footer">
+              <div class="footer-status">
+                <span class="footer-dot" aria-hidden="true"></span>
+                <span>Ready to create with <strong>{{ assignedKeys().length }}</strong> {{ assignedKeys().length === 1 ? 'permission' : 'permissions' }}</span>
+              </div>
+
+              <div class="footer-actions">
+                <app-button variant="outline" (click)="requestCancel()">Cancel</app-button>
+                <app-button type="submit" [loading]="saving()">
+                  <app-icon name="shield-check" aria-hidden="true" />
+                  Create role
+                </app-button>
+              </div>
+            </div>
+          }
+        </form>
       }
+    </section>
+  </div>
+
+  <!-- Delete confirmation dialog -->
+  <dialog #deleteDialog class="confirm-dialog" aria-labelledby="delete-title" (close)="roleToDelete.set(null)">
+    @if (roleToDelete(); as role) {
+      <div class="confirm-body">
+        <span class="icon-tile tone-danger" aria-hidden="true"><app-icon name="alert-circle" /></span>
+        <div>
+          <h2 id="delete-title">Delete “{{ role.name }}”?</h2>
+          @if (role.userCount) {
+            <p>
+              This role is assigned to {{ role.userCount }} {{ role.userCount === 1 ? 'employee' : 'employees' }}.
+              Remove it from them on the Employees page before deleting it.
+            </p>
+          } @else {
+            <p>No employee holds this role. Deleting it cannot be undone.</p>
+          }
+        </div>
+      </div>
+      <div class="form-actions">
+        @if (role.userCount) {
+          <app-button variant="outline" (click)="closeDelete()">Close</app-button>
+          <a class="btn btn-primary" routerLink="/office/users" (click)="closeDelete()">Go to Employees</a>
+        } @else {
+          <app-button variant="outline" (click)="closeDelete()">Keep role</app-button>
+          <app-button variant="danger" [loading]="deleting()" (click)="confirmDelete()">Delete role</app-button>
+        }
+      </div>
+    }
+  </dialog>
+
+  <!-- Unsaved changes guard dialog -->
+  <dialog #discardDialog class="confirm-dialog" aria-labelledby="discard-title" (close)="pendingAction.set(null)">
+    <div class="confirm-body">
+      <span class="icon-tile tone-amber" aria-hidden="true"><app-icon name="alert-circle" /></span>
+      <div>
+        <h2 id="discard-title">Discard unsaved changes?</h2>
+        <p>You have unsaved role or permission changes. Switching away will lose them.</p>
+      </div>
     </div>
-  </section>
+    <div class="form-actions">
+      <app-button variant="outline" (click)="cancelDiscard()">Keep editing</app-button>
+      <app-button variant="danger" (click)="confirmDiscard()">Discard changes</app-button>
+    </div>
+  </dialog>
 </div>
