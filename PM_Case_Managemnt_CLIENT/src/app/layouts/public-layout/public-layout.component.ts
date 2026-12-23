@@ -1,5 +1,4 @@
 import { Component } from '@angular/core';
-import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-public-layout',
@@ -21,7 +20,6 @@ import { environment } from '../../../environments/environment';
       <header class="shell-header">
         <app-brand link="/track" subtitle="Public service portal" />
         <div class="header-actions">
-          <span class="shell-chip"><span class="chip-dot" aria-hidden="true"></span>Secure case tracking</span>
           <app-theme-toggle />
         </div>
       </header>
@@ -29,15 +27,8 @@ import { environment } from '../../../environments/environment';
       <main class="portal-main">
         <router-outlet />
       </main>
-
-      <footer class="shell-footer">
-        <span>Private by design &middot; Your access ends when you close or reload this tab.</span>
-        <span class="footer-brand">{{ appName }}</span>
-      </footer>
     </div>
   `,
   styleUrl: './layout.css',
 })
-export class PublicLayoutComponent {
-  readonly appName = environment.appName;
-}
+export class PublicLayoutComponent {}

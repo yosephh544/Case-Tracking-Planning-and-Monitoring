@@ -26,7 +26,6 @@ import { environment } from '../../../../environments/environment';
       <header class="shell-header">
         <app-brand link="/office/login" subtitle="Staff workspace" />
         <div class="header-actions">
-          <span class="shell-chip staff-chip"><span class="chip-dot" aria-hidden="true"></span>Authorized staff only</span>
           <app-theme-toggle />
         </div>
       </header>
@@ -34,27 +33,21 @@ import { environment } from '../../../../environments/environment';
       <main class="portal-main">
         <section class="track-stage staff-stage" aria-labelledby="login-title">
           <div class="track-copy">
-            <p class="stage-kicker"><span class="kicker-ping" aria-hidden="true"></span>Staff workspace, made simple</p>
+            <app-brand class="visual-brand" link="/office/login" subtitle="Staff workspace" tone="light" />
             <h1>Your workday, <span>in plain sight.</span></h1>
-            <p class="stage-lead">
-              Sign in to manage service requests, coordinate your teams, and keep every case moving toward resolution.
-            </p>
-
-            <ol class="journey" aria-label="How your staff workspace flows">
-              @for (step of journey; track step.label; let i = $index) {
-                <li [class.done]="i === 0" [class.active]="i === 1">
-                  <span class="journey-node" aria-hidden="true"><app-icon [name]="step.icon" /></span>
-                  <span class="journey-step">{{ step.label }}</span>
-                </li>
+            <svg class="login-building" viewBox="0 0 640 360" fill="none" aria-hidden="true">
+              <path d="M48 334V168L220 108V334" fill="rgba(255,255,255,.12)" />
+              <path d="M220 334V70L488 134V334" fill="rgba(255,255,255,.16)" />
+              <path d="M488 334V154L594 185V334" fill="rgba(255,255,255,.1)" />
+              <path d="M220 70L488 134M220 108L488 172M220 334V70L488 134V334M488 154L594 185V334" stroke="rgba(255,255,255,.42)" stroke-width="3" />
+              @for (x of [266, 328, 390, 452]; track x) {
+                @for (y of [146, 198, 250, 302]; track y) {
+                  <rect [attr.x]="x" [attr.y]="y" width="28" height="38" rx="3" fill="rgba(12,35,92,.34)" />
+                  <rect [attr.x]="x + 5" [attr.y]="y + 5" width="18" height="28" rx="2" fill="rgba(213,232,255,.28)" />
+                }
               }
-            </ol>
-            <p class="journey-caption">Your role and organization unit shape exactly what you see and can act on.</p>
-
-            <ul class="trust-row">
-              <li><app-icon name="shield-check" />Role-based access</li>
-              <li><app-icon name="history" />Traceable actions</li>
-              <li><app-icon name="layers" />Scoped workspace</li>
-            </ul>
+            </svg>
+            <p class="visual-footer"><app-icon name="shield-check" />Secure. Reliable. Citizen-centered.</p>
           </div>
 
           <section class="access-card staff-access-card" aria-labelledby="login-title">
@@ -68,12 +61,6 @@ import { environment } from '../../../../environments/environment';
               </div>
               <span class="pass-stamp"><app-icon name="lock" />Private</span>
             </header>
-            <p class="pass-intro">Enter your employee credentials to open your organization workspace.</p>
-
-            <div class="access-hint">
-              <app-icon name="info" />
-              <p><strong>Staff access only:</strong> Use the account issued by your administrator. Access follows your assigned unit.</p>
-            </div>
 
             <form class="stack" [formGroup]="form" (ngSubmit)="submit()" novalidate>
               @if (error()) {
@@ -81,7 +68,7 @@ import { environment } from '../../../../environments/environment';
               }
               <app-form-field
                 label="Employee email or ID"
-                icon="id-card"
+                icon="user"
                 formControlName="username"
                 [placeholder]="'e.g. ' + examples.username"
                 autocomplete="username"
@@ -96,16 +83,11 @@ import { environment } from '../../../../environments/environment';
                 [maxlength]="limits.passwordMax"
               />
               <app-button type="submit" [loading]="loading()" block>
-                <app-icon name="shield-check" />
-                Sign in to workspace
+                <app-icon name="lock" />
+                <span>Sign in to workspace</span>
                 <app-icon name="arrow-right" class="button-arrow" />
               </app-button>
             </form>
-
-            <p class="privacy-note">
-              <app-icon name="lock" />
-              Private staff access. Your session stays protected and every action is recorded for review.
-            </p>
 
             <a class="portal-link" [href]="publicPortalUrl" target="_blank" rel="noopener">
               <span><app-icon name="globe" />Open the public service portal</span>
@@ -114,11 +96,6 @@ import { environment } from '../../../../environments/environment';
           </section>
         </section>
       </main>
-
-      <footer class="shell-footer">
-        <span>Authorized staff only &middot; Private workspace</span>
-        <span class="footer-brand">{{ appName }}</span>
-      </footer>
     </div>
   `,
   styleUrl: './login.component.css',
@@ -135,15 +112,8 @@ export class LoginComponent {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly publicPortalUrl = environment.publicPortalUrl;
-  readonly appName = environment.appName;
   readonly limits = Limits;
   readonly examples = Examples;
-  readonly journey = [
-    { label: 'Sign in', icon: 'lock' },
-    { label: 'Review', icon: 'search' },
-    { label: 'Act', icon: 'bolt' },
-    { label: 'Resolve', icon: 'check-circle' },
-  ] as const;
 
   async submit(): Promise<void> {
     this.form.markAllAsTouched();

@@ -47,6 +47,8 @@ export type IconName =
   | 'check'
   | 'hash'
   | 'id-card'
+  | 'user'
+  | 'ticket'
   | 'list'
   | 'history'
   | 'bolt'
@@ -307,6 +309,18 @@ export type IconName =
           <rect x="3" y="5" width="18" height="14" rx="3" />
           <circle cx="9" cy="11" r="2" />
           <path d="M6.8 16a2.6 2.6 0 0 1 4.4 0M14.5 10h4M14.5 13.5h3" />
+        </svg>
+      }
+      @case ('user') {
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="8.2" r="3.4" />
+          <path d="M5 19.2a7 7 0 0 1 14 0" />
+        </svg>
+      }
+      @case ('ticket') {
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1.6a2.4 2.4 0 0 0 0 4.8V16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1.6a2.4 2.4 0 0 0 0-4.8z" />
+          <path d="M14.5 6.5v11" stroke-dasharray="2.2 2.6" />
         </svg>
       }
       @case ('list') {
