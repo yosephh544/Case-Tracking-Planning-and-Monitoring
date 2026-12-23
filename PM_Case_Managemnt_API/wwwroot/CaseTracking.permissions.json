@@ -12,6 +12,13 @@
         { "key": "tenant.manage", "description": "Manage organization settings" },
         { "key": "audit.view", "description": "View the audit log" }
       ]
+    },
+    {
+      "key": "reports",
+      "name": "Reports",
+      "permissions": [
+        { "key": "report.view", "description": "View organization performance reports" }
+      ]
     }
   ]
 }

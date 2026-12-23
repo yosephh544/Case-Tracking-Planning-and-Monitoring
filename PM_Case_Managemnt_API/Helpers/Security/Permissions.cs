@@ -15,6 +15,9 @@ public static class Permissions
     public const string TenantManage = "tenant.manage";
     public const string AuditView = "audit.view";
 
+    // Reports module
+    public const string ReportView = "report.view";
+
     public const string CatalogFileName = "CaseTracking.permissions.json";
 
     public sealed record PermissionEntry(string Key, string Description);
