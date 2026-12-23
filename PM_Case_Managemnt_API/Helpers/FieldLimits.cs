@@ -9,6 +9,7 @@ public static class FieldLimits
     public const int Email = 256;
     public const int RoleName = 100;
     public const int Description = 300;
+    public const int BudgetYearName = 50;
     public const int Search = 100;
     public const int EntityType = 100;
     public const int NationalId = 32;

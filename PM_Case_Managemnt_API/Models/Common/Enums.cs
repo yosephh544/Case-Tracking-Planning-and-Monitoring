@@ -5,6 +5,8 @@ namespace PM_Case_Managemnt_API.Models.Common;
 
 public enum OrgUnitType { Organization, Directorate, Department, Division, Branch, Team, Unit }
 
+public enum BudgetYearStatus { Planned, Active, Closed }
+
 public enum UserStatus { Active, Inactive, Locked }
 
 public enum CaseSource { External, Internal }

@@ -105,7 +105,7 @@ import { ApiService } from '../../../shared/services/api.service';
             <p>Case numbers include the organization code <code>{{ preview().code || '—' }}</code>.</p>
           </div>
 
-          <a class="text-action preview-link" routerLink="/office/sms-templates">
+          <a class="text-action preview-link" routerLink="/office/config/sms-templates">
             Configure SMS templates
             <app-icon name="arrow-right" />
           </a>

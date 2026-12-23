@@ -5,6 +5,7 @@ export const Limits = {
   email: 256,
   roleName: 100,
   description: 300,
+  budgetYearName: 50,
   search: 100,
   nationalId: 32,
   caseNumber: 20,

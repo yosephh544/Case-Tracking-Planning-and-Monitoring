@@ -69,7 +69,7 @@ export class DashboardComponent implements OnInit {
         {
           title: 'SMS templates',
           description: 'Edit the messages sent to customers for each case event.',
-          route: '/office/sms-templates',
+          route: '/office/config/sms-templates',
           permission: Permissions.SmsTemplateManage,
           icon: 'message',
           tone: 'amber',
@@ -77,7 +77,7 @@ export class DashboardComponent implements OnInit {
         {
           title: 'Organization settings',
           description: 'Maintain your organization name and SMS sender identity.',
-          route: '/office/settings',
+          route: '/office/config/settings',
           permission: Permissions.TenantManage,
           icon: 'settings',
           tone: 'rose',

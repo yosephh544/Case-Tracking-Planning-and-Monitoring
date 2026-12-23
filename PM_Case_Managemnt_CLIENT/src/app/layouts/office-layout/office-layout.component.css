@@ -14,9 +14,12 @@
   inset: 0 auto 0 0;
   display: flex;
   width: var(--sidebar-w);
+  height: 100vh;
+  height: 100dvh;
   flex-direction: column;
   padding: 1.35rem 0.95rem 1rem;
   overflow: hidden;
+  contain: layout style;
   background:
     radial-gradient(circle at 10% 0%, rgba(36, 87, 230, 0.36), transparent 36%),
     radial-gradient(circle at 96% 90%, rgba(20, 184, 166, 0.18), transparent 38%),
@@ -49,10 +52,16 @@
 .side-navigation {
   display: grid;
   flex: 1;
+  min-height: 0;
   align-content: start;
+  grid-auto-rows: max-content;
   gap: 0.22rem;
+  margin: 0 -0.95rem;
+  padding: 0 0.95rem;
+  overflow-x: hidden;
   overflow-y: auto;
-  padding-right: 0.1rem;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 
 .nav-heading {
@@ -84,14 +93,12 @@
   transition:
     color var(--t-fast) ease,
     background-color var(--t-fast) ease,
-    border-color var(--t-fast) ease,
-    transform var(--t-fast) var(--ease-out);
+    border-color var(--t-fast) ease;
 }
 
 .side-navigation a:hover {
   background: rgba(255, 255, 255, 0.06);
   color: #fff;
-  transform: translateX(2px);
 }
 
 .nav-icon {

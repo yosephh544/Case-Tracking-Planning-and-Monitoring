@@ -1,4 +1,4 @@
-import { OrgUnitType } from './enums';
+import { BudgetYearStatus, OrgUnitType } from './enums';
 import { UserListItem } from './auth.models';
 
 export interface AdminUser extends UserListItem {
@@ -78,6 +78,15 @@ export interface TenantSettings {
   name: string;
   code: string;
   smsSenderId: string | null;
+  rowVersion: string;
+}
+
+export interface BudgetYear {
+  id: string;
+  name: string;
+  startDate: string;
+  endDate: string;
+  status: BudgetYearStatus;
   rowVersion: string;
 }
 

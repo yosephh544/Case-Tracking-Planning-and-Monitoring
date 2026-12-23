@@ -64,35 +64,28 @@ import { environment } from '../../../environments/environment';
               <span>My queue</span>
             </a>
           }
-          @if (auth.hasPermission(permissions.WorkflowManage)) {
-            <a routerLink="/office/cases/case-types" routerLinkActive="nav-active" ariaCurrentWhenActive="page" (click)="closeNav()">
-              <span class="nav-icon" aria-hidden="true"><app-icon name="layers" /></span>
-              <span>Case types</span>
-            </a>
-          }
 
-          @if (auth.hasPermission(permissions.UserView)) {
+          @if (hasAny(permissions.UserView, permissions.OrgUnitManage, permissions.ReportView, permissions.RoleManage)) {
             <span class="nav-heading nav-heading-spaced">People &amp; access</span>
+          }
+          @if (auth.hasPermission(permissions.UserView)) {
             <a routerLink="/office/users" routerLinkActive="nav-active" ariaCurrentWhenActive="page" (click)="closeNav()">
               <span class="nav-icon" aria-hidden="true"><app-icon name="users" /></span>
               <span>Employees</span>
             </a>
           }
-
           @if (auth.hasPermission(permissions.OrgUnitManage)) {
             <a routerLink="/office/organization" routerLinkActive="nav-active" ariaCurrentWhenActive="page" (click)="closeNav()">
               <span class="nav-icon" aria-hidden="true"><app-icon name="building" /></span>
               <span>Organization units</span>
             </a>
           }
-
           @if (auth.hasPermission(permissions.ReportView)) {
             <a routerLink="/office/reports" routerLinkActive="nav-active" ariaCurrentWhenActive="page" (click)="closeNav()">
               <span class="nav-icon" aria-hidden="true"><app-icon name="activity" /></span>
               <span>Performance report</span>
             </a>
           }
-
           @if (auth.hasPermission(permissions.RoleManage)) {
             <a routerLink="/office/roles" routerLinkActive="nav-active" ariaCurrentWhenActive="page" (click)="closeNav()">
               <span class="nav-icon" aria-hidden="true"><app-icon name="shield-check" /></span>
@@ -100,19 +93,13 @@ import { environment } from '../../../environments/environment';
             </a>
           }
 
-          @if (hasAny(permissions.SmsTemplateManage, permissions.TenantManage, permissions.AuditView)) {
-            <span class="nav-heading nav-heading-spaced">Configuration</span>
+          @if (hasAny(permissions.WorkflowManage, permissions.SmsTemplateManage, permissions.TenantManage, permissions.AuditView)) {
+            <span class="nav-heading nav-heading-spaced">System</span>
           }
-          @if (auth.hasPermission(permissions.SmsTemplateManage)) {
-            <a routerLink="/office/sms-templates" routerLinkActive="nav-active" ariaCurrentWhenActive="page" (click)="closeNav()">
-              <span class="nav-icon" aria-hidden="true"><app-icon name="message" /></span>
-              <span>SMS templates</span>
-            </a>
-          }
-          @if (auth.hasPermission(permissions.TenantManage)) {
-            <a routerLink="/office/settings" routerLinkActive="nav-active" ariaCurrentWhenActive="page" (click)="closeNav()">
+          @if (hasAny(permissions.WorkflowManage, permissions.SmsTemplateManage, permissions.TenantManage)) {
+            <a routerLink="/office/config" routerLinkActive="nav-active" ariaCurrentWhenActive="page" (click)="closeNav()">
               <span class="nav-icon" aria-hidden="true"><app-icon name="settings" /></span>
-              <span>Organization settings</span>
+              <span>Configuration</span>
             </a>
           }
           @if (auth.hasPermission(permissions.AuditView)) {
@@ -292,11 +279,14 @@ export class OfficeLayoutComponent {
     if (path === '/office/cases') return { eyebrow: 'Case management', title: 'Cases' };
     if (path.startsWith('/office/users')) return { eyebrow: 'People & access', title: 'Employees' };
     if (path.startsWith('/office/organization')) return { eyebrow: 'People & access', title: 'Organization units' };
-    if (path.startsWith('/office/reports')) return { eyebrow: 'Reports', title: 'Organization performance' };
+    if (path.startsWith('/office/reports')) return { eyebrow: 'People & access', title: 'Performance report' };
     if (path.startsWith('/office/roles')) return { eyebrow: 'People & access', title: 'Roles & permissions' };
-    if (path.startsWith('/office/sms-templates')) return { eyebrow: 'Configuration', title: 'SMS templates' };
-    if (path.startsWith('/office/settings')) return { eyebrow: 'Configuration', title: 'Organization settings' };
-    if (path.startsWith('/office/audit-log')) return { eyebrow: 'Configuration', title: 'Audit log' };
+    if (path.startsWith('/office/audit-log')) return { eyebrow: 'System', title: 'Audit log' };
+    if (path.startsWith('/office/config/case-types')) return { eyebrow: 'Configuration', title: 'Case types' };
+    if (path.startsWith('/office/config/budget-years')) return { eyebrow: 'Configuration', title: 'Budget years' };
+    if (path.startsWith('/office/config/sms-templates')) return { eyebrow: 'Configuration', title: 'SMS templates' };
+    if (path.startsWith('/office/config/settings')) return { eyebrow: 'Configuration', title: 'Settings' };
+    if (path.startsWith('/office/config')) return { eyebrow: 'System', title: 'Configuration' };
     if (path.startsWith('/office/change-password')) return { eyebrow: 'Account', title: 'Change password' };
     return { eyebrow: this.appName, title: 'Team workspace' };
   }

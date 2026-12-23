@@ -22,6 +22,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
     public DbSet<Client> Clients => Set<Client>();
     public DbSet<CaseRecord> Cases => Set<CaseRecord>();
     public DbSet<SmsTemplate> SmsTemplates => Set<SmsTemplate>();
+    public DbSet<BudgetYear> BudgetYears => Set<BudgetYear>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     // Read by the query filters on every query; null (anonymous, e.g. during login) means no tenant filter.
@@ -88,6 +89,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
         b.Entity<SmsTemplate>(e =>
         {
             e.HasIndex(x => new { x.TenantId, x.Key }).IsUnique();
+            e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
+        });
+
+        b.Entity<BudgetYear>(e =>
+        {
+            e.HasIndex(x => new { x.TenantId, x.Name }).IsUnique();
+            e.HasIndex(x => new { x.TenantId, x.Status })
+                .HasFilter("[Status] = 'Active'")
+                .IsUnique();
             e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
         });
 
