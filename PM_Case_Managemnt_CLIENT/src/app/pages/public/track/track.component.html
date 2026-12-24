@@ -61,13 +61,14 @@
             <app-alert type="error">{{ error() }}</app-alert>
           }
           <app-form-field
-            label="National ID number"
-            icon="id-card"
-            formControlName="nationalId"
-            [placeholder]="'e.g. ' + examples.nationalId"
+            label="Phone number"
+            icon="phone"
+            type="tel"
+            formControlName="phoneNumber"
+            [placeholder]="'e.g. ' + examples.phoneNumber"
             autocomplete="off"
-            [maxlength]="limits.nationalId"
-            patternMessage="Enter your National ID as printed on your card."
+            [maxlength]="limits.phoneNumber"
+            patternMessage="Enter the phone number associated with your case."
           />
           <app-form-field
             label="Case number"

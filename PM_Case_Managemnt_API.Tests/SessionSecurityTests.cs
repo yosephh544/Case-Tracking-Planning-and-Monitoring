@@ -1,4 +1,6 @@
 using System.Buffers.Binary;
+using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -178,22 +180,69 @@ public sealed class SessionSecurityTests : IAsyncLifetime
         await _db.SaveChangesAsync();
         using var limiter = new CaseLookupLimiter(Options.Create(_security));
         var service = new PublicAccessService(_db, Tokens, limiter, NullLogger<PublicAccessService>.Instance);
-        async Task<int> Try(string caseNumber, string id)
+        async Task<int> Try(string caseNumber, string phoneNumber)
         {
-            try { await service.VerifyAsync(new PublicAccessRequest { CaseNumber = caseNumber, NationalId = id }, default); return 200; }
+            try { await service.VerifyAsync(new PublicAccessRequest { CaseNumber = caseNumber, PhoneNumber = phoneNumber }, default); return 200; }
             catch (AppException e) { return e.StatusCode; }
         }
 
         // Correct lookups never count towards the limit.
-        for (var i = 0; i < 5; i++) Assert.Equal(200, await Try("UTL-2026-000001", "ID-1"));
+        for (var i = 0; i < 5; i++) Assert.Equal(200, await Try("UTL-2026-000001", "+0911 000-000"));
 
         foreach (var number in new[] { "UTL-2026-000001", "UTL-2026-999999" })
         {
-            Assert.Equal(401, await Try(number, "ID-wrong"));
-            Assert.Equal(401, await Try(number.ToLowerInvariant(), "ID-wrong"));
-            Assert.Equal(429, await Try(number, "ID-1"));
+            Assert.Equal(401, await Try(number, "0911-000-001"));
+            Assert.Equal(401, await Try(number.ToLowerInvariant(), "0911-000-001"));
+            Assert.Equal(429, await Try(number, "0911000000"));
         }
-        Assert.Equal(200, await Try("UTL-2026-000002", "ID-1"));
+        Assert.Equal(200, await Try("UTL-2026-000002", "0911000000"));
+    }
+
+    [Fact]
+    public async Task CaseLookup_RejectsInternalCases()
+    {
+        AddCase("INT-2026-000001", CaseSource.Internal);
+        await _db.SaveChangesAsync();
+        using var limiter = new CaseLookupLimiter(Options.Create(_security));
+        var service = new PublicAccessService(_db, Tokens, limiter, NullLogger<PublicAccessService>.Instance);
+
+        var error = await Assert.ThrowsAsync<AppException>(() => service.VerifyAsync(
+            new PublicAccessRequest { CaseNumber = "INT-2026-000001", PhoneNumber = "0911000000" }, default));
+
+        Assert.Equal(401, error.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("0911000000", true)]
+    [InlineData("+251 91-100-0000", true)]
+    [InlineData("0911", false)]
+    [InlineData("phone-number", false)]
+    public void PublicAccessRequest_ValidatesPhoneNumber(string phoneNumber, bool expectedValid)
+    {
+        var request = new PublicAccessRequest
+        {
+            CaseNumber = "UTL-2026-000001",
+            PhoneNumber = phoneNumber
+        };
+        var results = new List<ValidationResult>();
+
+        var isValid = Validator.TryValidateObject(request, new ValidationContext(request), results, validateAllProperties: true);
+
+        Assert.Equal(expectedValid, isValid);
+    }
+
+    [Fact]
+    public void PublicAccessRequest_RejectsUnexpectedPayloadFields()
+    {
+        const string payload = """{"caseNumber":"UTL-2026-000001","phoneNumber":"0911000000","nationalId":"must-not-be-accepted"}""";
+
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<PublicAccessRequest>(payload));
+    }
+
+    [Fact]
+    public void FixedTimeEquals_HandlesDifferentInputLengths()
+    {
+        Assert.False(Hashing.FixedTimeEquals("0911000000", "091100000"));
     }
 
     [Fact]
@@ -210,11 +259,12 @@ public sealed class SessionSecurityTests : IAsyncLifetime
         Assert.Contains("\"PhoneNumber\":{\"new\":\"***\"}", changes);
     }
 
-    private void AddCase(string number) => _db.Add(new CaseRecord
+    private void AddCase(string number, CaseSource source = CaseSource.External) => _db.Add(new CaseRecord
     {
         TenantId = _user.TenantId,
         CaseNumber = number,
         Title = "Connection",
+        Source = source,
         Client = new Client { TenantId = _user.TenantId, NationalId = "ID-1", FullName = "Customer", PhoneNumber = "0911000000" },
     });
 

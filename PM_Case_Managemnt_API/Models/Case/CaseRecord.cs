@@ -9,14 +9,14 @@ public class Client : TenantEntity
 {
     [MaxLength(FieldLimits.NationalId)] public required string NationalId { get; set; }
     [MaxLength(FieldLimits.Name)] public required string FullName { get; set; }
-    [MaxLength(20)] public required string PhoneNumber { get; set; }
+    [MaxLength(FieldLimits.PhoneNumber)] public required string PhoneNumber { get; set; }
 }
 
 // Minimal case row so the public portal can verify Case Number + National ID.
 // Workflow, subcases and audit columns come with the case module.
 public class CaseRecord : TenantEntity
 {
-    [MaxLength(30)] public required string CaseNumber { get; set; }
+    [MaxLength(FieldLimits.CaseNumber)] public required string CaseNumber { get; set; }
     public Guid? ClientId { get; set; }
     public Client? Client { get; set; }
     public CaseSource Source { get; set; }

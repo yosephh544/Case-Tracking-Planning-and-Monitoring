@@ -3,7 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../shared/services/api.service';
 import { PublicAccessResponse, PublicCaseSummary } from '../shared/models/auth.models';
 
-// Public (accountless) access: Case Number + National ID gives a short-lived token for that one case.
+// Public (accountless) access: Case Number + phone number gives a short-lived token for that one case.
 // Kept in memory only, so closing or reloading the tab ends access.
 @Injectable({ providedIn: 'root' })
 export class PublicAccessService {
@@ -21,11 +21,12 @@ export class PublicAccessService {
     return this.token() !== null && this.currentCase() !== null;
   }
 
-  async verify(caseNumber: string, nationalId: string): Promise<PublicCaseSummary> {
+  async verify(caseNumber: string, phoneNumber: string): Promise<PublicCaseSummary> {
+    this.clear();
     const res = await firstValueFrom(
       this.api.post<PublicAccessResponse>('/v1/public/auth/verify', {
         caseNumber: caseNumber.trim().toUpperCase(),
-        nationalId: nationalId.trim().toUpperCase(),
+        phoneNumber: phoneNumber.trim(),
       }),
     );
     this.accessToken.set(res.accessToken);

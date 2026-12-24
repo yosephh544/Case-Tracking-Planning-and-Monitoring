@@ -15,6 +15,8 @@ public sealed class PublicAuthController(PublicAccessService publicAccess) : Con
     // Later public endpoints use [Authorize(AuthenticationSchemes = AuthSchemes.Public)] and read the case_id claim.
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitPolicies.PublicVerify)]
+    [RequestSizeLimit(4 * 1024)]
+    [Consumes("application/json")]
     [HttpPost("verify")]
     public async Task<ActionResult<ApiResponse<PublicAccessResponse>>> Verify(PublicAccessRequest request, CancellationToken ct) =>
         ApiResponse<PublicAccessResponse>.Ok(await publicAccess.VerifyAsync(request, ct), "Case verified.");

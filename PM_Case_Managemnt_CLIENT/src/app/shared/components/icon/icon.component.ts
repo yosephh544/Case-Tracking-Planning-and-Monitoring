@@ -49,6 +49,7 @@ export type IconName =
   | 'id-card'
   | 'user'
   | 'ticket'
+  | 'phone'
   | 'list'
   | 'history'
   | 'bolt'
@@ -321,6 +322,12 @@ export type IconName =
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1.6a2.4 2.4 0 0 0 0 4.8V16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1.6a2.4 2.4 0 0 0 0-4.8z" />
           <path d="M14.5 6.5v11" stroke-dasharray="2.2 2.6" />
+        </svg>
+      }
+      @case ('phone') {
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M7.2 3.5h9.6A1.7 1.7 0 0 1 18.5 5.2v13.6a1.7 1.7 0 0 1-1.7 1.7H7.2a1.7 1.7 0 0 1-1.7-1.7V5.2a1.7 1.7 0 0 1 1.7-1.7z" />
+          <path d="M10 6.5h4M11 17.5h2" />
         </svg>
       }
       @case ('list') {

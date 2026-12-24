@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using PM_Case_Managemnt_API.Helpers;
 using PM_Case_Managemnt_API.Models.Common;
 
@@ -36,14 +37,15 @@ public sealed class ChangePasswordRequest
 
 public sealed record LoginResponse(string AccessToken, DateTime ExpiresAt, AuthUserDto User);
 
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed class PublicAccessRequest
 {
     // e.g. UTL-2026-004821
-    [Required, RegularExpression(InputPatterns.CaseNumber, ErrorMessage = "Enter the case number exactly as shown on your case confirmation.")]
+    [Required, MaxLength(FieldLimits.CaseNumber), RegularExpression(InputPatterns.CaseNumber, ErrorMessage = "Enter the case number exactly as shown on your case confirmation.")]
     public string CaseNumber { get; set; } = "";
 
-    [Required, RegularExpression(InputPatterns.NationalId, ErrorMessage = "Enter a valid National ID.")]
-    public string NationalId { get; set; } = "";
+    [Required, MaxLength(FieldLimits.PhoneNumber), RegularExpression(InputPatterns.PhoneNumber, ErrorMessage = "Enter a valid phone number.")]
+    public string PhoneNumber { get; set; } = "";
 }
 
 public sealed record PublicCaseSummary(string CaseNumber, string Title, CaseStatus Status, DateTime SubmittedAt, DateTime? DueAt);
