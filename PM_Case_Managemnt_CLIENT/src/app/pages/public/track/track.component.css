@@ -2,3 +2,222 @@
   display: block;
   width: 100%;
 }
+
+.request-panel {
+  max-height: min(68vh, 680px);
+  overflow: auto;
+  padding: 1.15rem 0.15rem 0.2rem;
+}
+
+.loading-message,
+.service-list > p {
+  margin: 0.8rem 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.service-list h3,
+.selected-service h3,
+.submission-success h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.service-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.service-option {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out);
+}
+
+.service-option:hover {
+  transform: translateY(-1px);
+  border-color: var(--primary);
+}
+
+.service-option-icon {
+  display: grid;
+  width: 2.4rem;
+  height: 2.4rem;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 1.1rem;
+}
+
+.service-option strong,
+.service-option small {
+  display: block;
+}
+
+.service-option small,
+.selected-service p {
+  margin-top: 0.2rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.selected-service {
+  margin: 0.4rem 0 1rem;
+}
+
+.selected-service p {
+  margin-bottom: 0.45rem;
+}
+
+.service-meta {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.service-fees {
+  margin-top: 0.65rem;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.service-fees h4 {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.service-fees ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+}
+
+.back-to-services {
+  margin-bottom: 0.5rem;
+}
+
+.intake-form {
+  margin-top: 1rem;
+}
+
+.schema-fields,
+.document-list {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.document-list {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+}
+
+.document-list h4 {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.schema-field,
+.document-field {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.schema-field > label,
+.document-field > label {
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.schema-field > input,
+.schema-field > select,
+.schema-field > textarea {
+  width: 100%;
+  min-height: 2.8rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.schema-field > textarea {
+  resize: vertical;
+}
+
+.schema-field > input:focus,
+.schema-field > select:focus,
+.schema-field > textarea:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.schema-field small,
+.document-field small {
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.schema-field .field-error,
+.document-field .field-error {
+  color: var(--danger);
+}
+
+.checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.7rem;
+  color: var(--text);
+  font-size: 0.84rem;
+}
+
+.checkbox-field input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--primary);
+}
+
+.upload-complete {
+  color: var(--success);
+  font-weight: 650;
+}
+
+.submission-success {
+  display: grid;
+  justify-items: start;
+  gap: 0.85rem;
+  padding: 0.8rem 0.2rem;
+}
+
+.submission-success > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.submission-success > p strong {
+  color: var(--text);
+  font-family: var(--font-mono);
+}
+
+@media (max-width: 560px) {
+  .request-panel {
+    max-height: none;
+  }
+}

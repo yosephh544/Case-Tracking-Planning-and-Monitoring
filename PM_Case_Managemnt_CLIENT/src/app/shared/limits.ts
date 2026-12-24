@@ -7,6 +7,7 @@ export const Limits = {
   description: 300,
   budgetYearName: 50,
   search: 100,
+  nationalId: 32,
   phoneNumber: 20,
   caseNumber: 30,
   caseCode: 6,
@@ -20,6 +21,7 @@ export const Limits = {
 export const Patterns = {
   username: /^[A-Za-z0-9._@-]+$/,
   caseNumber: /^([A-Za-z]{2,5}-\d{4}-\d{4,8}|[A-Za-z0-9]{1,8}-[A-Za-z0-9]{2,6}-\d{4,8})$/,
+  nationalId: /^[A-Za-z0-9-]{4,32}$/,
   caseCode: /^[A-Za-z0-9]{2,6}$/,
   phoneNumber: /^\+?[0-9][0-9 ()-]{5,18}[0-9]$/,
   smsSenderId: /^[A-Za-z0-9 ]{1,11}$/,
@@ -31,6 +33,7 @@ export const PageSizes = { users: 10, cases: 20, auditLog: 25 } as const;
 // Example values shown in form placeholders.
 export const Examples = {
   username: 'j.doe@agency.gov',
+  nationalId: 'ID-10001',
   phoneNumber: '0911000000',
   caseNumber: 'UTL-2026-004821',
 } as const;

@@ -57,6 +57,9 @@ builder.Services.AddScoped<OrganizationAdministrationService>();
 builder.Services.AddScoped<SettingsAdministrationService>();
 builder.Services.AddScoped<CaseTypeAdministrationService>();
 builder.Services.AddScoped<CaseService>();
+builder.Services.AddScoped<PublicServiceCatalogService>();
+builder.Services.AddScoped<PublicCaseService>();
+builder.Services.AddSingleton<IPresignedUploadProvider, UnavailablePresignedUploadProvider>();
 
 var jwt = builder.Configuration.GetSection(JwtOptions.Section).Get<JwtOptions>() ?? new JwtOptions();
 var security = builder.Configuration.GetSection(SecurityOptions.Section).Get<SecurityOptions>() ?? new SecurityOptions();

@@ -24,4 +24,9 @@ public class CaseRecord : TenantEntity
     [MaxLength(150)] public required string Title { get; set; }
     public DateTime? DueAt { get; set; }
     public string? FormDataJson { get; set; }
+    public Guid? ServiceDefinitionId { get; set; }
+    public ServiceDefinition? ServiceDefinition { get; set; }
+    public int? ServiceVersion { get; set; }
+    public Guid? WorkflowSnapshotId { get; set; }
+    public CaseWorkflow? Workflow { get; set; }
 }

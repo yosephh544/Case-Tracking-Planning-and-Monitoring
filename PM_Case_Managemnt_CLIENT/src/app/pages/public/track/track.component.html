@@ -87,15 +87,159 @@
         </form>
       </div>
     } @else {
-      <div id="request-panel" class="request-unavailable tab-panel" role="region" aria-labelledby="request-tab" aria-live="polite">
-        <span class="request-icon" aria-hidden="true"><app-icon name="sparkles" /></span>
-        <span class="badge badge-info">Coming soon</span>
-        <h3>New service requests are coming soon</h3>
-        <p>Online request submission is not available yet. You can still use this portal to check the progress of a case already submitted.</p>
-        <button class="text-action" type="button" (click)="activeTab.set('track')">
-          <app-icon name="arrow-left" />
-          Track an existing case
-        </button>
+      <div id="request-panel" class="request-panel tab-panel" role="region" aria-labelledby="request-tab" aria-live="polite">
+        @if (serviceError()) {
+          <app-alert type="error">{{ serviceError() }}</app-alert>
+          <button class="text-action" type="button" (click)="loadServices()">Try again</button>
+        } @else if (servicesLoading()) {
+          <p class="loading-message" role="status">Loading available services…</p>
+        } @else if (intakeSuccess(); as created) {
+          <div class="submission-success">
+            <span class="request-icon" aria-hidden="true"><app-icon name="check-circle" /></span>
+            <h3>Request submitted</h3>
+            <p>Your case number is <strong>{{ created.caseNumber }}</strong>. Keep it safe to check progress later.</p>
+            <app-button type="button" block (click)="trackSubmittedCase()">
+              <app-icon name="search" />
+              <span>Track this case</span>
+            </app-button>
+          </div>
+        } @else if (selectedService(); as service) {
+          <button class="text-action back-to-services" type="button" (click)="selectedService.set(null)">
+            <app-icon name="arrow-left" />
+            All services
+          </button>
+          <div class="selected-service">
+            <h3>{{ service.name }}</h3>
+            <p>{{ service.description }}</p>
+            @if (service.slaTargetDays) {
+              <span class="service-meta">Typical processing time: {{ service.slaTargetDays }} days</span>
+            }
+            @if (service.fees.length) {
+              <div class="service-fees">
+                <h4>Fees</h4>
+                <ul>
+                  @for (fee of service.fees; track $index) {
+                    <li>{{ feeSummary(fee) }}</li>
+                  }
+                </ul>
+              </div>
+            }
+          </div>
+          <form class="stack intake-form" [formGroup]="intakeForm" (ngSubmit)="submitIntake()" novalidate>
+            @if (intakeError()) {
+              <app-alert type="error">{{ intakeError() }}</app-alert>
+            }
+            <app-form-field label="Full name" icon="user" formControlName="fullName" autocomplete="name" />
+            <app-form-field
+              label="National ID number"
+              icon="id-card"
+              formControlName="nationalId"
+              [placeholder]="'e.g. ' + examples.nationalId"
+              autocomplete="off"
+              [maxlength]="limits.nationalId"
+              patternMessage="Enter your National ID as printed on your card."
+            />
+            <app-form-field label="Phone number" icon="user" type="tel" formControlName="phoneNumber" autocomplete="tel" />
+
+            <div class="schema-fields" formGroupName="fields">
+              @for (field of formFields(); track field.key) {
+                <div class="schema-field">
+                  @if (field.definition.enum?.length) {
+                    <label [for]="'field-' + field.key">
+                      {{ field.definition.title || field.key }}@if (field.required) { <span aria-hidden="true"> *</span> }
+                    </label>
+                    <select [id]="'field-' + field.key" [formControlName]="field.key">
+                      <option [ngValue]="null">Select an option</option>
+                      @for (option of field.definition.enum; track option) {
+                        <option [value]="option">{{ option }}</option>
+                      }
+                    </select>
+                  } @else if (field.definition.type === 'boolean') {
+                    <label class="checkbox-field" [for]="'field-' + field.key">
+                      <input [id]="'field-' + field.key" type="checkbox" [formControlName]="field.key" />
+                      {{ field.definition.title || field.key }}
+                    </label>
+                  } @else {
+                    <label [for]="'field-' + field.key">
+                      {{ field.definition.title || field.key }}@if (field.required) { <span aria-hidden="true"> *</span> }
+                    </label>
+                    @if (field.definition.format === 'textarea') {
+                      <textarea [id]="'field-' + field.key" [formControlName]="field.key" rows="3"></textarea>
+                    } @else {
+                      <input
+                        [id]="'field-' + field.key"
+                        [type]="field.definition.format === 'date' ? 'date' : field.definition.type === 'number' || field.definition.type === 'integer' ? 'number' : 'text'"
+                        [formControlName]="field.key"
+                        [attr.min]="field.definition.minimum ?? null"
+                        [attr.max]="field.definition.maximum ?? null"
+                        [attr.maxlength]="field.definition.maxLength ?? null"
+                      />
+                    }
+                  }
+                  @if (field.definition.description) {
+                    <small>{{ field.definition.description }}</small>
+                  }
+                  @if (fieldError(field.key, field.definition); as message) {
+                    <small class="field-error" role="alert">{{ message }}</small>
+                  }
+                </div>
+              }
+            </div>
+
+            @if (service.documentRequirements.length) {
+              <div class="document-list">
+                <h4>Supporting documents</h4>
+                @for (requirement of service.documentRequirements; track requirement.id) {
+                  <div class="document-field">
+                    <label [for]="'document-' + requirement.id">
+                      {{ requirement.name }}@if (requirement.required) { <span aria-hidden="true"> *</span> }
+                    </label>
+                    <input
+                      [id]="'document-' + requirement.id"
+                      type="file"
+                      [attr.accept]="acceptTypes(requirement)"
+                      (change)="onFileSelected(requirement, $event)"
+                    />
+                    @if (fieldFiles()[requirement.id]; as file) {
+                      <small>{{ file.name }} · {{ formatFileSize(file.size) }}</small>
+                    }
+                    @if (uploading()[requirement.id]) {
+                      <small role="status">Uploading…</small>
+                    }
+                    @if (attachmentIds()[requirement.id]) {
+                      <small class="upload-complete">Uploaded</small>
+                    }
+                    @if (uploadErrors()[requirement.id]) {
+                      <small class="field-error" role="alert">{{ uploadErrors()[requirement.id] }}</small>
+                    }
+                    <small>Allowed: {{ requirement.allowedContentTypes.join(', ') }} · Up to {{ formatFileSize(requirement.maxBytes) }}</small>
+                  </div>
+                }
+              </div>
+            }
+            <app-button type="submit" [loading]="intakeLoading()" block>
+              <app-icon name="send" />
+              <span>Submit request</span>
+            </app-button>
+          </form>
+        } @else {
+          <div class="service-list">
+            <h3>Choose a service</h3>
+            @if (!services().length) {
+              <p>No public services are available right now.</p>
+            }
+            @for (service of services(); track service.tenantCode + service.serviceCode + service.version) {
+              <button class="service-option" type="button" (click)="selectService(service)">
+                <span class="service-option-icon" aria-hidden="true"><app-icon name="file-text" /></span>
+                <span>
+                  <strong>{{ service.name }}</strong>
+                  <small>{{ service.description }}</small>
+                </span>
+                <app-icon name="arrow-right" />
+              </button>
+            }
+          </div>
+        }
       </div>
     }
   </section>

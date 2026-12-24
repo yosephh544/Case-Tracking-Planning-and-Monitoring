@@ -246,6 +246,34 @@ public sealed class SessionSecurityTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task PublicVerification_RejectsInternalCases()
+    {
+        AddCase("INTL-2026-000001", CaseSource.Internal);
+        await _db.SaveChangesAsync();
+        using var limiter = new CaseLookupLimiter(Options.Create(_security));
+        var service = new PublicAccessService(_db, Tokens, limiter, NullLogger<PublicAccessService>.Instance);
+
+        var error = await Assert.ThrowsAsync<AppException>(() =>
+            service.VerifyAsync(new PublicAccessRequest { CaseNumber = "INTL-2026-000001", PhoneNumber = "0911000000" }, default));
+
+        Assert.Equal(401, error.StatusCode);
+    }
+
+    [Fact]
+    public async Task PublicVerification_ReturnsUnauthorizedForPhoneWithDifferentLength()
+    {
+        AddCase("UTL-2026-000003");
+        await _db.SaveChangesAsync();
+        using var limiter = new CaseLookupLimiter(Options.Create(_security));
+        var service = new PublicAccessService(_db, Tokens, limiter, NullLogger<PublicAccessService>.Instance);
+
+        var error = await Assert.ThrowsAsync<AppException>(() =>
+            service.VerifyAsync(new PublicAccessRequest { CaseNumber = "UTL-2026-000003", PhoneNumber = "091100000" }, default));
+
+        Assert.Equal(401, error.StatusCode);
+    }
+
+    [Fact]
     public async Task Audit_MasksNationalIdAndPhone()
     {
         AddCase("UTL-2026-000001");

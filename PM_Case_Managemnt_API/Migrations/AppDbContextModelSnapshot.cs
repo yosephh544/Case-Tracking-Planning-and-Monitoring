@@ -269,6 +269,132 @@ namespace PM_Case_Managemnt_API.Migrations
                     b.ToTable("UserRoles");
                 });
 
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.Attachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CaseRecordId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ChecksumSha256")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid?>("ClientUpdateSubmissionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeclaredContentType")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("DetectedContentType")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("ObjectKey")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("RequirementId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("ScanStatus")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CaseRecordId");
+
+                    b.HasIndex("ClientUpdateSubmissionId");
+
+                    b.HasIndex("TenantId", "CaseRecordId", "ScanStatus");
+
+                    b.ToTable("Attachments", (string)null);
+                });
+
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.CaseEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CaseRecordId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CaseWorkflowStageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CaseWorkflowStageId");
+
+                    b.HasIndex("CaseRecordId", "OccurredAt");
+
+                    b.ToTable("CaseEvents", (string)null);
+                });
+
             modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.CaseNumberSequence", b =>
                 {
                     b.Property<Guid>("Id")
@@ -340,6 +466,12 @@ namespace PM_Case_Managemnt_API.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
+                    b.Property<Guid?>("ServiceDefinitionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("ServiceVersion")
+                        .HasColumnType("int");
+
                     b.Property<string>("Source")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -361,12 +493,21 @@ namespace PM_Case_Managemnt_API.Migrations
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("WorkflowSnapshotId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CaseNumber")
                         .IsUnique();
 
                     b.HasIndex("ClientId");
+
+                    b.HasIndex("ServiceDefinitionId");
+
+                    b.HasIndex("WorkflowSnapshotId")
+                        .IsUnique()
+                        .HasFilter("[WorkflowSnapshotId] IS NOT NULL");
 
                     b.ToTable("Cases", (string)null);
                 });
@@ -424,6 +565,103 @@ namespace PM_Case_Managemnt_API.Migrations
                     b.ToTable("CaseTypes");
                 });
 
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.CaseWorkflow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DefinitionSnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid>("ServiceDefinitionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("ServiceVersion")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ServiceDefinitionId");
+
+                    b.ToTable("CaseWorkflows", (string)null);
+                });
+
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.CaseWorkflowStage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CaseWorkflowId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StageCode")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CaseWorkflowId", "SortOrder")
+                        .IsUnique();
+
+                    b.ToTable("CaseWorkflowStages", (string)null);
+                });
+
             modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.Client", b =>
                 {
                     b.Property<Guid>("Id")
@@ -466,6 +704,257 @@ namespace PM_Case_Managemnt_API.Migrations
                         .IsUnique();
 
                     b.ToTable("Clients");
+                });
+
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.ClientUpdateRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CaseRecordId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DocumentRequirementsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FieldsSchemaJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CaseRecordId");
+
+                    b.HasIndex("TenantId", "CaseRecordId", "Status");
+
+                    b.ToTable("ClientUpdateRequests", (string)null);
+                });
+
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.ClientUpdateSubmission", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ClientUpdateRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("RequestHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ResponseStatus")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime>("SubmittedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SubmittedValuesJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClientUpdateRequestId");
+
+                    b.HasIndex("TenantId", "ClientUpdateRequestId")
+                        .IsUnique();
+
+                    b.ToTable("ClientUpdateSubmissions", (string)null);
+                });
+
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.PublicIdempotencyRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CaseNumber")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<Guid?>("CaseRecordId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("RequestHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CaseRecordId");
+
+                    b.HasIndex("TenantId", "Key")
+                        .IsUnique();
+
+                    b.ToTable("PublicIdempotencyRecords", (string)null);
+                });
+
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.ServiceDefinition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DocumentRequirementsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FeesJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FormSchemaJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsExternal")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("PublicDescription")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("PublicName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("PublicStatusLabelsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("ServiceCode")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<int?>("SlaTargetDays")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.Property<string>("WorkflowDefinitionJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("WorkflowDefinitionKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "IsActive", "IsExternal");
+
+                    b.HasIndex("TenantId", "ServiceCode", "Version")
+                        .IsUnique();
+
+                    b.ToTable("ServiceDefinitions", (string)null);
                 });
 
             modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.SubcaseDefinition", b =>
@@ -683,6 +1172,56 @@ namespace PM_Case_Managemnt_API.Migrations
                     b.ToTable("OrgUnits");
                 });
 
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Common.OutboxEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DispatchedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "DispatchedAt", "CreatedAt");
+
+                    b.ToTable("OutboxEvents", (string)null);
+                });
+
             modelBuilder.Entity("PM_Case_Managemnt_API.Models.Common.SmsTemplate", b =>
                 {
                     b.Property<Guid>("Id")
@@ -836,6 +1375,41 @@ namespace PM_Case_Managemnt_API.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.Attachment", b =>
+                {
+                    b.HasOne("PM_Case_Managemnt_API.Models.Case.CaseRecord", "CaseRecord")
+                        .WithMany()
+                        .HasForeignKey("CaseRecordId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("PM_Case_Managemnt_API.Models.Case.ClientUpdateSubmission", "ClientUpdateSubmission")
+                        .WithMany("Attachments")
+                        .HasForeignKey("ClientUpdateSubmissionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CaseRecord");
+
+                    b.Navigation("ClientUpdateSubmission");
+                });
+
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.CaseEvent", b =>
+                {
+                    b.HasOne("PM_Case_Managemnt_API.Models.Case.CaseRecord", "CaseRecord")
+                        .WithMany()
+                        .HasForeignKey("CaseRecordId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PM_Case_Managemnt_API.Models.Case.CaseWorkflowStage", "CaseWorkflowStage")
+                        .WithMany()
+                        .HasForeignKey("CaseWorkflowStageId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CaseRecord");
+
+                    b.Navigation("CaseWorkflowStage");
+                });
+
             modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.CaseNumberSequence", b =>
                 {
                     b.HasOne("PM_Case_Managemnt_API.Models.Common.BudgetYear", "BudgetYear")
@@ -862,7 +1436,75 @@ namespace PM_Case_Managemnt_API.Migrations
                         .HasForeignKey("ClientId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("PM_Case_Managemnt_API.Models.Case.ServiceDefinition", "ServiceDefinition")
+                        .WithMany()
+                        .HasForeignKey("ServiceDefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("PM_Case_Managemnt_API.Models.Case.CaseWorkflow", "Workflow")
+                        .WithOne()
+                        .HasForeignKey("PM_Case_Managemnt_API.Models.Case.CaseRecord", "WorkflowSnapshotId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Client");
+
+                    b.Navigation("ServiceDefinition");
+
+                    b.Navigation("Workflow");
+                });
+
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.CaseWorkflow", b =>
+                {
+                    b.HasOne("PM_Case_Managemnt_API.Models.Case.ServiceDefinition", "ServiceDefinition")
+                        .WithMany()
+                        .HasForeignKey("ServiceDefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ServiceDefinition");
+                });
+
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.CaseWorkflowStage", b =>
+                {
+                    b.HasOne("PM_Case_Managemnt_API.Models.Case.CaseWorkflow", "CaseWorkflow")
+                        .WithMany("Stages")
+                        .HasForeignKey("CaseWorkflowId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CaseWorkflow");
+                });
+
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.ClientUpdateRequest", b =>
+                {
+                    b.HasOne("PM_Case_Managemnt_API.Models.Case.CaseRecord", "CaseRecord")
+                        .WithMany()
+                        .HasForeignKey("CaseRecordId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CaseRecord");
+                });
+
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.ClientUpdateSubmission", b =>
+                {
+                    b.HasOne("PM_Case_Managemnt_API.Models.Case.ClientUpdateRequest", "ClientUpdateRequest")
+                        .WithMany("Submissions")
+                        .HasForeignKey("ClientUpdateRequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ClientUpdateRequest");
+                });
+
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.PublicIdempotencyRecord", b =>
+                {
+                    b.HasOne("PM_Case_Managemnt_API.Models.Case.CaseRecord", "CaseRecord")
+                        .WithMany()
+                        .HasForeignKey("CaseRecordId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CaseRecord");
                 });
 
             modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.SubcaseDefinition", b =>
@@ -901,6 +1543,21 @@ namespace PM_Case_Managemnt_API.Migrations
             modelBuilder.Entity("PM_Case_Managemnt_API.Models.Auth.User", b =>
                 {
                     b.Navigation("UserRoles");
+                });
+
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.CaseWorkflow", b =>
+                {
+                    b.Navigation("Stages");
+                });
+
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.ClientUpdateRequest", b =>
+                {
+                    b.Navigation("Submissions");
+                });
+
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.ClientUpdateSubmission", b =>
+                {
+                    b.Navigation("Attachments");
                 });
 #pragma warning restore 612, 618
         }

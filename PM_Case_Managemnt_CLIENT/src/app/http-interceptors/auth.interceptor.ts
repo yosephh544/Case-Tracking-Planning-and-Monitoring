@@ -9,6 +9,7 @@ import { PublicAccessService } from '../auth/public-access.service';
 const AUTH_PATH = `${environment.apiUrl}/v1/auth/`;
 const PUBLIC_PATH = `${environment.apiUrl}/v1/public/`;
 const PUBLIC_VERIFY_PATH = `${PUBLIC_PATH}auth/verify`;
+const PUBLIC_CASES_PATH = `${environment.apiUrl}/v1/public/cases/`;
 
 // Adds the right bearer token to our own API calls only (never to other hosts),
 // sends the refresh cookie only to the auth routes, and retries once after a silent refresh.
@@ -35,7 +36,15 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   return next(withToken(req, token)).pipe(
     catchError((err: unknown) => {
       const expired = err instanceof HttpErrorResponse && err.status === 401;
-      if (!expired || isPublic || isAuthRoute || !token) return throwError(() => err);
+      if (!expired || isAuthRoute) return throwError(() => err);
+      if (isPublic) {
+        if (req.url.startsWith(PUBLIC_CASES_PATH)) {
+          publicAccess.clear();
+          void router.navigate(['/track']);
+        }
+        return throwError(() => err);
+      }
+      if (!token) return throwError(() => err);
 
       return auth.refresh().pipe(
         switchMap((ok) => {

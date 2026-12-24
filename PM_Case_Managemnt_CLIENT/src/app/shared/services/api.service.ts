@@ -1,4 +1,4 @@
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -19,8 +19,8 @@ export class ApiService {
     return this.get<PagedResult<T>>(path, request);
   }
 
-  post<T>(path: string, body: unknown = {}): Observable<T> {
-    return this.unwrap(this.http.post<ApiResponse<T>>(this.url(path), body));
+  post<T>(path: string, body: unknown = {}, headers?: HttpHeaders): Observable<T> {
+    return this.unwrap(this.http.post<ApiResponse<T>>(this.url(path), body, { headers }));
   }
 
   put<T>(path: string, body: unknown = {}): Observable<T> {
