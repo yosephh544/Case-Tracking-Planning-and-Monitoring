@@ -20,6 +20,12 @@ export const OrgUnitTypeOptions: readonly OrgUnitType[] = [
   OrgUnitType.Unit,
 ];
 
+export enum BudgetYearStatus {
+  Planned = 'Planned',
+  Active = 'Active',
+  Closed = 'Closed',
+}
+
 export enum UserStatus {
   Active = 'Active',
   Inactive = 'Inactive',

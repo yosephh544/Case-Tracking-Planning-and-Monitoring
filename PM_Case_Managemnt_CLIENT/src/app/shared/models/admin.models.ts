@@ -1,4 +1,4 @@
-import { OrgUnitType } from './enums';
+import { BudgetYearStatus, ExecutionMode, OrgUnitType } from './enums';
 import { UserListItem } from './auth.models';
 
 export interface AdminUser extends UserListItem {
@@ -79,6 +79,56 @@ export interface TenantSettings {
   code: string;
   smsSenderId: string | null;
   rowVersion: string;
+}
+
+export interface BudgetYear {
+  id: string;
+  name: string;
+  startDate: string;
+  endDate: string;
+  status: BudgetYearStatus;
+  rowVersion: string;
+}
+
+export interface CaseType {
+  id: string;
+  name: string;
+  code: string;
+  isActive: boolean;
+  nextNumber: number;
+  sampleCaseNumber: string | null;
+  subcaseCount: number;
+  totalSlaMinutes: number;
+  prerequisites: string[];
+  customerObligations: string[];
+  rowVersion: string;
+}
+
+export interface SubcaseRoleOption {
+  id: string;
+  name: string;
+  orgUnitType: OrgUnitType;
+}
+
+export interface SubcaseDefinition {
+  id: string;
+  caseTypeId: string;
+  name: string;
+  order: number;
+  executionMode: ExecutionMode;
+  orgUnitType: OrgUnitType;
+  roleId: string | null;
+  roleName: string | null;
+  slaMinutes: number | null;
+  feeAmount: number | null;
+  isActive: boolean;
+  rowVersion: string;
+}
+
+export interface CaseTypeCatalog {
+  activeBudgetYearName: string | null;
+  activeBudgetYearToken: string | null;
+  items: CaseType[];
 }
 
 export interface AuditLogEntry {

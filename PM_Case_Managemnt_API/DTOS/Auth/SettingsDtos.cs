@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using PM_Case_Managemnt_API.DTOS.Common;
 using PM_Case_Managemnt_API.Helpers;
+using PM_Case_Managemnt_API.Models.Common;
 
 namespace PM_Case_Managemnt_API.DTOS.Auth;
 
@@ -44,3 +45,23 @@ public sealed class AuditQuery : PagedRequest
 public sealed record AuditLogDto(
     long Id, DateTime CreatedAt, string? ActorName, string Action, string EntityType, string EntityId,
     string? Changes, string? IpAddress);
+
+// ---------- Budget years ----------
+
+public sealed record BudgetYearDto(
+    Guid Id, string Name, DateOnly StartDate, DateOnly EndDate, BudgetYearStatus Status, byte[] RowVersion);
+
+public sealed class CreateBudgetYearRequest
+{
+    [Required, MaxLength(FieldLimits.BudgetYearName)] public string Name { get; set; } = "";
+    [Required] public DateOnly? StartDate { get; set; }
+    [Required] public DateOnly? EndDate { get; set; }
+}
+
+public sealed class UpdateBudgetYearRequest
+{
+    [Required, MaxLength(FieldLimits.BudgetYearName)] public string Name { get; set; } = "";
+    [Required] public DateOnly? StartDate { get; set; }
+    [Required] public DateOnly? EndDate { get; set; }
+    [Required] public byte[] RowVersion { get; set; } = [];
+}

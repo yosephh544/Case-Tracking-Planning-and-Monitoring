@@ -30,17 +30,7 @@ const routes: Routes = [
     },
     title: 'My queue',
   },
-  {
-    path: 'case-types',
-    component: CasePlaceholderComponent,
-    data: {
-      permission: Permissions.WorkflowManage,
-      eyebrow: 'Case management',
-      title: 'Case types & workflows',
-      description: 'Service catalog, SLA timers, document checklists, and routing steps will be added here.',
-    },
-    title: 'Case types & workflows',
-  },
+  { path: 'case-types', redirectTo: '/office/config/case-types', pathMatch: 'full' },
   { path: ':id', component: CaseDetailComponent, data: { permission: Permissions.CaseView }, title: 'Case details' },
 ];
 
