@@ -1,4 +1,4 @@
-import { BudgetYearStatus, OrgUnitType } from './enums';
+import { BudgetYearStatus, ExecutionMode, OrgUnitType } from './enums';
 import { UserListItem } from './auth.models';
 
 export interface AdminUser extends UserListItem {
@@ -97,6 +97,31 @@ export interface CaseType {
   isActive: boolean;
   nextNumber: number;
   sampleCaseNumber: string | null;
+  subcaseCount: number;
+  totalSlaMinutes: number;
+  prerequisites: string[];
+  customerObligations: string[];
+  rowVersion: string;
+}
+
+export interface SubcaseRoleOption {
+  id: string;
+  name: string;
+  orgUnitType: OrgUnitType;
+}
+
+export interface SubcaseDefinition {
+  id: string;
+  caseTypeId: string;
+  name: string;
+  order: number;
+  executionMode: ExecutionMode;
+  orgUnitType: OrgUnitType;
+  roleId: string | null;
+  roleName: string | null;
+  slaMinutes: number | null;
+  feeAmount: number | null;
+  isActive: boolean;
   rowVersion: string;
 }
 

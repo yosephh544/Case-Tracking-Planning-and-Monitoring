@@ -32,4 +32,32 @@ public sealed class CaseTypesController(CaseTypeAdministrationService service) :
         await service.DeleteAsync(id, ct);
         return ApiResponse<object>.Ok(new { }, "Case type deleted.");
     }
+
+    [HttpGet("role-options")]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<SubcaseRoleOptionDto>>>> RoleOptions(CancellationToken ct) =>
+        ApiResponse<IReadOnlyList<SubcaseRoleOptionDto>>.Ok(await service.ListRoleOptionsAsync(ct));
+
+    [HttpGet("{caseTypeId:guid}/subcases")]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<SubcaseDefinitionDto>>>> Subcases(Guid caseTypeId, CancellationToken ct) =>
+        ApiResponse<IReadOnlyList<SubcaseDefinitionDto>>.Ok(await service.ListSubcasesAsync(caseTypeId, ct));
+
+    [HttpPost("{caseTypeId:guid}/subcases")]
+    public async Task<ActionResult<ApiResponse<SubcaseDefinitionDto>>> CreateSubcase(
+        Guid caseTypeId, CreateSubcaseDefinitionRequest request, CancellationToken ct)
+    {
+        var created = await service.CreateSubcaseAsync(caseTypeId, request, ct);
+        return CreatedAtAction(nameof(Subcases), new { caseTypeId }, ApiResponse<SubcaseDefinitionDto>.Ok(created, "Subcase added."));
+    }
+
+    [HttpPut("{caseTypeId:guid}/subcases/{id:guid}")]
+    public async Task<ActionResult<ApiResponse<SubcaseDefinitionDto>>> UpdateSubcase(
+        Guid caseTypeId, Guid id, UpdateSubcaseDefinitionRequest request, CancellationToken ct) =>
+        ApiResponse<SubcaseDefinitionDto>.Ok(await service.UpdateSubcaseAsync(caseTypeId, id, request, ct), "Subcase updated.");
+
+    [HttpDelete("{caseTypeId:guid}/subcases/{id:guid}")]
+    public async Task<ActionResult<ApiResponse<object>>> DeleteSubcase(Guid caseTypeId, Guid id, CancellationToken ct)
+    {
+        await service.DeleteSubcaseAsync(caseTypeId, id, ct);
+        return ApiResponse<object>.Ok(new { }, "Subcase deleted.");
+    }
 }

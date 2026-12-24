@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using PM_Case_Managemnt_API.Helpers;
 using PM_Case_Managemnt_API.Models.Common;
 
@@ -9,6 +10,10 @@ public class CaseType : TenantEntity
 {
     [MaxLength(FieldLimits.Name)] public required string Name { get; set; }
     [MaxLength(FieldLimits.CaseCode)] public required string Code { get; set; }
+    // Newline-separated service charter checklist items required from the applicant.
+    [MaxLength(4000)] public string? Prerequisites { get; set; }
+    // Newline-separated obligations the applicant must fulfill (e.g. trench excavation).
+    [MaxLength(4000)] public string? CustomerObligations { get; set; }
     public bool IsActive { get; set; } = true;
 }
 
@@ -20,4 +25,21 @@ public class CaseNumberSequence : TenantEntity
     public Guid BudgetYearId { get; set; }
     public BudgetYear BudgetYear { get; set; } = null!;
     public int LastNumber { get; set; }
+}
+
+// Configurable workflow subcase/stage attached to a CaseType.
+// OrgUnitType + optional RoleId drive automatic assignment; SlaMinutes supports minutes/hours/days.
+public class SubcaseDefinition : TenantEntity
+{
+    public Guid CaseTypeId { get; set; }
+    public CaseType CaseType { get; set; } = null!;
+    [MaxLength(FieldLimits.Name)] public required string Name { get; set; }
+    public int Order { get; set; } = 1;
+    public ExecutionMode ExecutionMode { get; set; } = ExecutionMode.Sequential;
+    public OrgUnitType OrgUnitType { get; set; }
+    public Guid? RoleId { get; set; }
+    public Auth.Role? Role { get; set; }
+    public int? SlaMinutes { get; set; }
+    [Column(TypeName = "decimal(18,2)")] public decimal? FeeAmount { get; set; }
+    public bool IsActive { get; set; } = true;
 }
