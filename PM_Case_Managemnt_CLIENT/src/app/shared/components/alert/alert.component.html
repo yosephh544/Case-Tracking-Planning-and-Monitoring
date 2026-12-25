@@ -1,0 +1,7 @@
+
+<div class="alert" [class]="'alert alert-' + type()" [attr.role]="type() === 'error' ? 'alert' : 'status'">
+  <span class="alert-icon" aria-hidden="true">
+    <app-icon [name]="icon()" />
+  </span>
+  <div class="alert-body"><ng-content /></div>
+</div>

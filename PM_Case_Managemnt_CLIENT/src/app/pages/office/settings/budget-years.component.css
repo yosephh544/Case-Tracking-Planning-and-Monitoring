@@ -1,0 +1,50 @@
+/* Page styles (moved from src/styles.css). This component uses ViewEncapsulation.None,
+   so these rules are unscoped like before but load only while the component is on screen. */
+
+.budget-page .budget-table .is-active-row td {
+  background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
+}
+
+.budget-page .budget-period {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-page .budget-days {
+  display: inline-flex;
+  padding: 0.14rem 0.52rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 680;
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-page .budget-locked {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.55rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.budget-page .budget-locked app-icon { font-size: 14px; }
+
+.budget-page .budget-duration-pill {
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-soft);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-page .budget-duration-pill app-icon { color: var(--primary); font-size: 15px; }

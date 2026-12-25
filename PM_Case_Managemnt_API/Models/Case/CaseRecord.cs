@@ -10,6 +10,8 @@ public class Client : TenantEntity
     [MaxLength(FieldLimits.NationalId)] public required string NationalId { get; set; }
     [MaxLength(FieldLimits.Name)] public required string FullName { get; set; }
     [MaxLength(FieldLimits.PhoneNumber)] public required string PhoneNumber { get; set; }
+    // The language their SMS are sent in.
+    public Language Language { get; set; } = Language.Amharic;
 }
 
 // Minimal case row so the public portal can verify Case Number + National ID.
@@ -24,9 +26,17 @@ public class CaseRecord : TenantEntity
     [MaxLength(150)] public required string Title { get; set; }
     public DateTime? DueAt { get; set; }
     public string? FormDataJson { get; set; }
-    public Guid? ServiceDefinitionId { get; set; }
-    public ServiceDefinition? ServiceDefinition { get; set; }
-    public int? ServiceVersion { get; set; }
-    public Guid? WorkflowSnapshotId { get; set; }
-    public CaseWorkflow? Workflow { get; set; }
+
+    // Null only for rows created before case registration existed.
+    public Guid? CaseTypeId { get; set; }
+    public CaseType? CaseType { get; set; }
+    // Unit of the staff member who registered the case.
+    public Guid? OrgUnitId { get; set; }
+    public OrgUnit? OrgUnit { get; set; }
+    public Guid? RegisteredByUserId { get; set; }
+    // Set when staff close an approved case (status Completed), e.g. after the service is delivered.
+    public DateTime? ClosedAt { get; set; }
+    [MaxLength(FieldLimits.Name)] public string? ClosedByUserName { get; set; }
+    public List<CaseSubcase> Subcases { get; set; } = [];
+    public List<CaseAttachment> Attachments { get; set; } = [];
 }

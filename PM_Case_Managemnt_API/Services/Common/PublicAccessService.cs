@@ -49,6 +49,6 @@ public sealed class PublicAccessService(AppDbContext db, TokenService tokens, Ca
             new PublicCaseSummary(found.CaseNumber, found.Title, found.Status, found.CreatedAt, found.DueAt));
     }
 
-    private static string NormalizePhoneNumber(string value) =>
-        string.Concat(value.Where(char.IsAsciiDigit));
+    // 0911…, +251911… and 911… all compare equal.
+    private static string NormalizePhoneNumber(string value) => ApplicantRules.ComparablePhone(value);
 }

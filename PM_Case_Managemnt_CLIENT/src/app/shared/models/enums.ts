@@ -54,6 +54,7 @@ export enum SubcaseStatus {
   Approved = 'Approved',
   Rejected = 'Rejected',
   Returned = 'Returned',
+  Cancelled = 'Cancelled',
 }
 
 export enum ExecutionMode {
@@ -61,7 +62,25 @@ export enum ExecutionMode {
   Parallel = 'Parallel',
 }
 
-export enum SubcaseDecision {
+export enum RequiredFileType {
+  Pdf = 'Pdf',
+  Image = 'Image',
+  Word = 'Word',
+  Excel = 'Excel',
+  Any = 'Any',
+}
+
+/** Label and accepted extensions shown for each file type (mirrors the API's RequiredFileType). */
+export const RequiredFileTypeOptions: readonly { value: RequiredFileType; label: string; extensions: string }[] = [
+  { value: RequiredFileType.Pdf, label: 'PDF', extensions: '.pdf' },
+  { value: RequiredFileType.Image, label: 'Image', extensions: '.jpg, .jpeg, .png' },
+  { value: RequiredFileType.Word, label: 'Word document', extensions: '.doc, .docx' },
+  { value: RequiredFileType.Excel, label: 'Excel spreadsheet', extensions: '.xls, .xlsx' },
+  { value: RequiredFileType.Any, label: 'Any file', extensions: 'Any file type' },
+];
+
+export enum SubcaseAction {
+  Start = 'Start',
   Approve = 'Approve',
   Reject = 'Reject',
   Return = 'Return',
@@ -94,3 +113,14 @@ export const Permissions = {
   TenantManage: 'tenant.manage',
   AuditView: 'audit.view',
 } as const;
+
+/** Language of an SMS template, and the one an applicant wants their SMS in (mirrors the API's Language). */
+export enum Language {
+  Amharic = 'Amharic',
+  English = 'English',
+}
+
+export const LanguageLabel: Record<Language, string> = {
+  [Language.Amharic]: 'አማርኛ',
+  [Language.English]: 'English',
+};

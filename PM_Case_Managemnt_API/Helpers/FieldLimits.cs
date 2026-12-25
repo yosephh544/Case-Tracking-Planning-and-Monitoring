@@ -18,6 +18,7 @@ public static class FieldLimits
     public const int PhoneNumber = 20;
     public const int SmsBody = 480;
     public const int SmsSenderId = 11;
+    public const int ActionNote = 1000;
 }
 
 // Input formats shared by the request DTOs. The client mirrors these in shared/limits.ts.

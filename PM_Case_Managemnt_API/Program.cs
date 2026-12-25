@@ -1,3 +1,5 @@
+using PM_Case_Managemnt_API.Services.Sms;
+using PM_Case_Managemnt_API.Services.Storage;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
@@ -43,6 +45,11 @@ builder.Services.AddOptions<SecurityOptions>()
     .Validate<IOptions<JwtOptions>>((s, j) => s.SessionIdleMinutes > j.Value.AccessTokenMinutes,
         "Security:SessionIdleMinutes must be longer than Jwt:AccessTokenMinutes, or active users are signed out.")
     .ValidateOnStart();
+builder.Services.AddOptions<FileStorageOptions>()
+    .Bind(builder.Configuration.GetSection(FileStorageOptions.Section))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddSingleton<FileStorage>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddScoped<IPasswordHasher<User>, ConfiguredPasswordHasher>();
@@ -56,10 +63,24 @@ builder.Services.AddScoped<RoleAdministrationService>();
 builder.Services.AddScoped<OrganizationAdministrationService>();
 builder.Services.AddScoped<SettingsAdministrationService>();
 builder.Services.AddScoped<CaseTypeAdministrationService>();
+builder.Services.AddScoped<RequiredFileAdministrationService>();
 builder.Services.AddScoped<CaseService>();
-builder.Services.AddScoped<PublicServiceCatalogService>();
-builder.Services.AddScoped<PublicCaseService>();
-builder.Services.AddSingleton<IPresignedUploadProvider, UnavailablePresignedUploadProvider>();
+builder.Services.AddScoped<CaseQueueService>();
+builder.Services.AddScoped<CaseWorkflowService>();
+
+builder.Services.AddOptions<SmsOptions>()
+    .Bind(builder.Configuration.GetSection(SmsOptions.Section))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddHttpClient<AfroMessageSmsGateway>(c => c.Timeout = TimeSpan.FromSeconds(20));
+builder.Services.AddScoped<LogSmsGateway>();
+builder.Services.AddScoped<ISmsGateway>(sp =>
+    string.Equals(sp.GetRequiredService<IOptions<SmsOptions>>().Value.Provider, SmsProviders.AfroMessage, StringComparison.OrdinalIgnoreCase)
+        ? sp.GetRequiredService<AfroMessageSmsGateway>()
+        : sp.GetRequiredService<LogSmsGateway>());
+builder.Services.AddScoped<SmsNotifier>();
+builder.Services.AddScoped<SmsAdministrationService>();
+builder.Services.AddHostedService<SmsDispatcher>();
 
 var jwt = builder.Configuration.GetSection(JwtOptions.Section).Get<JwtOptions>() ?? new JwtOptions();
 var security = builder.Configuration.GetSection(SecurityOptions.Section).Get<SecurityOptions>() ?? new SecurityOptions();

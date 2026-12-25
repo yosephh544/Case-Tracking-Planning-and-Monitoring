@@ -1,0 +1,23 @@
+
+<div class="config-shell">
+  <nav class="config-tabs-card" aria-label="Configuration sections">
+    <div class="config-tabs" role="tablist">
+      @for (tab of visibleTabs(); track tab.route) {
+        <a
+          class="config-tab"
+          [routerLink]="tab.route"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          role="tab"
+        >
+          <app-icon [name]="tab.icon" aria-hidden="true" />
+          <span>{{ tab.label }}</span>
+        </a>
+      }
+    </div>
+  </nav>
+
+  <div class="config-body">
+    <router-outlet />
+  </div>
+</div>

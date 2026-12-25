@@ -7,3 +7,6 @@
 *.user
 *.suo
 appsettings.Local.json
+
+# Uploaded case documents
+**/App_Data/

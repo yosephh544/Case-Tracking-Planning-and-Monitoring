@@ -1,0 +1,25 @@
+
+app-button { display: contents; }
+
+/* Page styles (moved from src/styles.css). This component uses ViewEncapsulation.None,
+   so these rules are unscoped like before but load only while the component is on screen. */
+
+.btn-block {
+  width: 100%;
+}
+
+.btn-sm {
+  min-height: 38px;
+  padding: 0 0.9rem;
+  font-size: 0.82rem;
+}
+
+.spinner {
+  width: 1.05em;
+  height: 1.05em;
+  flex: 0 0 auto;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}

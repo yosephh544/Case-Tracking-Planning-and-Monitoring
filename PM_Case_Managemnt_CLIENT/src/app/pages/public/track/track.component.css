@@ -1,223 +1,134 @@
-:host {
+app-track {
   display: block;
   width: 100%;
 }
 
-.request-panel {
-  max-height: min(68vh, 680px);
-  overflow: auto;
-  padding: 1.15rem 0.15rem 0.2rem;
-}
+/* Page styles (moved from src/styles.css). This component uses ViewEncapsulation.None,
+   so these rules are unscoped like before but load only while the component is on screen. */
 
-.loading-message,
-.service-list > p {
-  margin: 0.8rem 0;
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
-.service-list h3,
-.selected-service h3,
-.submission-success h3 {
-  margin: 0;
-  font-size: 1.1rem;
-}
-
-.service-list {
+.track-stage .portal-tabs {
+  position: relative;
   display: grid;
-  gap: 0.75rem;
-}
-
-.service-option {
-  display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.75rem;
-  width: 100%;
-  padding: 0.8rem;
+  margin-bottom: 1.05rem;
+  padding: 0.3rem;
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: var(--surface);
-  color: var(--text);
-  cursor: pointer;
-  text-align: left;
-  transition: border-color var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out);
+  background: var(--surface-muted);
+  grid-template-columns: 1fr 1fr;
+  gap: 0.3rem;
 }
 
-.service-option:hover {
-  transform: translateY(-1px);
-  border-color: var(--primary);
-}
-
-.service-option-icon {
-  display: grid;
-  width: 2.4rem;
-  height: 2.4rem;
-  place-items: center;
-  border-radius: 12px;
-  background: var(--primary-soft);
-  color: var(--primary);
-  font-size: 1.1rem;
-}
-
-.service-option strong,
-.service-option small {
-  display: block;
-}
-
-.service-option small,
-.selected-service p {
-  margin-top: 0.2rem;
-  color: var(--muted);
-  font-size: 0.82rem;
-  line-height: 1.45;
-}
-
-.selected-service {
-  margin: 0.4rem 0 1rem;
-}
-
-.selected-service p {
-  margin-bottom: 0.45rem;
-}
-
-.service-meta {
-  color: var(--muted);
-  font-size: 0.78rem;
-}
-
-.service-fees {
-  margin-top: 0.65rem;
-  color: var(--text-secondary);
-  font-size: 0.8rem;
-}
-
-.service-fees h4 {
-  margin: 0;
-  font-size: 0.82rem;
-}
-
-.service-fees ul {
-  display: grid;
-  gap: 0.25rem;
-  margin: 0.25rem 0 0;
-  padding-left: 1.1rem;
-}
-
-.back-to-services {
-  margin-bottom: 0.5rem;
-}
-
-.intake-form {
-  margin-top: 1rem;
-}
-
-.schema-fields,
-.document-list {
-  display: grid;
-  gap: 0.85rem;
-}
-
-.document-list {
-  padding-top: 0.9rem;
-  border-top: 1px solid var(--border);
-}
-
-.document-list h4 {
-  margin: 0;
-  font-size: 0.9rem;
-}
-
-.schema-field,
-.document-field {
-  display: grid;
-  gap: 0.4rem;
-}
-
-.schema-field > label,
-.document-field > label {
-  color: var(--text);
-  font-size: 0.82rem;
-  font-weight: 650;
-}
-
-.schema-field > input,
-.schema-field > select,
-.schema-field > textarea {
-  width: 100%;
-  min-height: 2.8rem;
-  padding: 0.65rem 0.75rem;
-  border: 1px solid var(--border);
+.track-stage .portal-tabs::before {
+  position: absolute;
+  top: 0.3rem;
+  bottom: 0.3rem;
+  left: 0.3rem;
+  width: calc(50% - 0.45rem);
   border-radius: 11px;
   background: var(--surface);
-  color: var(--text);
-  font: inherit;
+  box-shadow: 0 6px 16px -10px rgba(15, 31, 51, 0.3);
+  content: '';
+  transition: transform var(--t-base) var(--ease-out);
 }
 
-.schema-field > textarea {
-  resize: vertical;
+.track-stage .portal-tabs.is-request::before {
+  transform: translateX(calc(100% + 0.3rem));
 }
 
-.schema-field > input:focus,
-.schema-field > select:focus,
-.schema-field > textarea:focus {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
-
-.schema-field small,
-.document-field small {
-  color: var(--muted);
-  font-size: 0.75rem;
-  line-height: 1.4;
-}
-
-.schema-field .field-error,
-.document-field .field-error {
-  color: var(--danger);
-}
-
-.checkbox-field {
-  display: flex;
+.track-stage .portal-tab {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  min-height: 44px;
   align-items: center;
-  gap: 0.55rem;
-  min-height: 2.7rem;
-  color: var(--text);
-  font-size: 0.84rem;
-}
-
-.checkbox-field input {
-  width: 1rem;
-  height: 1rem;
-  accent-color: var(--primary);
-}
-
-.upload-complete {
-  color: var(--success);
-  font-weight: 650;
-}
-
-.submission-success {
-  display: grid;
-  justify-items: start;
-  gap: 0.85rem;
-  padding: 0.8rem 0.2rem;
-}
-
-.submission-success > p {
-  margin: 0;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.45rem;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
   color: var(--muted);
-  font-size: 0.88rem;
-  line-height: 1.5;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: color var(--t-fast) ease;
 }
 
-.submission-success > p strong {
+.track-stage .portal-tab:hover:not(.active) {
   color: var(--text);
-  font-family: var(--font-mono);
 }
 
-@media (max-width: 560px) {
-  .request-panel {
-    max-height: none;
+.track-stage .portal-tab.active {
+  color: var(--primary-strong);
+}
+
+.track-stage .tab-panel {
+  animation: panel-in var(--t-base) var(--ease-out) both;
+}
+
+.track-stage .request-unavailable {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  padding: 1.6rem 0.5rem 0.7rem;
+  text-align: center;
+}
+
+.track-stage .request-icon {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  margin-bottom: 0.4rem;
+  place-items: center;
+  border-radius: 18px;
+  background: linear-gradient(145deg, var(--primary-soft), var(--accent-soft));
+  color: var(--primary-strong);
+  font-size: 26px;
+}
+
+.track-stage .request-unavailable h3 {
+  margin-top: 0.35rem;
+  font-size: 1.15rem;
+}
+
+.track-stage .request-unavailable p {
+  max-width: 26rem;
+  margin: 0.2rem 0 0.7rem;
+  color: var(--muted);
+  font-size: 0.89rem;
+  line-height: 1.58;
+}
+
+@media (max-width: 600px) {
+  .track-stage .portal-tab {
+    gap: 0.3rem;
+    padding: 0.4rem 0.25rem;
+    font-size: 0.75rem;
   }
+
+}
+
+[data-theme='dark'] .track-stage .portal-tab.active {
+  color: var(--primary-strong);
+}
+
+.track-stage .portal-tabs {
+  border: 0;
+  background: #f3f5fa;
+}
+
+.track-stage .portal-tabs::before {
+  background: #fff;
+}
+
+.track-stage .portal-tab.active {
+  color: #263e9a;
+}
+
+@media (max-width: 600px) {
+  .track-stage .portal-tab {
+    min-height: 42px;
+  }
+
 }

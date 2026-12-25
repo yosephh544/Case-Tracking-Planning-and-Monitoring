@@ -9,15 +9,53 @@ namespace PM_Case_Managemnt_API.DTOS.Auth;
 
 
 public sealed record SmsTemplateDto(
-    string Key, string Description, string Body, bool IsActive, bool IsCustomized,
-    IReadOnlyList<string> Placeholders, byte[]? RowVersion);
+    Guid Id, string Name, string EventKey, string? EventName, Guid? CaseTypeId, string? CaseTypeName, Language Language,
+    string Body, bool IsActive, DateTime CreatedAt, DateTime? UpdatedAt, byte[] RowVersion);
+
+public sealed record SmsEventDto(
+    string Key, string Name, string Trigger, IReadOnlyDictionary<Language, string> DefaultBodies, IReadOnlyList<string> Placeholders);
+
+public sealed record SmsOptionDto(Guid Id, string Name);
+
+// Everything the SMS screen needs in one call: gateway, sender, events, case types and the templates.
+public sealed record SmsOverviewDto(
+    string Provider, bool IsLive, string? SenderId, IReadOnlyDictionary<Language, IReadOnlyDictionary<string, string>> SampleValues,
+    IReadOnlyList<SmsEventDto> Events, IReadOnlyList<SmsOptionDto> CaseTypes, IReadOnlyList<SmsTemplateDto> Templates);
 
 public sealed class SmsTemplateRequest
 {
+    [Required, MaxLength(FieldLimits.Name)] public string Name { get; set; } = "";
+    [Required, MaxLength(60)] public string EventKey { get; set; } = "";
+    public Guid? CaseTypeId { get; set; }
+    [EnumDataType(typeof(Language))] public Language Language { get; set; } = Language.Amharic;
     [Required, MaxLength(FieldLimits.SmsBody)] public string Body { get; set; } = "";
     public bool IsActive { get; set; } = true;
+    // Required when updating.
     public byte[]? RowVersion { get; set; }
 }
+
+public sealed class SmsTestRequest
+{
+    [Required, MaxLength(60)] public string EventKey { get; set; } = "";
+    [EnumDataType(typeof(Language))] public Language Language { get; set; } = Language.Amharic;
+    [Required, MaxLength(FieldLimits.PhoneNumber)] public string PhoneNumber { get; set; } = "";
+    [Required, MaxLength(FieldLimits.SmsBody)] public string Body { get; set; } = "";
+}
+
+public sealed record SmsTemplateDraftDto(string Name, string Body, IReadOnlyList<string> Placeholders);
+
+public sealed record SmsTestResultDto(bool Sent, bool IsLive, string Provider, string PhoneNumber, string Body, string? Error);
+
+public sealed class SmsMessageQuery : PagedRequest
+{
+    public SmsStatus? Status { get; set; }
+}
+
+public sealed record SmsMessageDto(
+    Guid Id, string EventKey, string? EventName, Guid? CaseRecordId, string? CaseNumber, string PhoneNumber, string Body,
+    SmsStatus Status, int Attempts, string? Provider, string? LastError, bool IsTest, DateTime CreatedAt, DateTime? SentAt,
+    DateTime? NextAttemptAt);
+
 
 // ---------- Tenant settings ----------
 

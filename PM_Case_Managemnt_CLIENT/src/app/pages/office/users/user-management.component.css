@@ -261,3 +261,37 @@ td.actions {
     flex-wrap: wrap;
   }
 }
+
+/* Page styles moved from src/styles.css. ::ng-deep keeps them unscoped like before
+   (they style child components and dark mode) while the rules above stay encapsulated. */
+
+::ng-deep .search-form {
+  display: flex;
+  width: min(100%, 430px);
+  flex: 1;
+  gap: 0.55rem;
+}
+
+::ng-deep .row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.2rem;
+}
+
+::ng-deep .table-action-danger {
+  color: var(--danger);
+}
+
+::ng-deep .table-action-danger:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+@media (max-width: 700px) {
+  ::ng-deep .search-form {
+    width: 100%;
+  }
+
+}

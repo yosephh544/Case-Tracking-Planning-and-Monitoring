@@ -1,435 +1,444 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  HostListener,
+  OnInit,
+  ViewEncapsulation,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { Limits, SmsSegment } from '../../../shared/limits';
-import { ApiError } from '../../../shared/models/api-response';
-import { SmsTemplate } from '../../../shared/models/admin.models';
+import { Examples, Limits, smsSegments } from '../../../shared/limits';
+import { ApiError, PagedResult } from '../../../shared/models/api-response';
+import { SmsEvent, SmsMessage, SmsOverview, SmsStatus, SmsTemplate, SmsTemplateDraft, SmsTestResult } from '../../../shared/models/admin.models';
+import { Language, LanguageLabel } from '../../../shared/models/enums';
 import { ApiService } from '../../../shared/services/api.service';
+import { ConfirmService } from '../../../shared/services/confirm.service';
+import { ethiopianMobile, normalizeEthiopianMobile } from '../../../shared/validators';
 
-interface Draft extends SmsTemplate {
-  saving: boolean;
-  message: string | null;
-  failed: boolean;
-}
+type Tab = 'templates' | 'messages';
 
-// FR-07: the text customers receive at each case step. Event keys are fixed by the system; the text is editable.
+// FR-07: SMS templates are configuration like case types: admins add, edit, switch off and delete them.
+// The events are fixed (the system raises them); name, case type and text are theirs.
 @Component({
   selector: 'app-sms-templates',
   standalone: false,
-  template: `
-    <div class="page">
-      <header class="page-heading">
-        <div>
-          <p class="eyebrow">Configuration</p>
-          <h1>SMS templates</h1>
-          <p>Text sent to customers at each step. Placeholders are filled in when the SMS is sent.</p>
-        </div>
-      </header>
-
-      @if (error()) {
-        <app-alert type="error">{{ error() }}</app-alert>
-      }
-
-      @if (loading()) {
-        <section class="panel" aria-busy="true" aria-label="Loading SMS templates">
-          @for (row of [1, 2, 3]; track row) {
-            <div class="template-card" aria-hidden="true">
-              <div class="card-head">
-                <span class="skeleton skel-tile"></span>
-                <div class="skeleton-lines">
-                  <span class="skeleton skeleton-line line-title"></span>
-                  <span class="skeleton skeleton-line line-sub"></span>
-                </div>
-              </div>
-              <span class="skeleton skel-body"></span>
-            </div>
-          }
-        </section>
-      } @else {
-        @for (t of drafts(); track t.key; let i = $index) {
-          <section class="panel template-card" [attr.aria-labelledby]="'sms-' + i" [style.animation-delay.ms]="i * 45">
-            <div class="panel-heading card-head">
-              <div class="title-group">
-                <span class="icon-tile tone-amber" aria-hidden="true"><app-icon name="message" /></span>
-                <div>
-                  <h2 [id]="'sms-' + i">{{ t.description }}</h2>
-                  <p class="meta">
-                    <code>{{ t.key }}</code>
-                    <span [class]="'badge ' + (t.isCustomized ? 'badge-info' : 'badge')">
-                      {{ t.isCustomized ? 'Customized' : 'Default text' }}
-                    </span>
-                  </p>
-                </div>
-              </div>
-              <label class="switch">
-                <span class="switch-label">Send this SMS</span>
-                <input
-                  type="checkbox"
-                  role="switch"
-                  [checked]="t.isActive"
-                  [disabled]="t.saving"
-                  (change)="patch(t.key, { isActive: $any($event.target).checked, message: null })"
-                />
-                <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
-              </label>
-            </div>
-
-            <div class="editor-wrap">
-              <label class="field-label" [for]="'body-' + i">Message text</label>
-              <textarea
-                class="input body"
-                rows="3"
-                [attr.maxlength]="limits.smsBody"
-                [id]="'body-' + i"
-                [value]="t.body"
-                [disabled]="t.saving"
-                (input)="patch(t.key, { body: $any($event.target).value, message: null })"
-              ></textarea>
-
-              <div class="meter-row">
-                <div class="meter" aria-hidden="true">
-                  <span
-                    class="meter-fill"
-                    [class.warn]="t.body.length >= limits.smsBody * 0.85"
-                    [class.full]="t.body.length >= limits.smsBody"
-                    [style.width.%]="Math.min(100, (t.body.length / limits.smsBody) * 100)"
-                  ></span>
-                </div>
-                <span class="field-hint counter" [class.over]="t.body.length >= limits.smsBody">
-                  {{ t.body.length }} / {{ limits.smsBody }} characters · about {{ segments(t.body) }} SMS
-                </span>
-              </div>
-
-              @if (t.placeholders.length) {
-                <div class="placeholders">
-                  <span class="field-hint">Placeholders:</span>
-                  @for (p of t.placeholders; track p) {
-                    <button
-                      class="placeholder-chip"
-                      type="button"
-                      [disabled]="t.saving"
-                      [attr.aria-label]="'Insert placeholder ' + p"
-                      (click)="insertPlaceholder(t, p)"
-                    >
-                      <app-icon name="plus" />{{ p }}
-                    </button>
-                  }
-                </div>
-              }
-            </div>
-
-            <div class="foot">
-              <span class="field-hint">
-                <app-icon name="shield-check" />
-                Placeholders are filled automatically when the SMS is sent.
-              </span>
-              <app-button type="button" [loading]="t.saving" (click)="save(t)">
-                <app-icon name="save" />
-                Save template
-              </app-button>
-            </div>
-
-            @if (t.message) {
-              <app-alert [type]="t.failed ? 'error' : 'success'">{{ t.message }}</app-alert>
-            }
-          </section>
-        } @empty {
-          <section class="panel">
-            <div class="empty-state">
-              <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="inbox" /></span>
-              <strong>No SMS templates</strong>
-              <p>There are no SMS templates available to configure.</p>
-            </div>
-          </section>
-        }
-      }
-    </div>
-  `,
-  styles: `
-    .template-card {
-      animation: fade-up var(--t-base) var(--ease-out) both;
-    }
-
-    .card-head {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 1rem;
-    }
-
-    .title-group {
-      display: flex;
-      min-width: 0;
-      align-items: flex-start;
-      gap: 0.8rem;
-    }
-
-    .title-group > div {
-      min-width: 0;
-    }
-
-    .title-group h2 {
-      margin: 0;
-    }
-
-    .meta {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.4rem;
-      margin: 0.4rem 0 0 !important;
-    }
-
-    .meta code {
-      overflow-wrap: anywhere;
-    }
-
-    .switch {
-      display: inline-flex;
-      flex: 0 0 auto;
-      align-items: center;
-      gap: 0.55rem;
-      min-height: 44px;
-      cursor: pointer;
-    }
-
-    .switch-label {
-      color: var(--text-secondary);
-      font-size: 0.82rem;
-      font-weight: 650;
-      white-space: nowrap;
-    }
-
-    .switch input {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      opacity: 0;
-    }
-
-    .switch-track {
-      position: relative;
-      display: block;
-      width: 44px;
-      height: 26px;
-      border-radius: 999px;
-      background: var(--border-strong);
-      transition: background-color var(--t-base) ease;
-    }
-
-    .switch-thumb {
-      position: absolute;
-      top: 3px;
-      left: 3px;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: #fff;
-      box-shadow: 0 1px 4px rgba(15, 31, 51, 0.3);
-      transition: transform var(--t-base) var(--ease-spring);
-    }
-
-    .switch input:checked + .switch-track {
-      background: var(--success);
-    }
-
-    .switch input:checked + .switch-track .switch-thumb {
-      transform: translateX(18px);
-    }
-
-    .switch input:focus-visible + .switch-track {
-      outline: 3px solid rgba(36, 87, 230, 0.42);
-      outline-offset: 3px;
-    }
-
-    .switch input:disabled + .switch-track {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
-    .editor-wrap {
-      display: grid;
-      gap: 0.45rem;
-    }
-
-    .body {
-      width: 100%;
-      min-height: 6.2rem;
-      resize: vertical;
-      line-height: 1.55;
-    }
-
-    .meter-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.65rem;
-    }
-
-    .meter {
-      flex: 1 1 8rem;
-      height: 6px;
-      overflow: hidden;
-      border-radius: 999px;
-      background: var(--surface-muted);
-    }
-
-    .meter-fill {
-      display: block;
-      height: 100%;
-      border-radius: inherit;
-      background: var(--primary);
-      transition: width var(--t-base) var(--ease-out), background-color var(--t-base) ease;
-    }
-
-    .meter-fill.warn { background: var(--warning); }
-    .meter-fill.full { background: var(--danger); }
-
-    .counter { margin-left: auto; }
-    .counter.over { color: var(--danger); font-weight: 650; }
-
-    .placeholders {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.35rem;
-      margin-top: 0.2rem;
-    }
-
-    .placeholder-chip {
-      display: inline-flex;
-      min-height: 30px;
-      align-items: center;
-      gap: 0.15rem;
-      padding: 0.15rem 0.5rem;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--surface-soft);
-      color: var(--text-secondary);
-      font-family: var(--font-mono);
-      font-size: 0.74rem;
-      cursor: pointer;
-      transition:
-        border-color var(--t-fast) ease,
-        background-color var(--t-fast) ease,
-        color var(--t-fast) ease;
-    }
-
-    .placeholder-chip:hover:not(:disabled) {
-      border-color: rgba(36, 87, 230, 0.35);
-      background: var(--primary-soft);
-      color: var(--primary-strong);
-    }
-
-    .placeholder-chip app-icon {
-      font-size: 12px;
-    }
-
-    .foot {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-      margin-top: 0.9rem;
-      padding-top: 0.9rem;
-      border-top: 1px solid var(--border);
-    }
-
-    .foot .field-hint {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-    }
-
-    .foot app-icon {
-      font-size: 15px;
-    }
-
-    app-alert {
-      display: block;
-      margin-top: 0.8rem;
-    }
-
-    .skel-tile {
-      width: 44px;
-      height: 44px;
-      flex: 0 0 44px;
-      border-radius: 14px;
-    }
-
-    .skeleton-lines {
-      display: grid;
-      flex: 1;
-      gap: 0.45rem;
-    }
-
-    .line-title { width: 40%; }
-    .line-sub { width: 24%; }
-    .skel-body { display: block; height: 6.2rem; margin-top: 1rem; border-radius: 12px; }
-
-    @media (max-width: 620px) {
-      .card-head {
-        flex-direction: column;
-      }
-
-      .switch {
-        align-self: flex-start;
-      }
-
-      .foot app-button {
-        width: 100%;
-      }
-    }
-  `,
+  templateUrl: './sms-templates.component.html',
+  styleUrl: './sms-templates.component.css',
+  encapsulation: ViewEncapsulation.None,
 })
 export class SmsTemplatesComponent implements OnInit {
   private readonly api = inject(ApiService);
+  private readonly confirm = inject(ConfirmService);
+  private readonly editorDialog = viewChild<ElementRef<HTMLDialogElement>>('editorDialog');
+
   readonly limits = Limits;
-  readonly Math = Math;
-  readonly drafts = signal<Draft[]>([]);
+  readonly examples = Examples;
+  readonly segments = smsSegments;
+  readonly skeletonRows = [1, 2, 3, 4];
+  readonly languages = [Language.Amharic, Language.English];
+  readonly languageLabel = LanguageLabel;
+
+  readonly tab = signal<Tab>('templates');
+  readonly overview = signal<SmsOverview | null>(null);
+  readonly templates = signal<SmsTemplate[]>([]);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
+  readonly success = signal<string | null>(null);
+  readonly eventFilter = signal('');
+  readonly languageFilter = signal('');
+  readonly openMenuId = signal<string | null>(null);
+  readonly toggling = signal<string | null>(null);
 
-  async ngOnInit(): Promise<void> {
-    this.loading.set(true);
+  readonly shown = computed(() => {
+    const key = this.eventFilter();
+    const language = this.languageFilter();
+    return this.templates().filter((t) => (!key || t.eventKey === key) && (!language || t.language === language));
+  });
+
+  // ---- Editor ----
+  readonly editing = signal<SmsTemplate | null>(null);
+  readonly saving = signal(false);
+  readonly dialogError = signal<string | null>(null);
+  readonly testOpen = signal(false);
+  readonly testing = signal(false);
+  readonly testResult = signal<SmsTestResult | null>(null);
+
+  readonly form = new FormGroup({
+    name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(Limits.name)] }),
+    eventKey: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    caseTypeId: new FormControl('', { nonNullable: true }),
+    language: new FormControl<Language>(Language.Amharic, { nonNullable: true }),
+    body: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(Limits.smsBody)] }),
+    isActive: new FormControl(true, { nonNullable: true }),
+  });
+  readonly testPhone = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, Validators.maxLength(Limits.phoneNumber), ethiopianMobile],
+  });
+
+  // Zoneless: read form state through signals so the template follows every change.
+  private readonly formEvents = toSignal(this.form.events);
+  private readonly formValue = computed(() => {
+    this.formEvents();
+    return this.form.getRawValue();
+  });
+  readonly selectedEvent = computed<SmsEvent | null>(() => {
+    const key = this.formValue().eventKey;
+    return this.overview()?.events.find((e) => e.key === key) ?? null;
+  });
+  readonly body = computed(() => this.formValue().body);
+  readonly language = computed(() => this.formValue().language);
+  // The API's suggestion for the current event, case type and language.
+  readonly draft = signal<SmsTemplateDraft | null>(null);
+  readonly defaultText = computed(() => this.draft()?.body ?? '');
+  private draftRequest = 0;
+  readonly preview = computed(() => this.render(this.body(), this.language()));
+  readonly bodySegments = computed(() => smsSegments(this.preview()));
+  readonly isActive = computed(() => this.formValue().isActive);
+  readonly eventError = computed(() => {
+    this.formEvents();
+    const c = this.form.controls.eventKey;
+    return c.touched && c.invalid;
+  });
+  readonly bodyError = computed(() => {
+    this.formEvents();
+    const c = this.form.controls.body;
+    return c.touched && c.invalid;
+  });
+
+  // ---- Sent messages ----
+  readonly statuses: SmsStatus[] = ['Pending', 'Sent', 'Failed'];
+  readonly messageFilter = signal({ page: 1, pageSize: 20, search: '', status: '' });
+  readonly messages = signal<PagedResult<SmsMessage> | null>(null);
+  readonly messagesLoading = signal(false);
+  readonly retrying = signal<string | null>(null);
+  readonly expanded = signal<string | null>(null);
+  private searchTimer?: ReturnType<typeof setTimeout>;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.searchTimer));
+  }
+
+  ngOnInit(): void {
+    void this.load();
+  }
+
+  @HostListener('document:click')
+  closeMenu(): void {
+    this.openMenuId.set(null);
+  }
+
+  @HostListener('document:keydown.escape')
+  closeMenuOnEscape(): void {
+    this.openMenuId.set(null);
+  }
+
+  toggleMenu(id: string): void {
+    this.openMenuId.update((current) => (current === id ? null : id));
+  }
+
+  setTab(tab: Tab): void {
+    this.tab.set(tab);
+    this.resetMessages();
+    if (tab === 'messages' && !this.messages()) void this.loadMessages();
+  }
+
+  eventFor(key: string): SmsEvent | undefined {
+    return this.overview()?.events.find((e) => e.key === key);
+  }
+
+  // ---- Templates ----
+
+  openCreate(): void {
+    this.resetMessages();
+    this.editing.set(null);
+    this.form.reset({ name: '', eventKey: '', caseTypeId: '', language: Language.Amharic, body: '', isActive: true });
+    this.openDialog();
+  }
+
+  openEdit(t: SmsTemplate): void {
+    this.resetMessages();
+    this.editing.set(t);
+    this.form.reset({
+      name: t.name,
+      eventKey: t.eventKey,
+      caseTypeId: t.caseTypeId ?? '',
+      language: t.language,
+      body: t.body,
+      isActive: t.isActive,
+    });
+    this.openDialog();
+  }
+
+  // A copy starts inactive, so it can be pointed at a case type before it clashes with the original.
+  openDuplicate(t: SmsTemplate): void {
+    this.resetMessages();
+    this.editing.set(null);
+    this.form.reset({
+      name: `${t.name} (copy)`,
+      eventKey: t.eventKey,
+      caseTypeId: '',
+      language: t.language,
+      body: t.body,
+      isActive: false,
+    });
+    this.openDialog();
+  }
+
+  // Picking an event, case type or language asks the API for the matching name and message.
+  // They replace the current ones only while those are still a suggestion, never the admin's own text.
+  async onSelectionChange(): Promise<void> {
+    const { eventKey, caseTypeId, language } = this.form.getRawValue();
+    const previous = this.draft();
+    const request = ++this.draftRequest;
+    if (!eventKey) {
+      this.draft.set(null);
+      return;
+    }
     try {
-      const list = await firstValueFrom(this.api.get<SmsTemplate[]>('/v1/admin/sms-templates'));
-      this.drafts.set(list.map((t) => ({ ...t, saving: false, message: null, failed: false })));
-    } catch (e) {
-      this.error.set(e instanceof ApiError ? e.message : 'Could not load templates.');
-    } finally {
-      this.loading.set(false);
+      const next = await firstValueFrom(
+        this.api.get<SmsTemplateDraft>('/v1/admin/sms-templates/draft', { eventKey, caseTypeId: caseTypeId || null, language }),
+      );
+      if (request !== this.draftRequest) return;
+      this.draft.set(next);
+      const body = this.form.controls.body.value.trim();
+      if (!body || body === previous?.body) this.form.controls.body.setValue(next.body);
+      const name = this.form.controls.name.value.trim();
+      if (!name || name === previous?.name) this.form.controls.name.setValue(next.name);
+    } catch {
+      if (request === this.draftRequest) this.draft.set(null);
     }
   }
 
-  segments(body: string): number {
-    return body.length <= SmsSegment.single ? 1 : Math.ceil(body.length / SmsSegment.multipart);
+  setLanguage(language: Language): void {
+    this.form.controls.language.setValue(language);
+    void this.onSelectionChange();
   }
 
-  insertPlaceholder(t: Draft, placeholder: string): void {
-    if (t.saving) return;
-    const body = `${t.body.trimEnd()}${t.body.trim() ? ' ' : ''}${placeholder}`;
-    if (body.length > Limits.smsBody) return;
-    this.patch(t.key, { body, message: null });
+  useDefaultText(): void {
+    const text = this.defaultText();
+    if (text) this.form.controls.body.setValue(text);
   }
 
-  async save(t: Draft): Promise<void> {
-    this.patch(t.key, { saving: true, message: null });
+
+  closeEditor(): void {
+    this.editorDialog()?.nativeElement.close();
+  }
+
+  onDialogClosed(): void {
+    this.dialogError.set(null);
+    this.testOpen.set(false);
+    this.testResult.set(null);
+  }
+
+  async save(): Promise<void> {
+    this.dialogError.set(null);
+    this.form.markAllAsTouched();
+    if (this.form.invalid) return;
+
+    const v = this.form.getRawValue();
+    const editing = this.editing();
+    const payload = {
+      name: v.name.trim(),
+      eventKey: v.eventKey,
+      caseTypeId: v.caseTypeId || null,
+      language: v.language,
+      body: v.body.trim(),
+      isActive: v.isActive,
+    };
+    this.saving.set(true);
+    try {
+      if (editing) {
+        await firstValueFrom(this.api.put(`/v1/admin/sms-templates/${editing.id}`, { ...payload, rowVersion: editing.rowVersion }));
+        this.success.set(`Updated “${payload.name}”.`);
+      } else {
+        await firstValueFrom(this.api.post('/v1/admin/sms-templates', payload));
+        this.success.set(`Created “${payload.name}”.`);
+      }
+      this.closeEditor();
+      await this.loadTemplates();
+    } catch (e) {
+      this.dialogError.set(this.message(e, 'Could not save this SMS template.'));
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  async toggle(t: SmsTemplate, input: HTMLInputElement): Promise<void> {
+    this.resetMessages();
+    this.toggling.set(t.id);
     try {
       const saved = await firstValueFrom(
-        this.api.put<SmsTemplate>(`/v1/admin/sms-templates/${encodeURIComponent(t.key)}`, {
+        this.api.put<SmsTemplate>(`/v1/admin/sms-templates/${t.id}`, {
+          name: t.name,
+          eventKey: t.eventKey,
+          caseTypeId: t.caseTypeId,
+          language: t.language,
           body: t.body,
-          isActive: t.isActive,
+          isActive: input.checked,
           rowVersion: t.rowVersion,
         }),
       );
-      this.patch(t.key, { ...saved, saving: false, message: 'Saved.', failed: false });
+      this.templates.update((list) => list.map((x) => (x.id === t.id ? saved : x)));
     } catch (e) {
-      this.patch(t.key, { saving: false, failed: true, message: e instanceof ApiError ? e.message : 'Could not save.' });
+      input.checked = t.isActive;
+      this.error.set(this.message(e, 'Could not update this SMS template.'));
+    } finally {
+      this.toggling.set(null);
     }
   }
 
-  patch(key: string, change: Partial<Draft>): void {
-    this.drafts.update((list) => list.map((d) => (d.key === key ? { ...d, ...change } : d)));
+  async deleteTemplate(t: SmsTemplate): Promise<void> {
+    this.resetMessages();
+    const deleted = await this.confirm.confirmDelete({
+      title: `Delete “${t.name}”?`,
+      text: t.isActive ? 'Applicants stop receiving this SMS.' : undefined,
+      action: () => firstValueFrom(this.api.delete(`/v1/admin/sms-templates/${t.id}`)),
+      errorMessage: (e) => this.message(e, 'Could not delete this SMS template.'),
+    });
+    if (!deleted) return;
+    this.success.set(`Deleted “${t.name}”.`);
+    await this.loadTemplates();
+  }
+
+  async sendTest(): Promise<void> {
+    this.testPhone.markAsTouched();
+    this.form.controls.eventKey.markAsTouched();
+    this.form.controls.body.markAsTouched();
+    if (this.testPhone.invalid || this.form.controls.eventKey.invalid || this.form.controls.body.invalid) return;
+    this.testing.set(true);
+    this.testResult.set(null);
+    this.dialogError.set(null);
+    try {
+      this.testResult.set(
+        await firstValueFrom(
+          this.api.post<SmsTestResult>('/v1/admin/sms-templates/test', {
+            eventKey: this.form.controls.eventKey.value,
+            language: this.form.controls.language.value,
+            phoneNumber: normalizeEthiopianMobile(this.testPhone.value) ?? this.testPhone.value.trim(),
+            body: this.form.controls.body.value.trim(),
+          }),
+        ),
+      );
+      if (this.messages()) void this.loadMessages();
+    } catch (e) {
+      this.dialogError.set(this.message(e, 'Could not send the test message.'));
+    } finally {
+      this.testing.set(false);
+    }
+  }
+
+  render(text: string, language: Language): string {
+    const values = this.overview()?.sampleValues[language] ?? {};
+    return text
+      .replace(/\{[^{}]*\}/g, (m) => values[m] ?? '')
+      .replace(/[ \t]{2,}/g, ' ')
+      .trim();
+  }
+
+  // ---- Sent messages ----
+
+  applyMessages(change: Partial<{ page: number; search: string; status: string }>): void {
+    this.messageFilter.update((f) => ({ ...f, page: 1, ...change }));
+    void this.loadMessages();
+  }
+
+  onSearch(value: string): void {
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => {
+      const search = value.trim();
+      if (search !== this.messageFilter().search) this.applyMessages({ search });
+    }, 350);
+  }
+
+  async loadMessages(): Promise<void> {
+    this.messagesLoading.set(true);
+    try {
+      this.messages.set(await firstValueFrom(this.api.getPaged<SmsMessage>('/v1/admin/sms-messages', this.messageFilter())));
+    } catch (e) {
+      this.error.set(this.message(e, 'Could not load sent messages.'));
+    } finally {
+      this.messagesLoading.set(false);
+    }
+  }
+
+  async retry(m: SmsMessage): Promise<void> {
+    this.retrying.set(m.id);
+    try {
+      const updated = await firstValueFrom(this.api.post<SmsMessage>(`/v1/admin/sms-messages/${m.id}/retry`));
+      this.messages.update((page) => page && { ...page, items: page.items.map((x) => (x.id === m.id ? updated : x)) });
+    } catch (e) {
+      this.error.set(this.message(e, 'Could not queue the message again.'));
+    } finally {
+      this.retrying.set(null);
+    }
+  }
+
+  toggleExpanded(id: string): void {
+    this.expanded.update((current) => (current === id ? null : id));
+  }
+
+  /** 251911000000 → 0911 000 000 */
+  localPhone(phone: string): string {
+    const local = phone.startsWith('251') ? `0${phone.slice(3)}` : phone;
+    return local.length === 10 ? `${local.slice(0, 4)} ${local.slice(4, 7)} ${local.slice(7)}` : local;
+  }
+
+  statusLabel(m: SmsMessage): string {
+    if (m.status === 'Sent') return m.provider === 'Log' ? 'Logged' : 'Sent';
+    if (m.status === 'Pending') return m.attempts ? 'Retrying' : 'Queued';
+    return 'Failed';
+  }
+
+  statusTone(m: SmsMessage): string {
+    if (m.status === 'Failed') return 'status-danger';
+    if (m.status === 'Pending') return 'status-warning';
+    return m.provider === 'Log' ? '' : 'status-active';
+  }
+
+  // ---- Loading ----
+
+  private async load(): Promise<void> {
+    this.loading.set(true);
+    this.error.set(null);
+    await this.loadTemplates();
+    this.loading.set(false);
+  }
+
+  private async loadTemplates(): Promise<void> {
+    try {
+      const overview = await firstValueFrom(this.api.get<SmsOverview>('/v1/admin/sms-templates'));
+      this.overview.set(overview);
+      this.templates.set(overview.templates);
+    } catch (e) {
+      this.error.set(this.message(e, 'Could not load SMS templates.'));
+    }
+  }
+
+  private openDialog(): void {
+    this.draft.set(null);
+    void this.onSelectionChange();
+    this.testOpen.set(false);
+    this.testResult.set(null);
+    const dialog = this.editorDialog()?.nativeElement;
+    if (dialog && !dialog.open) dialog.showModal();
+    setTimeout(() => dialog?.querySelector<HTMLInputElement>('app-form-field input')?.focus({ preventScroll: true }));
+  }
+
+  private resetMessages(): void {
+    this.openMenuId.set(null);
+    this.error.set(null);
+    this.success.set(null);
+    this.dialogError.set(null);
+  }
+
+  private message(e: unknown, fallback: string): string {
+    return e instanceof ApiError ? e.message : fallback;
   }
 }

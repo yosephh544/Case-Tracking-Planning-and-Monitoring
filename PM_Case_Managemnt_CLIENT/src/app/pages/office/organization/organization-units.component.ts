@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, inject, signal, viewChild, ViewEncapsulation } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { IconName } from '../../../shared/components/icon/icon.component';
@@ -14,6 +14,7 @@ import { OrgChartNode, buildOrgTree } from '../../../shared/utils/org-tree';
   standalone: false,
   templateUrl: './organization-units.component.html',
   styleUrl: './organization-units.component.css',
+  encapsulation: ViewEncapsulation.None,
 })
 export class OrganizationUnitsComponent implements OnInit {
   private readonly api = inject(ApiService);

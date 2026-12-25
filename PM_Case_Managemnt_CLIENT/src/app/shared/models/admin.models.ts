@@ -1,4 +1,4 @@
-import { BudgetYearStatus, ExecutionMode, OrgUnitType } from './enums';
+import { BudgetYearStatus, ExecutionMode, OrgUnitType, RequiredFileType, Language } from './enums';
 import { UserListItem } from './auth.models';
 
 export interface AdminUser extends UserListItem {
@@ -65,19 +65,90 @@ export interface OrganizationPerformanceReport {
 }
 
 export interface SmsTemplate {
-  key: string;
-  description: string;
+  id: string;
+  name: string;
+  eventKey: string;
+  eventName: string | null;
+  /** Null: applies to every case type without its own template for this event. */
+  caseTypeId: string | null;
+  caseTypeName: string | null;
+  language: Language;
   body: string;
   isActive: boolean;
-  isCustomized: boolean;
+  createdAt: string;
+  updatedAt: string | null;
+  rowVersion: string;
+}
+
+export interface SmsEvent {
+  key: string;
+  name: string;
+  /** When the system sends it, e.g. "When a subcase is returned to the applicant". */
+  trigger: string;
+  defaultBodies: Record<Language, string>;
   placeholders: string[];
-  rowVersion: string | null;
+}
+
+export interface SmsOverview {
+  provider: string;
+  /** False when the API only writes messages to its log (no gateway configured). */
+  isLive: boolean;
+  senderId: string | null;
+  sampleValues: Record<Language, Record<string, string>>;
+  events: SmsEvent[];
+  caseTypes: { id: string; name: string }[];
+  templates: SmsTemplate[];
+}
+
+/** Suggested name and message the API composes for an event, case type and language. */
+export interface SmsTemplateDraft {
+  name: string;
+  body: string;
+  placeholders: string[];
+}
+
+export interface SmsTestResult {
+  sent: boolean;
+  isLive: boolean;
+  provider: string;
+  phoneNumber: string;
+  body: string;
+  error: string | null;
+}
+
+export type SmsStatus = 'Pending' | 'Sent' | 'Failed';
+
+export interface SmsMessage {
+  id: string;
+  eventKey: string;
+  eventName: string | null;
+  caseRecordId: string | null;
+  caseNumber: string | null;
+  phoneNumber: string;
+  body: string;
+  status: SmsStatus;
+  attempts: number;
+  provider: string | null;
+  lastError: string | null;
+  isTest: boolean;
+  createdAt: string;
+  sentAt: string | null;
+  nextAttemptAt: string | null;
 }
 
 export interface TenantSettings {
   name: string;
   code: string;
   smsSenderId: string | null;
+  rowVersion: string;
+}
+
+export interface RequiredFile {
+  id: string;
+  name: string;
+  fileType: RequiredFileType;
+  isRequired: boolean;
+  maxSizeMb: number;
   rowVersion: string;
 }
 
@@ -95,12 +166,15 @@ export interface CaseType {
   name: string;
   code: string;
   isActive: boolean;
+  hasSubcases: boolean;
+  orgUnitType: OrgUnitType | null;
+  slaMinutes: number | null;
   nextNumber: number;
   sampleCaseNumber: string | null;
   subcaseCount: number;
   totalSlaMinutes: number;
-  prerequisites: string[];
   customerObligations: string[];
+  requiredFiles: RequiredFile[];
   rowVersion: string;
 }
 
@@ -122,6 +196,7 @@ export interface SubcaseDefinition {
   slaMinutes: number | null;
   feeAmount: number | null;
   isActive: boolean;
+  requiredFiles: RequiredFile[];
   rowVersion: string;
 }
 

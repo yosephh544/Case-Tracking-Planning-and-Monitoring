@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, output, ViewEncapsulation } from '@angular/core';
 
 // <app-pagination [page]="r.page" [pageSize]="r.pageSize" [totalCount]="r.totalCount" (pageChange)="load($event)" />
 @Component({
@@ -6,6 +6,7 @@ import { Component, computed, input, output } from '@angular/core';
   standalone: false,
   templateUrl: './pagination.component.html',
   styleUrl: './pagination.component.css',
+  encapsulation: ViewEncapsulation.None,
 })
 export class PaginationComponent {
   readonly page = input.required<number>();

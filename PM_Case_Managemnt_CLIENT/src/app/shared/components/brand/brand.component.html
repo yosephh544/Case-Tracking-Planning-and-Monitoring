@@ -1,0 +1,12 @@
+
+<a class="brand" [class.brand-light]="tone() === 'light'" [routerLink]="link()" [attr.aria-label]="appName + ' home'">
+  <span class="brand-mark" aria-hidden="true">
+    <img src="logo.png" alt="" />
+  </span>
+  <span class="brand-text">
+    <span class="brand-name">{{ appName }}</span>
+    @if (subtitle()) {
+      <span class="brand-sub">{{ subtitle() }}</span>
+    }
+  </span>
+</a>

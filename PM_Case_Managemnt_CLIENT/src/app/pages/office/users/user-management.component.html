@@ -1,17 +1,12 @@
 <div class="page">
-  <header class="page-heading">
-    <div>
-      <p class="eyebrow">People &amp; access</p>
-      <h1>Employees</h1>
-      <p>Manage staff accounts and their access to the organization.</p>
-    </div>
-    @if (canManageUsers) {
+  @if (canManageUsers) {
+    <header class="page-heading page-heading-actions">
       <app-button type="button" (click)="openCreate()">
         <app-icon name="user-plus" />
         Add employee
       </app-button>
-    }
-  </header>
+    </header>
+  }
 
   @if (error()) {
     <app-alert type="error">{{ error() }}</app-alert>
@@ -43,6 +38,7 @@
             label="Full name"
             icon="id-card"
             formControlName="fullName"
+            allow="name"
             autocomplete="name"
             [maxlength]="limits.name"
           />
@@ -104,9 +100,6 @@
             }
             <span class="count-chip">{{ selectedRoles().length }} selected</span>
           </legend>
-          @if (editingSelf()) {
-            <p class="field-hint role-hint">Your own roles and organization unit cannot be changed here.</p>
-          }
           <div class="role-options">
             @for (role of compatibleRoles(); track role.id) {
               <label class="role-option" [class.selected]="selectedRoles().includes(role.id)">
@@ -311,9 +304,6 @@
                   <div class="empty-state">
                     <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="inbox" /></span>
                     <strong>{{ request().search ? 'No matching employees' : 'No employees yet' }}</strong>
-                    <p>
-                      {{ request().search ? 'Try a different search term or check the spelling.' : 'There are no staff accounts in your scope yet.' }}
-                    </p>
                   </div>
                 </td>
               </tr>

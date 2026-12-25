@@ -1,0 +1,80 @@
+
+@if (publicAccess.currentCase(); as c) {
+  <section class="status-card card" aria-labelledby="case-title">
+    <header class="case-head">
+      <div class="case-title-block">
+        <p class="eyebrow"><app-icon name="file-text" />Case status</p>
+        <span class="case-no"><app-icon name="hash" />{{ c.caseNumber }}</span>
+        <h1 id="case-title">{{ c.title }}</h1>
+      </div>
+      <span [class]="'status ' + pillClass(c.status)">
+        <app-icon [name]="statusIcon(c.status)" />{{ label[c.status] }}
+      </span>
+    </header>
+
+    <div [class]="'status-banner tone-' + tone(c.status)">
+      <span class="banner-icon" aria-hidden="true"><app-icon [name]="statusIcon(c.status)" /></span>
+      <div>
+        <strong>{{ label[c.status] }}</strong>
+        <p>{{ helper(c.status) }}</p>
+      </div>
+    </div>
+
+    <ol class="timeline" aria-label="Case progress">
+      @for (step of steps; track step; let i = $index) {
+        <li
+          [class.done]="i < stage(c.status)"
+          [class.current]="i === stage(c.status)"
+          [class.failed]="i === stage(c.status) && c.status === rejected"
+          [class.upcoming]="i > stage(c.status)"
+        >
+          <span class="step-dot">
+            @if (i < stage(c.status)) {
+              <app-icon name="check" />
+            } @else {
+              {{ i + 1 }}
+            }
+          </span>
+          <span class="step-label">{{ step }}</span>
+        </li>
+      }
+    </ol>
+
+    <dl class="facts">
+      <div class="fact">
+        <span class="fact-icon" aria-hidden="true"><app-icon name="activity" /></span>
+        <div>
+          <dt>Status</dt>
+          <dd>{{ label[c.status] }}</dd>
+        </div>
+      </div>
+      <div class="fact">
+        <span class="fact-icon" aria-hidden="true"><app-icon name="calendar" /></span>
+        <div>
+          <dt>Submitted</dt>
+          <dd>{{ c.submittedAt | date: 'mediumDate' }}</dd>
+        </div>
+      </div>
+      @if (c.dueAt) {
+        <div class="fact">
+          <span class="fact-icon" aria-hidden="true"><app-icon name="clock" /></span>
+          <div>
+            <dt>Expected by</dt>
+            <dd>{{ c.dueAt | date: 'mediumDate' }}</dd>
+          </div>
+        </div>
+      }
+    </dl>
+
+    <div class="case-actions">
+      <p class="case-note">
+        <app-icon name="info" />
+        Keep your case number handy to check progress again.
+      </p>
+      <app-button variant="outline" (click)="done()">
+        <app-icon name="arrow-left" />
+        Track another case
+      </app-button>
+    </div>
+  </section>
+}

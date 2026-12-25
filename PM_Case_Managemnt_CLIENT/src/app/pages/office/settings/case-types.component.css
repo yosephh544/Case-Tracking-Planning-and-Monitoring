@@ -1,0 +1,459 @@
+/* Page styles (moved from src/styles.css). This component uses ViewEncapsulation.None,
+   so these rules are unscoped like before but load only while the component is on screen. */
+
+.muted {
+  color: var(--muted);
+}
+
+.form-grid .span-2 {
+  grid-column: 1 / -1;
+}
+
+.budget-page .budget-status-active {
+  border-color: color-mix(in srgb, var(--success) 25%, transparent);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.budget-page .budget-status-closed {
+  border-color: var(--border);
+  background: var(--surface-muted);
+  color: var(--muted);
+}
+
+/* Case types extras (reuses .budget-page layout & three-dot menu) */
+.case-types-page .ct-toolbar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.case-types-page .ct-year-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.28rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.case-types-page .ct-year-pill app-icon { font-size: 15px; }
+
+.case-types-page .ct-year-missing {
+  border-color: color-mix(in srgb, var(--warning) 30%, transparent);
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.case-types-page .ct-code-chip {
+  padding: 0.16rem 0.55rem;
+  border-radius: 7px;
+  background: var(--primary-soft);
+  border-color: color-mix(in srgb, var(--primary) 22%, transparent);
+  color: var(--primary-strong);
+  font-weight: 750;
+  letter-spacing: 0.04em;
+}
+
+.case-types-page .ct-number-preview {
+  padding: 0.16rem 0.55rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.case-types-page .ct-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.case-types-page .ct-subcase-pill {
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-soft);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: border-color var(--t-fast) ease, background-color var(--t-fast) ease, color var(--t-fast) ease;
+}
+
+.case-types-page .ct-subcase-pill app-icon { font-size: 13px; color: var(--accent); }
+
+.case-types-page .ct-subcase-pill:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+
+.case-types-page .ct-subcase-dialog {
+  width: min(94vw, 680px);
+  max-height: min(88vh, 760px);
+}
+
+.case-types-page .ct-subcase-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.case-types-page .ct-sub-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.case-types-page .ct-sub-body {
+  display: grid;
+  gap: 1rem;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.case-types-page .ct-sub-form {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-soft);
+}
+
+.case-types-page .ct-sub-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.case-types-page .ct-sub-list {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.case-types-page .ct-sub-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface);
+}
+
+.case-types-page .ct-order-badge {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  font-size: 0.76rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.case-types-page .ct-order-skel {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+.case-types-page .ct-sub-copy {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 0.25rem;
+}
+
+.case-types-page .ct-sub-copy strong {
+  color: var(--text);
+  font-size: 0.88rem;
+  font-weight: 720;
+  overflow-wrap: anywhere;
+}
+
+.case-types-page .ct-sub-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.case-types-page .ct-meta-pill {
+  padding: 0.06rem 0.48rem;
+  border-radius: var(--radius-pill);
+  background: var(--ut-soft, var(--surface-muted));
+  color: var(--ut, var(--text-secondary));
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.case-types-page .ct-sub-actions {
+  display: inline-flex;
+  gap: 0.3rem;
+}
+
+.case-types-page .ct-del-btn:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.case-types-page .ct-sub-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.45rem;
+  padding: 2rem 1rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.case-types-page .ct-sub-empty strong {
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.case-types-page .ct-type-dialog {
+  width: min(94vw, 560px);
+  max-height: min(90vh, 760px);
+}
+
+.case-types-page .ct-type-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.case-types-page .ct-type-body {
+  overflow-y: auto;
+  max-height: 68vh;
+}
+
+.case-types-page .ct-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.case-types-page .ct-textarea {
+  resize: vertical;
+  min-height: 76px;
+  line-height: 1.45;
+  font-size: 0.85rem;
+}
+
+.case-types-page .ct-sla-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.14rem 0.55rem;
+  border-radius: var(--radius-pill);
+  background: var(--violet-soft);
+  color: var(--violet);
+  font-size: 0.74rem;
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.case-types-page .ct-sla-pill app-icon { font-size: 13px; }
+
+.case-types-page .ct-sla-inline { background: var(--violet-soft); color: var(--violet); font-variant-numeric: tabular-nums; }
+
+.case-types-page .ct-fee-pill { background: var(--warning-soft); color: var(--warning); font-variant-numeric: tabular-nums; }
+
+.case-types-page .ct-sub-title-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.case-types-page .ct-duration-inputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px;
+  gap: 0.45rem;
+}
+
+.case-types-page .ct-charter-summary {
+  display: grid;
+  gap: 0.85rem;
+  padding: 0.9rem 1rem;
+  border: 1px dashed var(--border-strong);
+  border-radius: 14px;
+  background: var(--surface-soft);
+}
+
+.case-types-page .ct-charter-summary h4 {
+  margin: 0 0 0.35rem;
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 760;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.case-types-page .ct-charter-summary ul {
+  margin: 0;
+  padding-left: 1.15rem;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+/* Required files checklist in the case type editor */
+.case-types-page .ct-files-pill {
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.case-types-page .ct-add-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.case-types-page .ct-add-row .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.case-types-page .ct-obligation-list button {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.case-types-page .ct-obligation-list button:hover {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--danger);
+}
+
+.case-types-page .ct-obligation-list {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: obligation;
+}
+
+.case-types-page .ct-obligation-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 0.4rem 0.45rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-soft);
+  font-size: 0.86rem;
+  counter-increment: obligation;
+}
+
+.case-types-page .ct-obligation-list li::before {
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+  content: counter(obligation) '.';
+}
+
+.case-types-page .ct-obligation-list li span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.case-types-page .ct-sub-form .ct-files-field {
+  margin-top: 0.9rem;
+}
+
+.case-types-page .ct-file-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.case-types-page .ct-file-pill app-icon {
+  font-size: 12px;
+}
+
+/* Handling unit type on the case type itself */
+.case-types-page .ct-unit-pill {
+  margin-left: 0.45rem;
+  vertical-align: middle;
+}
+
+/* Small "Has subcases" switch in the case type editor */
+.case-types-page .ct-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+  cursor: pointer;
+  user-select: none;
+}
+
+.case-types-page .ct-switch input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.case-types-page .ct-switch-track {
+  position: relative;
+  width: 30px;
+  height: 17px;
+  flex: 0 0 auto;
+  border-radius: var(--radius-pill);
+  background: var(--border-strong);
+  transition: background-color var(--t-fast) ease;
+}
+
+.case-types-page .ct-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(8, 22, 45, 0.3);
+  transition: transform var(--t-fast) ease;
+}
+
+.case-types-page .ct-switch input:checked + .ct-switch-track {
+  background: var(--primary);
+}
+
+.case-types-page .ct-switch input:checked + .ct-switch-track .ct-switch-thumb {
+  transform: translateX(13px);
+}
+
+.case-types-page .ct-switch input:focus-visible + .ct-switch-track {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.case-types-page .ct-switch-label {
+  font-size: 0.82rem;
+  font-weight: 650;
+}

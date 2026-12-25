@@ -1,0 +1,149 @@
+
+<div class="page">
+  @if (error()) {
+    <app-alert type="error">{{ error() }}</app-alert>
+  }
+
+  <section class="kpis" aria-label="Filter by summary" [attr.aria-busy]="loading()">
+    <button type="button" class="panel kpi" [class.active]="activeCard() === ''" [attr.aria-pressed]="activeCard() === ''" (click)="pickGroup('')">
+      <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="file-text" /></span>
+      <span class="kpi-text">
+        <span class="kpi-label">Total cases</span>
+        <strong>{{ summary()?.total ?? 0 }}</strong>
+        <small>All registered</small>
+      </span>
+    </button>
+    <button type="button" class="panel kpi" [class.active]="activeCard() === 'Open'" [attr.aria-pressed]="activeCard() === 'Open'" (click)="pickGroup('Open')">
+      <span class="icon-tile tone-blue" aria-hidden="true"><app-icon name="clock" /></span>
+      <span class="kpi-text">
+        <span class="kpi-label">Open</span>
+        <strong>{{ summary()?.open ?? 0 }}</strong>
+        <small>Submitted or in progress</small>
+      </span>
+    </button>
+    <button type="button" class="panel kpi" [class.active]="activeCard() === 'PendingClient'" [attr.aria-pressed]="activeCard() === 'PendingClient'" (click)="pickGroup('PendingClient')">
+      <span class="icon-tile tone-amber" aria-hidden="true"><app-icon name="user" /></span>
+      <span class="kpi-text">
+        <span class="kpi-label">Pending client</span>
+        <strong>{{ summary()?.pendingClient ?? 0 }}</strong>
+        <small>Waiting on the applicant</small>
+      </span>
+    </button>
+    <button type="button" class="panel kpi" [class.active]="activeCard() === 'Resolved'" [attr.aria-pressed]="activeCard() === 'Resolved'" (click)="pickGroup('Resolved')">
+      <span class="icon-tile tone-success" aria-hidden="true"><app-icon name="check-circle" /></span>
+      <span class="kpi-text">
+        <span class="kpi-label">Resolved</span>
+        <strong>{{ summary()?.resolved ?? 0 }}</strong>
+        <small>Approved, rejected or closed</small>
+      </span>
+    </button>
+  </section>
+
+  <section class="panel">
+    <div class="toolbar" role="search">
+      <div class="search-box toolbar-search">
+        <app-icon name="search" />
+        <input
+          class="input"
+          type="search"
+          placeholder="Search case number, title or applicant"
+          aria-label="Search cases"
+          [attr.maxlength]="limits.search"
+          (input)="onSearch($any($event.target).value)"
+        />
+      </div>
+      <select class="input toolbar-select" aria-label="Status" (change)="apply({ status: $any($event.target).value, group: '' })">
+        <option value="" [selected]="!filter().status">All statuses</option>
+        @for (s of statuses; track s) {
+          <option [value]="s" [selected]="filter().status === s">{{ statusLabel[s] }}</option>
+        }
+      </select>
+      <select class="input toolbar-select" aria-label="Source" (change)="apply({ source: $any($event.target).value })">
+        <option value="">All sources</option>
+        @for (src of sources; track src) {
+          <option [value]="src">{{ src }}</option>
+        }
+      </select>
+      <span class="toolbar-count">
+        @if (result(); as r) {
+          {{ r.totalCount }} {{ r.totalCount === 1 ? 'case' : 'cases' }}
+        }
+      </span>
+      <button type="button" class="icon-btn" title="Refresh" aria-label="Refresh" [disabled]="loading()" (click)="refresh()">
+        <app-icon name="refresh" />
+      </button>
+      @if (auth.hasPermission(permissions.CaseCreate)) {
+        <a class="primary-link" routerLink="/office/cases/new">
+          <app-icon name="plus" />
+          New case
+        </a>
+      }
+    </div>
+
+    <div class="table-wrap" [attr.aria-busy]="loading()">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Case number</th>
+            <th scope="col">Title</th>
+            <th scope="col">Applicant</th>
+            <th scope="col">Source</th>
+            <th scope="col">Status</th>
+            <th scope="col">Submitted</th>
+            <th scope="col"><span class="sr-only">Open</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading()) {
+            @for (row of skeletonRows; track row) {
+              <tr aria-hidden="true">
+                <td><span class="skeleton skeleton-line w-md"></span></td>
+                <td><span class="skeleton skeleton-line w-lg"></span></td>
+                <td><span class="skeleton skeleton-line w-md"></span></td>
+                <td><span class="skeleton skeleton-line w-sm"></span></td>
+                <td><span class="skeleton skeleton-line w-sm"></span></td>
+                <td><span class="skeleton skeleton-line w-sm"></span></td>
+                <td><span class="skeleton skeleton-line w-sm"></span></td>
+              </tr>
+            }
+          } @else {
+            @for (c of result()?.items; track c.id) {
+              <tr class="row-link" tabindex="0" (click)="open(c.id)" (keydown.enter)="open(c.id)">
+                <td><span class="case-no">{{ c.caseNumber }}</span></td>
+                <td class="title-cell">{{ c.title }}</td>
+                <td>
+                  @if (c.clientName) {
+                    {{ c.clientName }}
+                  } @else {
+                    <span class="muted">Internal</span>
+                  }
+                </td>
+                <td><span class="badge">{{ c.source }}</span></td>
+                <td>
+                  <span [class]="'status ' + statusTone(c.status)">
+                    <span class="status-dot"></span>{{ statusLabel[c.status] }}
+                  </span>
+                </td>
+                <td class="date-cell">{{ c.createdAt | date: 'mediumDate' }}</td>
+                <td class="chevron-cell"><app-icon name="chevron-right" /></td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7">
+                  <div class="empty-state">
+                    <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="inbox" /></span>
+                    <strong>No cases found</strong>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (result(); as r) {
+      <app-pagination [page]="r.page" [pageSize]="r.pageSize" [totalCount]="r.totalCount" (pageChange)="apply({ page: $event })" />
+    }
+  </section>
+</div>

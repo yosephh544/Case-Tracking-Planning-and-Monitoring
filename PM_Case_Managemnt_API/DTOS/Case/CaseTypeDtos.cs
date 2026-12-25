@@ -9,12 +9,15 @@ public sealed record CaseTypeDto(
     string Name,
     string Code,
     bool IsActive,
+    bool HasSubcases,
+    OrgUnitType? OrgUnitType,
+    int? SlaMinutes,
     int NextNumber,
     string? SampleCaseNumber,
     int SubcaseCount,
     int TotalSlaMinutes,
-    IReadOnlyList<string> Prerequisites,
     IReadOnlyList<string> CustomerObligations,
+    IReadOnlyList<RequiredFileDto> RequiredFiles,
     byte[] RowVersion);
 
 public sealed record CaseTypeCatalogDto(
@@ -30,8 +33,16 @@ public sealed class CreateCaseTypeRequest
     [Required, MaxLength(FieldLimits.CaseCode), RegularExpression(InputPatterns.CaseCode, ErrorMessage = "Use 2 to 6 letters or digits.")]
     public string Code { get; set; } = "";
 
-    public List<string>? Prerequisites { get; set; }
     public List<string>? CustomerObligations { get; set; }
+
+    public bool HasSubcases { get; set; } = true;
+
+    [EnumDataType(typeof(OrgUnitType))]
+    public OrgUnitType? OrgUnitType { get; set; }
+
+    [Range(1, 5_256_000)]
+    public int? SlaMinutes { get; set; }
+    public List<Guid>? RequiredFileIds { get; set; }
 
     public bool IsActive { get; set; } = true;
 }
@@ -44,8 +55,17 @@ public sealed class UpdateCaseTypeRequest
     [Required, MaxLength(FieldLimits.CaseCode), RegularExpression(InputPatterns.CaseCode, ErrorMessage = "Use 2 to 6 letters or digits.")]
     public string Code { get; set; } = "";
 
-    public List<string>? Prerequisites { get; set; }
     public List<string>? CustomerObligations { get; set; }
+
+    public bool HasSubcases { get; set; } = true;
+
+    [EnumDataType(typeof(OrgUnitType))]
+    public OrgUnitType? OrgUnitType { get; set; }
+
+    [Range(1, 5_256_000)]
+    public int? SlaMinutes { get; set; }
+    // Omit to keep the current links.
+    public List<Guid>? RequiredFileIds { get; set; }
 
     public bool IsActive { get; set; } = true;
 
@@ -67,6 +87,7 @@ public sealed record SubcaseDefinitionDto(
     int? SlaMinutes,
     decimal? FeeAmount,
     bool IsActive,
+    IReadOnlyList<RequiredFileDto> RequiredFiles,
     byte[] RowVersion);
 
 public sealed class CreateSubcaseDefinitionRequest
@@ -92,6 +113,8 @@ public sealed class CreateSubcaseDefinitionRequest
     public decimal? FeeAmount { get; set; }
 
     public bool IsActive { get; set; } = true;
+
+    public List<Guid>? RequiredFileIds { get; set; }
 }
 
 public sealed class UpdateSubcaseDefinitionRequest
@@ -117,6 +140,9 @@ public sealed class UpdateSubcaseDefinitionRequest
     public decimal? FeeAmount { get; set; }
 
     public bool IsActive { get; set; } = true;
+
+    // Omit to keep the current links.
+    public List<Guid>? RequiredFileIds { get; set; }
 
     [Required]
     public byte[] RowVersion { get; set; } = [];

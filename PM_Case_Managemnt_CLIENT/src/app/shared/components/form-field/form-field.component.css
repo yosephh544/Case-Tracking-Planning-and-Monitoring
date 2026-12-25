@@ -64,8 +64,175 @@
   transform: scale(0.92);
 }
 
+.field-blocked {
+  color: var(--warning);
+  font-weight: 600;
+}
+
 .field-error app-icon {
   flex: 0 0 auto;
   margin-top: 0.14em;
   font-size: 15px;
+}
+
+/* Page styles moved from src/styles.css. ::ng-deep keeps them unscoped like before
+   (they style child components and dark mode) while the rules above stay encapsulated. */
+
+::ng-deep .track-stage .field-control {
+  min-height: 54px;
+  overflow: hidden;
+  border: 1px solid #e2e7f1;
+  border-radius: 14px;
+  background: #f5f7fb;
+  box-shadow: none;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+::ng-deep .track-stage .field-control:hover {
+  border-color: #d2dae9;
+  background: #f2f5fa;
+}
+
+::ng-deep .track-stage .field-control:focus-within {
+  border-color: #5265d6;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(82, 101, 214, 0.12);
+}
+
+::ng-deep .track-stage .field-control:has(.input.invalid) {
+  border-color: #e05c75;
+  background: #fff8f9;
+}
+
+::ng-deep .track-stage .field-control:has(.input.invalid):focus-within {
+  border-color: #e05c75;
+  box-shadow: 0 0 0 4px rgba(224, 92, 117, 0.12);
+}
+
+::ng-deep .track-stage .field-icon {
+  top: 50%;
+  left: 1.05rem;
+  display: grid;
+  width: auto;
+  height: auto;
+  place-items: center;
+  border-radius: 0;
+  background: none;
+  color: #8a95ac;
+  font-size: 19px;
+  transform: translateY(-50%);
+  transition: color 160ms ease;
+}
+
+::ng-deep .track-stage .field-control:focus-within .field-icon {
+  background: none;
+  color: #5265d6;
+  transform: translateY(-50%);
+}
+
+::ng-deep .track-stage .field-control:has(.input.invalid) .field-icon {
+  color: #d9556f;
+}
+
+::ng-deep .track-stage .field-control .input {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  height: 52px;
+  min-height: 52px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #1b2438;
+  font-size: 0.92rem;
+  font-weight: 550;
+}
+
+::ng-deep .track-stage .field-control .input:focus {
+  border: 0;
+  box-shadow: none;
+}
+
+::ng-deep .track-stage .field-control .input.has-leading {
+  padding-left: 2.9rem;
+}
+
+::ng-deep .track-stage .field-control .input.has-trailing {
+  padding-right: 3.1rem;
+}
+
+::ng-deep .track-stage .field-control .input::placeholder {
+  color: #9ba5b8;
+  font-weight: 450;
+}
+
+::ng-deep .track-stage .field-control .input:-webkit-autofill {
+  -webkit-text-fill-color: #1b2438;
+  transition: background-color 9999s ease-out 0s;
+}
+
+::ng-deep .track-stage .reveal {
+  z-index: 2;
+  top: 50%;
+  right: 0.4rem;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  color: #8a95ac;
+  font-size: 18px;
+}
+
+::ng-deep .track-stage .reveal:hover {
+  background: rgba(82, 101, 214, 0.08);
+  color: #3f52c2;
+}
+
+::ng-deep .track-stage .reveal:active {
+  transform: translateY(-50%) scale(0.92);
+}
+
+::ng-deep [data-theme='dark'] .track-stage .field-control {
+  border-color: rgba(126, 156, 196, 0.26);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+::ng-deep [data-theme='dark'] .track-stage .field-control:hover {
+  border-color: rgba(150, 178, 214, 0.38);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+::ng-deep [data-theme='dark'] .track-stage .field-control:focus-within {
+  border-color: #8b9af5;
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 0 0 4px rgba(139, 154, 245, 0.18);
+}
+
+::ng-deep [data-theme='dark'] .track-stage .field-control .input {
+  color: #eef3fb;
+}
+
+::ng-deep [data-theme='dark'] .track-stage .field-control .input::placeholder {
+  color: #8291aa;
+}
+
+::ng-deep [data-theme='dark'] .track-stage .field-control .input:-webkit-autofill {
+  -webkit-text-fill-color: #eef3fb;
+}
+
+::ng-deep [data-theme='dark'] .track-stage .field-icon,
+::ng-deep [data-theme='dark'] .track-stage .reveal {
+  color: #93a5c0;
+}
+
+::ng-deep [data-theme='dark'] .track-stage .field-control:focus-within .field-icon {
+  color: #a6b3ff;
+}
+
+::ng-deep [data-theme='dark'] .track-stage .reveal:hover {
+  background: rgba(139, 154, 245, 0.16);
+  color: #c1caff;
 }

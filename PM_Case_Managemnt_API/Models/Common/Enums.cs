@@ -13,8 +13,18 @@ public enum CaseSource { External, Internal }
 
 public enum CaseStatus { Submitted, InProgress, PendingClient, Approved, Rejected, Completed, Closed }
 
-public enum SubcaseStatus { Pending, Open, InProgress, Approved, Rejected, Returned }
+// Cancelled: never worked because the case was rejected at another stage.
+public enum SubcaseStatus { Pending, Open, InProgress, Approved, Rejected, Returned, Cancelled }
 
 public enum ExecutionMode { Sequential, Parallel }
 
-public enum SubcaseDecision { Approve, Reject, Return }
+public enum SubcaseAction { Start, Approve, Reject, Return }
+
+// Kind of file a required document accepts. Upload validation maps each to extensions.
+public enum RequiredFileType { Pdf, Image, Word, Excel, Any }
+
+// Outbox state of one SMS: queued, accepted by the gateway, or given up after the last retry.
+public enum SmsStatus { Pending, Sent, Failed }
+
+// Language of an SMS template, and the one an applicant wants their SMS in.
+public enum Language { Amharic, English }

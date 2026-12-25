@@ -1,0 +1,130 @@
+/* Page styles (moved from src/styles.css). This component uses ViewEncapsulation.None,
+   so these rules are unscoped like before but load only while the component is on screen. */
+
+.config-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 1400px;
+  min-width: 0;
+  margin: 0 auto;
+}
+
+.config-tabs-card {
+  position: sticky;
+  top: 0.75rem;
+  z-index: 15;
+  padding: 0 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-xs);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.config-tabs-card::-webkit-scrollbar {
+  display: none;
+}
+
+.config-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: max-content;
+  min-width: 100%;
+}
+
+.config-tab {
+  position: relative;
+  display: inline-flex;
+  min-height: 50px;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.95rem;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 680;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--t-fast) ease, background-color var(--t-fast) ease;
+}
+
+.config-tab app-icon {
+  font-size: 17px;
+  opacity: 0.82;
+}
+
+.config-tab::after {
+  position: absolute;
+  right: 0.55rem;
+  bottom: 0;
+  left: 0.55rem;
+  height: 2.5px;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(90deg, var(--primary), var(--accent-bright));
+  opacity: 0;
+  transform: scaleX(0.4);
+  transition: opacity var(--t-fast) ease, transform var(--t-base) var(--ease-out);
+  content: '';
+}
+
+.config-tab:hover {
+  color: var(--text);
+}
+
+.config-tab.active {
+  color: var(--primary-strong);
+}
+
+.config-tab.active app-icon {
+  color: var(--primary);
+  opacity: 1;
+}
+
+.config-tab.active::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+.config-tab:focus-visible {
+  outline-offset: -3px;
+  border-radius: 10px;
+}
+
+.config-body {
+  min-width: 0;
+}
+
+.config-body > * > .page {
+  max-width: none;
+  animation: fade-in var(--t-base) ease both;
+}
+
+@media (max-width: 680px) {
+  .config-tabs-card {
+    position: static;
+    padding: 0 0.35rem;
+  }
+
+  .config-tab {
+    min-height: 46px;
+    padding: 0 0.72rem;
+    font-size: 0.81rem;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .config-tab::after,
+  .config-body > * > .page {
+    animation: none;
+    transition: none;
+  }
+
+}

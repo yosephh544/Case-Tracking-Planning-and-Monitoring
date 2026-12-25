@@ -10,11 +10,15 @@ public class CaseType : TenantEntity
 {
     [MaxLength(FieldLimits.Name)] public required string Name { get; set; }
     [MaxLength(FieldLimits.CaseCode)] public required string Code { get; set; }
-    // Newline-separated service charter checklist items required from the applicant.
-    [MaxLength(4000)] public string? Prerequisites { get; set; }
     // Newline-separated obligations the applicant must fulfill (e.g. trench excavation).
     [MaxLength(4000)] public string? CustomerObligations { get; set; }
     public bool IsActive { get; set; } = true;
+    // With subcases, the stages decide unit and duration. Without, the case type's own fields below apply.
+    public bool HasSubcases { get; set; } = true;
+    // Unit type that handles the case itself (required when HasSubcases is false).
+    public OrgUnitType? OrgUnitType { get; set; }
+    // Duration of the case itself (only when HasSubcases is false).
+    public int? SlaMinutes { get; set; }
 }
 
 // Per-tenant, per-case-type, per-budget-year counter so sequences reset cleanly each budget year.

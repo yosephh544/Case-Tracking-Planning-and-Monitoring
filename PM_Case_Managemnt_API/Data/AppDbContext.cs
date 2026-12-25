@@ -21,21 +21,19 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Client> Clients => Set<Client>();
     public DbSet<CaseRecord> Cases => Set<CaseRecord>();
+    public DbSet<CaseSubcase> CaseSubcases => Set<CaseSubcase>();
+    public DbSet<CaseAttachment> CaseAttachments => Set<CaseAttachment>();
+    public DbSet<CaseSubcaseAction> CaseSubcaseActions => Set<CaseSubcaseAction>();
     public DbSet<CaseType> CaseTypes => Set<CaseType>();
     public DbSet<CaseNumberSequence> CaseNumberSequences => Set<CaseNumberSequence>();
     public DbSet<SubcaseDefinition> SubcaseDefinitions => Set<SubcaseDefinition>();
-    public DbSet<ServiceDefinition> ServiceDefinitions => Set<ServiceDefinition>();
-    public DbSet<CaseWorkflow> CaseWorkflows => Set<CaseWorkflow>();
-    public DbSet<CaseWorkflowStage> CaseWorkflowStages => Set<CaseWorkflowStage>();
-    public DbSet<CaseEvent> CaseEvents => Set<CaseEvent>();
-    public DbSet<ClientUpdateRequest> ClientUpdateRequests => Set<ClientUpdateRequest>();
-    public DbSet<ClientUpdateSubmission> ClientUpdateSubmissions => Set<ClientUpdateSubmission>();
-    public DbSet<Attachment> Attachments => Set<Attachment>();
-    public DbSet<PublicIdempotencyRecord> PublicIdempotencyRecords => Set<PublicIdempotencyRecord>();
+    public DbSet<RequiredFile> RequiredFiles => Set<RequiredFile>();
+    public DbSet<CaseTypeRequiredFile> CaseTypeRequiredFiles => Set<CaseTypeRequiredFile>();
+    public DbSet<SubcaseDefinitionRequiredFile> SubcaseDefinitionRequiredFiles => Set<SubcaseDefinitionRequiredFile>();
     public DbSet<SmsTemplate> SmsTemplates => Set<SmsTemplate>();
+    public DbSet<SmsMessage> SmsMessages => Set<SmsMessage>();
     public DbSet<BudgetYear> BudgetYears => Set<BudgetYear>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
-    public DbSet<OutboxEvent> OutboxEvents => Set<OutboxEvent>();
 
     // Read by the query filters on every query; null (anonymous, e.g. during login) means no tenant filter.
     private Guid? CurrentTenantId => currentUser.TenantId;
@@ -43,6 +41,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {
         builder.Properties<Enum>().HaveConversion<string>().HaveMaxLength(30);
+        // Version-100 collation knows Ethiopic letters; the older default ignores them,
+        // so different Amharic names compared (and indexed) as equal.
+        builder.Properties<string>().UseCollation("Latin1_General_100_CI_AS");
         // All times are stored as UTC; mark them UTC on read so JSON carries the "Z".
         builder.Properties<DateTime>().HaveConversion<UtcConverter>();
         builder.Properties<DateTime?>().HaveConversion<UtcConverter>();
@@ -95,17 +96,29 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
         {
             e.ToTable("Cases");
             e.HasIndex(x => x.CaseNumber).IsUnique();
-            e.HasIndex(x => x.WorkflowSnapshotId).IsUnique();
-            e.HasOne(x => x.ServiceDefinition).WithMany().HasForeignKey(x => x.ServiceDefinitionId);
-            e.HasOne(x => x.Workflow).WithOne().HasForeignKey<CaseRecord>(x => x.WorkflowSnapshotId);
+            e.HasIndex(x => x.CaseTypeId);
             e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
         });
 
-        b.Entity<ServiceDefinition>(e =>
+        b.Entity<CaseAttachment>(e =>
         {
-            e.ToTable("ServiceDefinitions");
-            e.HasIndex(x => new { x.TenantId, x.ServiceCode, x.Version }).IsUnique();
-            e.HasIndex(x => new { x.TenantId, x.IsActive, x.IsExternal });
+            e.HasOne(x => x.CaseRecord).WithMany(x => x.Attachments).HasForeignKey(x => x.CaseRecordId);
+            e.HasIndex(x => x.CaseRecordId);
+            e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
+        });
+
+        b.Entity<CaseSubcaseAction>(e =>
+        {
+            e.HasIndex(x => new { x.CaseRecordId, x.CreatedAt });
+            e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
+        });
+
+        b.Entity<CaseSubcase>(e =>
+        {
+            e.HasOne(x => x.CaseRecord).WithMany(x => x.Subcases).HasForeignKey(x => x.CaseRecordId);
+            e.HasIndex(x => new { x.CaseRecordId, x.Order });
+            e.HasIndex(x => new { x.OrgUnitId, x.Status });
+            e.Property(x => x.FeeAmount).HasPrecision(18, 2);
             e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
         });
 
@@ -113,64 +126,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
         {
             e.HasIndex(x => new { x.TenantId, x.Name }).IsUnique();
             e.HasIndex(x => new { x.TenantId, x.Code }).IsUnique();
-            e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
-        });
-
-        b.Entity<CaseWorkflow>(e =>
-        {
-            e.ToTable("CaseWorkflows");
-            e.HasOne(x => x.ServiceDefinition).WithMany().HasForeignKey(x => x.ServiceDefinitionId);
-            e.HasMany(x => x.Stages).WithOne(x => x.CaseWorkflow).HasForeignKey(x => x.CaseWorkflowId);
-            e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
-        });
-
-        b.Entity<CaseWorkflowStage>(e =>
-        {
-            e.ToTable("CaseWorkflowStages");
-            e.HasIndex(x => new { x.CaseWorkflowId, x.SortOrder }).IsUnique();
-            e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
-        });
-
-        b.Entity<CaseEvent>(e =>
-        {
-            e.ToTable("CaseEvents");
-            e.HasIndex(x => new { x.CaseRecordId, x.OccurredAt });
-            e.HasOne(x => x.CaseRecord).WithMany().HasForeignKey(x => x.CaseRecordId);
-            e.HasOne(x => x.CaseWorkflowStage).WithMany().HasForeignKey(x => x.CaseWorkflowStageId);
-            e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
-        });
-
-        b.Entity<ClientUpdateRequest>(e =>
-        {
-            e.ToTable("ClientUpdateRequests");
-            e.HasIndex(x => new { x.TenantId, x.CaseRecordId, x.Status });
-            e.HasOne(x => x.CaseRecord).WithMany().HasForeignKey(x => x.CaseRecordId);
-            e.HasMany(x => x.Submissions).WithOne(x => x.ClientUpdateRequest).HasForeignKey(x => x.ClientUpdateRequestId);
-            e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
-        });
-
-        b.Entity<ClientUpdateSubmission>(e =>
-        {
-            e.ToTable("ClientUpdateSubmissions");
-            e.HasIndex(x => new { x.TenantId, x.ClientUpdateRequestId }).IsUnique();
-            e.HasOne(x => x.ClientUpdateRequest).WithMany(x => x.Submissions).HasForeignKey(x => x.ClientUpdateRequestId);
-            e.HasMany(x => x.Attachments).WithOne(x => x.ClientUpdateSubmission).HasForeignKey(x => x.ClientUpdateSubmissionId);
-            e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
-        });
-
-        b.Entity<Attachment>(e =>
-        {
-            e.ToTable("Attachments");
-            e.HasIndex(x => new { x.TenantId, x.CaseRecordId, x.ScanStatus });
-            e.HasOne(x => x.CaseRecord).WithMany().HasForeignKey(x => x.CaseRecordId);
-            e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
-        });
-
-        b.Entity<PublicIdempotencyRecord>(e =>
-        {
-            e.ToTable("PublicIdempotencyRecords");
-            e.HasIndex(x => new { x.TenantId, x.Key }).IsUnique();
-            e.HasOne(x => x.CaseRecord).WithMany().HasForeignKey(x => x.CaseRecordId);
             e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
         });
 
@@ -187,9 +142,35 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
             e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
         });
 
+        b.Entity<SmsMessage>(e =>
+        {
+            e.HasIndex(x => new { x.Status, x.NextAttemptAt });
+            e.HasIndex(x => new { x.TenantId, x.CreatedAt });
+            e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
+        });
+
         b.Entity<SmsTemplate>(e =>
         {
-            e.HasIndex(x => new { x.TenantId, x.Key }).IsUnique();
+            e.HasIndex(x => new { x.TenantId, x.Name }).IsUnique();
+            e.HasIndex(x => new { x.TenantId, x.EventKey });
+            e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
+        });
+
+        b.Entity<RequiredFile>(e =>
+        {
+            e.HasIndex(x => new { x.TenantId, x.Name }).IsUnique();
+            e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
+        });
+
+        b.Entity<CaseTypeRequiredFile>(e =>
+        {
+            e.HasIndex(x => new { x.CaseTypeId, x.RequiredFileId }).IsUnique();
+            e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
+        });
+
+        b.Entity<SubcaseDefinitionRequiredFile>(e =>
+        {
+            e.HasIndex(x => new { x.SubcaseDefinitionId, x.RequiredFileId }).IsUnique();
             e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
         });
 
@@ -199,13 +180,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
             e.HasIndex(x => new { x.TenantId, x.Status })
                 .HasFilter("[Status] = 'Active'")
                 .IsUnique();
-            e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
-        });
-
-        b.Entity<OutboxEvent>(e =>
-        {
-            e.ToTable("OutboxEvents");
-            e.HasIndex(x => new { x.TenantId, x.DispatchedAt, x.CreatedAt });
             e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
         });
 
@@ -235,10 +209,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
                 te.TenantId = tid;
         }
 
-        if (ChangeTracker.Entries().Any(entry =>
-                (entry.State is EntityState.Modified or EntityState.Deleted) &&
-                (entry.Entity is AuditLog or CaseEvent or CaseWorkflow or ClientUpdateSubmission or OutboxEvent or PublicIdempotencyRecord)))
-            throw new InvalidOperationException("Audit, workflow snapshot, case event, idempotency, and outbox records are immutable.");
+        if (ChangeTracker.Entries<AuditLog>().Any(e => e.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("Audit log entries are append-only.");
 
         AuditLogs.AddRange(ChangeTracker.Entries().Select(BuildAudit).OfType<AuditLog>().ToList());
         return base.SaveChangesAsync(ct);
@@ -250,15 +222,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
         nameof(BaseEntity.RowVersion), nameof(BaseEntity.UpdatedAt), nameof(User.FailedLoginCount),
         nameof(User.LastLoginAt), nameof(User.LockoutEndUtc), nameof(User.AuthVersion),
     ];
-    private static readonly HashSet<string> Masked =
-    [
-        nameof(User.PasswordHash), nameof(Client.NationalId), nameof(Client.PhoneNumber),
-        nameof(CaseRecord.FormDataJson), nameof(ClientUpdateSubmission.SubmittedValuesJson),
-        nameof(Attachment.ObjectKey), nameof(Attachment.ChecksumSha256), nameof(PublicIdempotencyRecord.RequestHash),
-        nameof(OutboxEvent.PayloadJson),
-    ];
+    private static readonly HashSet<string> Masked = [nameof(User.PasswordHash), nameof(Client.NationalId), nameof(Client.PhoneNumber)];
 
-    public static bool IsAudited(Type type) => type != typeof(AuditLog) && type != typeof(RefreshToken);
+    // SmsMessage is its own delivery log, and holds phone numbers the audit trail would otherwise copy.
+    public static bool IsAudited(Type type) =>
+        type != typeof(AuditLog) && type != typeof(RefreshToken) && type != typeof(SmsMessage);
 
     private AuditLog? BuildAudit(EntityEntry entry)
     {

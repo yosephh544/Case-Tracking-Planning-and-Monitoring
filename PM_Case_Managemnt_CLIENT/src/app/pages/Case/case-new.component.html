@@ -1,0 +1,263 @@
+<div class="page cn-page">
+  @if (error()) {
+    <app-alert type="error">{{ error() }}</app-alert>
+  }
+
+  <form class="cn-layout" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <section class="panel cn-form" aria-label="Case details">
+      <div class="cn-section">
+        <h2 class="cn-section-title"><span class="cn-num" aria-hidden="true">1</span>Case</h2>
+        <div class="cn-case-row">
+          <label class="field">
+            <span class="field-label">Case</span>
+            <select
+              class="input"
+              formControlName="caseTypeId"
+              [attr.aria-busy]="loading()"
+              [class.invalid]="caseTypeError()"
+              [attr.aria-invalid]="caseTypeError()"
+            >
+              <option value="" disabled>{{ loading() ? 'Loading case types…' : 'Select a case' }}</option>
+              @for (t of catalog()?.items ?? []; track t.id) {
+                <option [value]="t.id">{{ t.name }} ({{ t.code }})</option>
+              }
+            </select>
+            @if (caseTypeError()) {
+              <p class="field-error" role="alert">
+                <app-icon name="alert-circle" aria-hidden="true" />
+                <span>Select the case to register.</span>
+              </p>
+            }
+            @if (!loading() && catalog() && catalog()!.items.length === 0) {
+              <p class="field-hint">No active case types yet. Add them under Configuration › Case types.</p>
+            }
+          </label>
+
+          <div class="field">
+            <span class="field-label">Source</span>
+            <div class="cn-segmented" role="radiogroup" aria-label="Case source">
+              @for (s of sources; track s) {
+                <label class="cn-segment" [class.active]="source() === s">
+                  <input type="radio" formControlName="source" [value]="s" />
+                  <app-icon [name]="s === 'External' ? 'globe' : 'building'" aria-hidden="true" />
+                  {{ s === 'External' ? 'External' : 'Internal' }}
+                </label>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cn-section">
+        <h2 class="cn-section-title">
+          <span class="cn-num" aria-hidden="true">2</span>Applicant
+          @if (source() === 'Internal') {
+            <span class="optional">(optional)</span>
+          }
+        </h2>
+        <div class="cn-grid">
+          <app-form-field
+            label="Full name"
+            icon="user"
+            formControlName="fullName"
+            allow="name"
+            autocomplete="off"
+            placeholder="Given name and father's name"
+            [maxlength]="limits.name"
+          />
+          <app-form-field
+            label="National ID"
+            icon="id-card"
+            formControlName="nationalId"
+            allow="id"
+            autocomplete="off"
+            placeholder="Fayda or kebele ID"
+            [maxlength]="limits.nationalId"
+          />
+          <app-form-field
+            label="Phone number"
+            icon="phone"
+            type="tel"
+            formControlName="phoneNumber"
+            allow="phone"
+            autocomplete="off"
+            [placeholder]="examples.phoneNumber"
+            [maxlength]="limits.mobileInput"
+          />
+        </div>
+        <div class="field cn-language">
+          <span class="field-label">SMS language</span>
+          <div class="cn-segmented" role="radiogroup" aria-label="SMS language">
+            @for (l of languages; track l) {
+              <label class="cn-segment" [class.active]="language() === l">
+                <input type="radio" formControlName="language" [value]="l" />
+                {{ languageLabel[l] }}
+              </label>
+            }
+          </div>
+        </div>
+      </div>
+
+      @if (documents().length) {
+        <div class="cn-section">
+          <h2 class="cn-section-title"><span class="cn-num" aria-hidden="true">3</span>Documents</h2>
+          <ul class="cn-doc-list">
+            @for (d of documents(); track d.file.id) {
+              @let chosen = attached().get(d.file.id);
+              @let problem = fileErrors().get(d.file.id) ?? (submitted() && d.required && !chosen ? 'This document is required.' : null);
+              <li class="cn-doc" [class.done]="chosen" [class.invalid]="problem">
+                <span class="cn-doc-icon" aria-hidden="true">
+                  <app-icon [name]="chosen ? 'check-circle' : 'file-text'" />
+                </span>
+                <div class="cn-doc-main">
+                  <strong>
+                    {{ d.file.name }}
+                    @if (d.required) {
+                      <span class="req-mark" aria-hidden="true">*</span>
+                    } @else {
+                      <span class="optional">{{ d.file.isRequired ? '(optional now, needed later)' : '(optional)' }}</span>
+                    }
+                  </strong>
+                  @if (chosen) {
+                    <span class="cn-doc-file">{{ chosen.name }} · {{ formatBytes(chosen.size) }}</span>
+                  } @else {
+                    <span>
+                      {{ fileTypeLabel(d.file.fileType) }}{{ accept[d.file.fileType] ? ' (' + accept[d.file.fileType].replaceAll(',', ', ') + ')' : '' }}
+                      · up to {{ formatBytes(d.limitBytes) }}
+                      @if (d.stages.length) {
+                        · needed for {{ d.stages.join(', ') }}
+                      }
+                    </span>
+                  }
+                  @if (problem) {
+                    <span class="cn-doc-error" role="alert">{{ problem }}</span>
+                  }
+                </div>
+                <input
+                  #picker
+                  type="file"
+                  class="cn-file-input"
+                  [attr.accept]="accept[d.file.fileType] || null"
+                  [attr.aria-label]="'Upload ' + d.file.name"
+                  (change)="pickFile(d, picker)"
+                />
+                @if (chosen) {
+                  <div class="cn-doc-actions">
+                    @if (canPreview(chosen)) {
+                      <button type="button" class="cn-doc-view" [attr.aria-label]="'View ' + chosen.name" title="View" (click)="viewer.show(chosen, chosen.name)">
+                        <app-icon name="eye" />
+                      </button>
+                    }
+                    <app-button type="button" variant="ghost" size="sm" (click)="picker.click()">Replace</app-button>
+                    <button type="button" class="cn-doc-remove" [attr.aria-label]="'Remove ' + d.file.name" (click)="removeFile(d.file.id)">
+                      <app-icon name="close" />
+                    </button>
+                  </div>
+                } @else {
+                  <app-button type="button" variant="outline" size="sm" (click)="picker.click()">
+                    <app-icon name="plus" />
+                    Upload
+                  </app-button>
+                }
+              </li>
+            }
+          </ul>
+        </div>
+      }
+
+      @if (blockedReason(); as reason) {
+        <app-alert type="warning">{{ reason }}</app-alert>
+      }
+
+      <div class="cn-actions">
+        <app-button type="button" variant="outline" (click)="cancel()">Cancel</app-button>
+        <app-button type="submit" [loading]="saving()" [disabled]="!!blockedReason()">
+          <app-icon name="check" />
+          Register case
+        </app-button>
+      </div>
+    </section>
+
+    <aside class="panel cn-preview" aria-label="What will be registered" aria-live="polite">
+      @if (selected(); as t) {
+        <div class="cn-number" title="Issued when you register; may change if someone registers first.">
+          <span class="meta-label">Case number</span>
+          <strong>{{ t.nextCaseNumber ?? 'Not available' }}</strong>
+        </div>
+
+        <div class="cn-facts">
+          <div>
+            <span class="meta-label">Total duration</span>
+            <strong>{{ formatMinutes(t.totalSlaMinutes) }}</strong>
+          </div>
+          @if (totalFee() > 0) {
+            <div>
+              <span class="meta-label">Fees</span>
+              <strong>{{ totalFee() | number: '1.2-2' }}</strong>
+            </div>
+          }
+        </div>
+
+        @if (documents().length) {
+          <div class="cn-section">
+            <h2>Prerequisites</h2>
+            <p class="cn-doc-count">
+              <strong>{{ attachedCount() }} of {{ documents().length }}</strong> attached
+              @if (missingRequired().length) {
+                · <span class="cn-doc-missing">{{ missingRequired().length }} required missing</span>
+              }
+            </p>
+            <ul class="cn-files">
+              @for (d of documents(); track d.file.id) {
+                <li [class.done]="attached().has(d.file.id)">
+                  <app-icon [name]="attached().has(d.file.id) ? 'check-circle' : 'file-text'" aria-hidden="true" />
+                  <span>{{ d.file.name }}</span>
+                  <small>{{ d.required ? 'Required' : d.file.isRequired ? 'Later stage' : 'Optional' }}</small>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+
+        @if (t.customerObligations.length) {
+          <div class="cn-section">
+            <h2>Customer obligations</h2>
+            <ol class="cn-obligations">
+              @for (o of t.customerObligations; track $index) {
+                <li>{{ o }}</li>
+              }
+            </ol>
+          </div>
+        }
+
+        <div class="cn-section">
+          <h2>{{ t.hasSubcases ? 'Subcases created automatically' : 'Handled directly' }}</h2>
+          <ol class="cn-stages">
+            @for (g of stageGroups(); track g.order; let first = $first) {
+              <li>
+                <span class="cn-step" [class.first]="first">{{ $index + 1 }}</span>
+                <div class="cn-step-body">
+                  @for (s of g.stages; track s.name) {
+                    <div class="cn-stage">
+                      <strong>{{ s.name }}</strong>
+                      <span>{{ s.orgUnitType }} · {{ formatMinutes(s.slaMinutes) }}</span>
+                    </div>
+                  }
+                  @if (g.parallel) {
+                    <small>Runs in parallel</small>
+                  }
+                </div>
+              </li>
+            }
+          </ol>
+        </div>
+      } @else {
+        <div class="cn-preview-empty">
+          <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="layers" /></span>
+          <strong>Select a case</strong>
+        </div>
+      }
+    </aside>
+  </form>
+  <app-file-viewer #viewer />
+</div>

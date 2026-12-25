@@ -1,0 +1,72 @@
+<button
+  type="button"
+  class="ms-trigger input"
+  [class.is-open]="open()"
+  [class.is-placeholder]="!selectedOptions().length"
+  [attr.aria-label]="ariaLabel()"
+  aria-haspopup="listbox"
+  [attr.aria-expanded]="open()"
+  [attr.aria-controls]="panelId"
+  (click)="toggleOpen()"
+>
+  <span class="ms-summary">{{ summary() }}</span>
+  <app-icon [name]="open() ? 'chevron-up' : 'chevron-down'" aria-hidden="true" />
+</button>
+
+@if (open()) {
+  <div class="ms-panel" [id]="panelId">
+    @if (options().length > 6) {
+      <div class="ms-search">
+        <app-icon name="search" aria-hidden="true" />
+        <input
+          type="search"
+          placeholder="Search"
+          aria-label="Search options"
+          [value]="query()"
+          (input)="query.set($any($event.target).value)"
+        />
+      </div>
+    }
+    <ul class="ms-options" role="listbox" aria-multiselectable="true" [attr.aria-label]="ariaLabel()">
+      @for (option of filtered(); track option.value) {
+        <li role="option" [attr.aria-selected]="isChecked(option.value)">
+          <label class="ms-option" [class.is-checked]="isChecked(option.value)">
+            <input type="checkbox" [checked]="isChecked(option.value)" (change)="toggle(option.value)" />
+            <span class="ms-label">{{ option.label }}</span>
+            @if (option.hint) {
+              <span class="ms-hint">{{ option.hint }}</span>
+            }
+          </label>
+        </li>
+      } @empty {
+        <li class="ms-empty">No matches</li>
+      }
+    </ul>
+    <div class="ms-foot">
+      <span>{{ selectedOptions().length }} of {{ options().length }} selected</span>
+      <span class="ms-foot-actions">
+        @if (selectedOptions().length) {
+          <button type="button" class="ms-link" (click)="clear()">Clear</button>
+        }
+        <button type="button" class="ms-link ms-done" (click)="toggleOpen()">Done</button>
+      </span>
+    </div>
+  </div>
+}
+
+@if (selectedOptions().length) {
+  <ul class="ms-chips">
+    @for (option of selectedOptions(); track option.value) {
+      <li class="ms-chip">
+        <app-icon [name]="chipIcon()" aria-hidden="true" />
+        <span>{{ option.label }}</span>
+        @if (option.hint) {
+          <small>{{ option.hint }}</small>
+        }
+        <button type="button" (click)="remove(option.value)" [attr.aria-label]="'Remove ' + option.label" title="Remove">
+          <app-icon name="close" aria-hidden="true" />
+        </button>
+      </li>
+    }
+  </ul>
+}

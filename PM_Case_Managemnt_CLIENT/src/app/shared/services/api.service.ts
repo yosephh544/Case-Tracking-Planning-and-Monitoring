@@ -35,6 +35,13 @@ export class ApiService {
     return this.unwrap(this.http.delete<ApiResponse<T>>(this.url(path)));
   }
 
+  // Raw file download (e.g. a case document); the auth interceptor still attaches the token.
+  download(path: string): Observable<Blob> {
+    return this.http
+      .get(this.url(path), { responseType: 'blob' })
+      .pipe(catchError((err: unknown) => throwError(() => toApiError(err))));
+  }
+
   private url(path: string): string {
     return `${environment.apiUrl}${path}`;
   }

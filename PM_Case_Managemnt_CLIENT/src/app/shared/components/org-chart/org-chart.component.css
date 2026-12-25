@@ -1,0 +1,207 @@
+/* Page styles (moved from src/styles.css). This component uses ViewEncapsulation.None,
+   so these rules are unscoped like before but load only while the component is on screen. */
+
+.org-chart {
+  --org-line: var(--border-strong);
+  margin-top: 1.25rem;
+  padding: 0.5rem 0.25rem 0.75rem;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(circle at 50% 0%, var(--primary-softer), transparent 55%),
+    var(--surface-soft);
+  scrollbar-width: thin;
+}
+
+.org-node {
+  display: grid;
+  width: 224px;
+  gap: 0.55rem;
+  padding: 0.85rem 0.9rem;
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--ut, var(--border-strong));
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  animation: fade-up var(--t-base) var(--ease-out) both;
+  transition:
+    opacity var(--t-fast) ease,
+    transform var(--t-fast) var(--ease-out),
+    box-shadow var(--t-base) ease,
+    border-color var(--t-base) ease;
+}
+
+.org-node.is-dimmed {
+  opacity: 0.3;
+  box-shadow: none;
+}
+
+.org-node.is-dimmed:hover {
+  opacity: 0.85;
+}
+
+.org-node:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.org-node.is-root {
+  border-color: rgba(15, 139, 141, 0.35);
+  border-top-color: var(--accent);
+  background: linear-gradient(150deg, var(--surface) 58%, var(--accent-soft));
+}
+
+.org-node.has-band {
+  border-top-color: var(--band);
+  background: linear-gradient(160deg, var(--surface) 48%, var(--band-soft));
+}
+
+.org-node.band-good,
+.org-node.band-watch,
+.org-node.band-risk,
+.org-node.band-empty {
+  border-top-color: var(--band);
+}
+
+.org-node-head {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.org-node-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--ut-soft, var(--primary-soft));
+  color: var(--ut, var(--primary));
+  font-size: 17px;
+}
+
+.org-node.is-root .org-node-icon {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.org-node.has-band .org-node-icon {
+  background: var(--band-soft);
+  color: var(--band);
+}
+
+.org-node-title {
+  display: grid;
+  min-width: 0;
+  gap: 0.18rem;
+}
+
+.org-node-title strong {
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-size: 0.86rem;
+  font-weight: 750;
+  line-height: 1.25;
+}
+
+.org-type {
+  justify-self: start;
+  padding: 0.08rem 0.45rem;
+  border-radius: 6px;
+  background: var(--ut-soft, var(--surface-muted));
+  color: var(--ut, var(--text-secondary));
+  font-size: 0.67rem;
+  font-weight: 700;
+}
+
+.org-node-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding-top: 0.55rem;
+  border-top: 1px dashed var(--border);
+}
+
+.org-node-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.org-child-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 650;
+}
+
+.org-score-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.org-score {
+  color: var(--band);
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.org-score small {
+  font-size: 0.85rem;
+  font-weight: 750;
+}
+
+.org-progress {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--band) 16%, var(--surface-muted));
+}
+
+.org-progress span {
+  display: block;
+  height: 100%;
+  transform-origin: left center;
+  border-radius: inherit;
+  background: var(--band);
+  transition: transform var(--t-slow) var(--ease-out);
+}
+
+.org-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.55rem;
+  color: var(--muted);
+  font-size: 0.66rem;
+  line-height: 1.35;
+}
+
+.org-stats strong {
+  color: var(--text-secondary);
+  font-weight: 750;
+}
+
+.org-node-foot {
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+@media (max-width: 680px) {
+  .org-node {
+    width: 198px;
+  }
+
+}
