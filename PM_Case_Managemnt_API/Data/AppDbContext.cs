@@ -34,6 +34,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {
         builder.Properties<Enum>().HaveConversion<string>().HaveMaxLength(30);
+        // Version-100 collation knows Ethiopic letters; the older default ignores them,
+        // so different Amharic names compared (and indexed) as equal.
+        builder.Properties<string>().UseCollation("Latin1_General_100_CI_AS");
         // All times are stored as UTC; mark them UTC on read so JSON carries the "Z".
         builder.Properties<DateTime>().HaveConversion<UtcConverter>();
         builder.Properties<DateTime?>().HaveConversion<UtcConverter>();

@@ -6652,31 +6652,6 @@ body {
   gap: 0.4rem;
 }
 
-.case-types-page .ct-add-sub-btn {
-  display: inline-flex;
-  min-height: 32px;
-  align-items: center;
-  gap: 0.28rem;
-  padding: 0 0.68rem;
-  border: 1px solid color-mix(in srgb, var(--primary) 28%, transparent);
-  border-radius: 9px;
-  background: var(--primary-softer);
-  color: var(--primary-strong);
-  font-size: 0.76rem;
-  font-weight: 720;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color var(--t-fast) ease, border-color var(--t-fast) ease, color var(--t-fast) ease;
-}
-
-.case-types-page .ct-add-sub-btn app-icon { font-size: 14px; }
-
-.case-types-page .ct-add-sub-btn:hover {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: #fff;
-}
-
 .case-types-page .ct-subcase-pill {
   display: inline-flex;
   min-height: 28px;

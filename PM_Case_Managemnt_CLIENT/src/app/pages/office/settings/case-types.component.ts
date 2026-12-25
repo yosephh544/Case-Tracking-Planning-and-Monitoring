@@ -116,11 +116,6 @@ type DurationUnit = 'Minutes' | 'Hours' | 'Days';
                     </td>
                     <td class="actions">
                       <div class="ct-row-actions">
-                        <button type="button" class="ct-add-sub-btn" (click)="openSubcases(item, true)">
-                          <app-icon name="plus" aria-hidden="true" />
-                          Subcase
-                        </button>
-
                         <div class="budget-menu-wrap" (click)="$event.stopPropagation()">
                           <button
                             type="button"
@@ -663,7 +658,7 @@ export class CaseTypesComponent implements OnInit {
     this.editorDialog()?.nativeElement.close();
   }
 
-  async openSubcases(item: CaseType, openForm = false): Promise<void> {
+  async openSubcases(item: CaseType): Promise<void> {
     this.openMenuId.set(null);
     this.error.set(null);
     this.subError.set(null);
@@ -674,7 +669,6 @@ export class CaseTypesComponent implements OnInit {
     const dialog = this.subcaseDialog()?.nativeElement;
     if (dialog && !dialog.open) dialog.showModal();
     await this.loadSubcases(item.id);
-    if (openForm) this.startAddSubcase();
   }
 
   closeSubcases(): void {
