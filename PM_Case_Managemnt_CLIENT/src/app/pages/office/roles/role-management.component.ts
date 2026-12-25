@@ -1,5 +1,6 @@
-import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, inject, signal, viewChild, ViewEncapsulation } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Limits } from '../../../shared/limits';
 import { ApiError } from '../../../shared/models/api-response';
@@ -7,6 +8,7 @@ import { AdminRole, PermissionModule } from '../../../shared/models/admin.models
 import { OrgUnitType, OrgUnitTypeOptions } from '../../../shared/models/enums';
 import { IconName } from '../../../shared/components/icon/icon.component';
 import { ApiService } from '../../../shared/services/api.service';
+import { ConfirmService } from '../../../shared/services/confirm.service';
 
 export type RoleFilter = 'all' | 'active' | 'unassigned';
 export type ListTab = 'available' | 'assigned';
@@ -44,12 +46,14 @@ const ROLE_TONES: ToneName[] = ['violet', 'blue', 'teal', 'amber', 'rose'];
   standalone: false,
   templateUrl: './role-management.component.html',
   styleUrl: './role-management.component.css',
+  encapsulation: ViewEncapsulation.None,
 })
 export class RoleManagementComponent implements OnInit {
   private readonly api = inject(ApiService);
+  private readonly confirm = inject(ConfirmService);
+  private readonly router = inject(Router);
   private readonly createDialog = viewChild<ElementRef<HTMLDialogElement>>('createDialog');
   private readonly editDialog = viewChild<ElementRef<HTMLDialogElement>>('editDialog');
-  private readonly deleteDialog = viewChild<ElementRef<HTMLDialogElement>>('deleteDialog');
 
   readonly limits = Limits;
   readonly unitTypes = OrgUnitTypeOptions;
@@ -64,7 +68,6 @@ export class RoleManagementComponent implements OnInit {
   readonly saving = signal(false);
   readonly savingDetails = signal(false);
   readonly creating = signal(false);
-  readonly deleting = signal(false);
   readonly error = signal<string | null>(null);
   readonly createError = signal<string | null>(null);
   readonly editError = signal<string | null>(null);
@@ -79,7 +82,6 @@ export class RoleManagementComponent implements OnInit {
   // Selected role studio state (permissions persist immediately on Assign / Remove)
   readonly selectedRoleId = signal<string | null>(null);
   readonly activeTab = signal<ListTab>('available');
-  readonly roleToDelete = signal<AdminRole | null>(null);
   readonly availableSearch = signal('');
   readonly availableModule = signal<string>('all');
   readonly assignedSearch = signal('');
@@ -617,34 +619,31 @@ export class RoleManagementComponent implements OnInit {
     }
   }
 
-  askDelete(role: AdminRole): void {
+  async askDelete(role: AdminRole): Promise<void> {
     this.error.set(null);
     this.success.set(null);
-    this.roleToDelete.set(role);
-    this.deleteDialog()?.nativeElement.showModal();
-  }
 
-  closeDelete(): void {
-    this.deleteDialog()?.nativeElement.close();
-  }
-
-  async confirmDelete(): Promise<void> {
-    const role = this.roleToDelete();
-    if (!role) return;
-    this.deleting.set(true);
-    try {
-      await firstValueFrom(this.api.delete(`/v1/admin/roles/${role.id}`));
-      this.closeDelete();
-      const deletedSelected = this.selectedRoleId() === role.id;
-      this.success.set(`Role “${role.name}” deleted.`);
-      if (deletedSelected) this.selectedRoleId.set(null);
-      await this.load(deletedSelected);
-    } catch (e) {
-      this.closeDelete();
-      this.error.set(this.errorMessage(e, 'Could not delete this role.'));
-    } finally {
-      this.deleting.set(false);
+    if (role.userCount) {
+      const n = role.userCount;
+      const goToEmployees = await this.confirm.blocked({
+        title: `“${role.name}” is still in use`,
+        text: `Assigned to ${n} ${n === 1 ? 'employee' : 'employees'}. Remove it on the Employees page first.`,
+        actionText: 'Employees',
+      });
+      if (goToEmployees) await this.router.navigateByUrl('/office/users');
+      return;
     }
+
+    const deleted = await this.confirm.confirmDelete({
+      title: `Delete “${role.name}”?`,
+      action: () => firstValueFrom(this.api.delete(`/v1/admin/roles/${role.id}`)),
+      errorMessage: e => this.errorMessage(e, 'Could not delete this role.'),
+    });
+    if (!deleted) return;
+    const deletedSelected = this.selectedRoleId() === role.id;
+    this.success.set(`Role “${role.name}” deleted.`);
+    if (deletedSelected) this.selectedRoleId.set(null);
+    await this.load(deletedSelected);
   }
 
   // Presentation helpers

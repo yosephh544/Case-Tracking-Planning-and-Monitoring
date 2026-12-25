@@ -1,0 +1,10 @@
+
+<button
+  class="theme-toggle"
+  type="button"
+  [attr.aria-label]="theme.theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
+  [attr.aria-pressed]="theme.theme() === 'dark'"
+  (click)="theme.toggle()"
+>
+  <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" />
+</button>

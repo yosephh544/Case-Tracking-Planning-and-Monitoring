@@ -1,0 +1,87 @@
+import { Injectable } from '@angular/core';
+import Swal, { SweetAlertIcon } from 'sweetalert2';
+
+export interface ConfirmActionOptions {
+  title: string;
+  text?: string;
+  confirmText: string;
+  /** danger: red button, warning icon, Cancel focused. primary: blue button, question icon. */
+  tone?: 'danger' | 'primary';
+  icon?: SweetAlertIcon;
+  /** Runs while the alert shows a spinner; a thrown error is shown inside the alert. */
+  action: () => Promise<unknown>;
+  errorMessage: (error: unknown) => string;
+  /** Render inside this element, e.g. an open modal <dialog> (the top layer hides anything outside it). */
+  target?: HTMLElement | null;
+}
+
+export type ConfirmDeleteOptions = Omit<ConfirmActionOptions, 'confirmText' | 'tone'> & { confirmText?: string };
+
+@Injectable({ providedIn: 'root' })
+export class ConfirmService {
+  /** Resolves true once the action has succeeded, false if the user cancelled. */
+  async confirmAction(options: ConfirmActionOptions): Promise<boolean> {
+    const danger = (options.tone ?? 'danger') === 'danger';
+    const result = await Swal.fire({
+      title: options.title,
+      text: options.text,
+      icon: options.icon ?? (danger ? 'warning' : 'question'),
+      showCancelButton: true,
+      confirmButtonText: options.confirmText,
+      cancelButtonText: 'Cancel',
+      reverseButtons: true,
+      focusCancel: danger,
+      buttonsStyling: false,
+      heightAuto: false,
+      target: options.target ?? 'body',
+      customClass: {
+        popup: 'app-swal',
+        confirmButton: `app-swal-btn ${danger ? 'app-swal-danger' : 'app-swal-primary'}`,
+        cancelButton: 'app-swal-btn app-swal-cancel',
+      },
+      showLoaderOnConfirm: true,
+      allowOutsideClick: () => !Swal.isLoading(),
+      preConfirm: async () => {
+        try {
+          await options.action();
+          return true;
+        } catch (e) {
+          Swal.showValidationMessage(options.errorMessage(e));
+          return false;
+        }
+      },
+    });
+    return result.isConfirmed;
+  }
+
+  confirmDelete(options: ConfirmDeleteOptions): Promise<boolean> {
+    return this.confirmAction({
+      ...options,
+      text: options.text ?? 'This cannot be undone.',
+      confirmText: options.confirmText ?? 'Delete',
+      tone: 'danger',
+    });
+  }
+
+  /** Explains why something cannot be done yet. Resolves true if the user picks the follow-up action. */
+  async blocked(options: { title: string; text: string; actionText: string; target?: HTMLElement | null }): Promise<boolean> {
+    const result = await Swal.fire({
+      title: options.title,
+      text: options.text,
+      icon: 'info',
+      showCancelButton: true,
+      confirmButtonText: options.actionText,
+      cancelButtonText: 'Close',
+      reverseButtons: true,
+      buttonsStyling: false,
+      heightAuto: false,
+      target: options.target ?? 'body',
+      customClass: {
+        popup: 'app-swal',
+        confirmButton: 'app-swal-btn app-swal-primary',
+        cancelButton: 'app-swal-btn app-swal-cancel',
+      },
+    });
+    return result.isConfirmed;
+  }
+}

@@ -1,0 +1,101 @@
+
+<div class="page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">Configuration</p>
+      <h1>Organization settings</h1>
+      <p>Organization details used across the system.</p>
+    </div>
+  </header>
+
+  <div class="settings-grid">
+    <section class="panel editor" aria-labelledby="org-settings-title">
+      <div class="panel-heading">
+        <div class="heading-with-icon">
+          <span class="icon-tile tone-blue" aria-hidden="true"><app-icon name="building" /></span>
+          <div>
+            <p class="eyebrow">Organization profile</p>
+            <h2 id="org-settings-title">Details</h2>
+          </div>
+        </div>
+      </div>
+
+      <form class="stack" [formGroup]="form" (ngSubmit)="save()" novalidate>
+        @if (error()) {
+          <app-alert type="error">{{ error() }}</app-alert>
+        }
+        @if (notice()) {
+          <app-alert type="success">{{ notice() }}</app-alert>
+        }
+
+        <app-form-field
+          label="Organization name"
+          icon="building"
+          formControlName="name"
+          autocomplete="organization"
+          [maxlength]="limits.name"
+        />
+        <app-form-field
+          label="Organization code"
+          icon="hash"
+          formControlName="code"
+          hint="Used in case numbers. It can't be changed."
+        />
+        <app-form-field
+          label="SMS sender ID"
+          icon="message"
+          formControlName="smsSenderId"
+          autocomplete="off"
+          [maxlength]="limits.smsSenderId"
+          [patternMessage]="'Use up to ' + limits.smsSenderId + ' letters, digits or spaces.'"
+          hint="The name customers see as the SMS sender."
+        />
+
+        <div class="form-actions">
+          <app-button type="submit" [loading]="saving()">
+            <app-icon name="save" />
+            Save settings
+          </app-button>
+        </div>
+      </form>
+    </section>
+
+    <aside class="panel preview-card" aria-labelledby="sms-preview-title">
+      <div class="preview-head">
+        <span class="icon-tile tone-teal" aria-hidden="true"><app-icon name="message" /></span>
+        <div>
+          <p class="eyebrow">SMS identity</p>
+          <h2 id="sms-preview-title">Sender preview</h2>
+          <p>How customers will recognise your organization in their messages.</p>
+        </div>
+      </div>
+
+      <div class="phone" aria-live="polite">
+        <div class="phone-top">
+          <span class="sender-pill">
+            <app-icon name="message" />
+            {{ preview().smsSenderId || 'Sender ID' }}
+          </span>
+          <span class="live-chip">Live preview</span>
+        </div>
+        <div class="bubble">
+          <p>Hello, this is <strong>{{ preview().name || 'your organization' }}</strong>.</p>
+          <p>Your request has been received and our team will keep you updated.</p>
+        </div>
+        <span class="bubble-meta">
+          Sample message · {{ preview().smsSenderId ? 'sent as ' + preview().smsSenderId : 'set a sender ID to preview it' }}
+        </span>
+      </div>
+
+      <div class="preview-note">
+        <app-icon name="info" />
+        <p>Case numbers include the organization code <code>{{ preview().code || '—' }}</code>.</p>
+      </div>
+
+      <a class="text-action preview-link" routerLink="/office/config/sms-templates">
+        Configure SMS templates
+        <app-icon name="arrow-right" />
+      </a>
+    </aside>
+  </div>
+</div>

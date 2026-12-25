@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ViewEncapsulation } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { PublicAccessService } from '../../../auth/public-access.service';
@@ -10,6 +10,7 @@ import { ApiError } from '../../../shared/models/api-response';
   standalone: false,
   templateUrl: './track.component.html',
   styleUrl: './track.component.css',
+  encapsulation: ViewEncapsulation.None,
 })
 export class TrackComponent {
   private readonly publicAccess = inject(PublicAccessService);

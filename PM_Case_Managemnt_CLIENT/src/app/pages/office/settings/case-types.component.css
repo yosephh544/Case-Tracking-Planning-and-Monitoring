@@ -1,0 +1,336 @@
+/* Page styles (moved from src/styles.css). This component uses ViewEncapsulation.None,
+   so these rules are unscoped like before but load only while the component is on screen. */
+
+.muted {
+  color: var(--muted);
+}
+
+.form-grid .span-2 {
+  grid-column: 1 / -1;
+}
+
+.budget-page .budget-status-active {
+  border-color: color-mix(in srgb, var(--success) 25%, transparent);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.budget-page .budget-status-closed {
+  border-color: var(--border);
+  background: var(--surface-muted);
+  color: var(--muted);
+}
+
+/* Case types extras (reuses .budget-page layout & three-dot menu) */
+.case-types-page .ct-toolbar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.case-types-page .ct-year-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.28rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.case-types-page .ct-year-pill app-icon { font-size: 15px; }
+
+.case-types-page .ct-year-missing {
+  border-color: color-mix(in srgb, var(--warning) 30%, transparent);
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.case-types-page .ct-code-chip {
+  padding: 0.16rem 0.55rem;
+  border-radius: 7px;
+  background: var(--primary-soft);
+  border-color: color-mix(in srgb, var(--primary) 22%, transparent);
+  color: var(--primary-strong);
+  font-weight: 750;
+  letter-spacing: 0.04em;
+}
+
+.case-types-page .ct-number-preview {
+  padding: 0.16rem 0.55rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.case-types-page .ct-preview-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+
+.case-types-page .ct-preview-label {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 680;
+}
+
+.case-types-page .ct-preview-value {
+  padding: 0.2rem 0.6rem;
+  border-color: color-mix(in srgb, var(--primary) 26%, transparent);
+  background: var(--primary-softer);
+  color: var(--primary-strong);
+  font-size: 0.88rem;
+  font-weight: 750;
+  letter-spacing: 0.03em;
+}
+
+.case-types-page .ct-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.case-types-page .ct-subcase-pill {
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-soft);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: border-color var(--t-fast) ease, background-color var(--t-fast) ease, color var(--t-fast) ease;
+}
+
+.case-types-page .ct-subcase-pill app-icon { font-size: 13px; color: var(--accent); }
+
+.case-types-page .ct-subcase-pill:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+
+.case-types-page .ct-subcase-dialog {
+  width: min(94vw, 680px);
+  max-height: min(88vh, 760px);
+}
+
+.case-types-page .ct-subcase-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.case-types-page .ct-sub-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.case-types-page .ct-sub-body {
+  display: grid;
+  gap: 1rem;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.case-types-page .ct-sub-form {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-soft);
+}
+
+.case-types-page .ct-sub-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.case-types-page .ct-sub-list {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.case-types-page .ct-sub-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface);
+}
+
+.case-types-page .ct-order-badge {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  font-size: 0.76rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.case-types-page .ct-order-skel {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+.case-types-page .ct-sub-copy {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 0.25rem;
+}
+
+.case-types-page .ct-sub-copy strong {
+  color: var(--text);
+  font-size: 0.88rem;
+  font-weight: 720;
+  overflow-wrap: anywhere;
+}
+
+.case-types-page .ct-sub-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.case-types-page .ct-meta-pill {
+  padding: 0.06rem 0.48rem;
+  border-radius: var(--radius-pill);
+  background: var(--ut-soft, var(--surface-muted));
+  color: var(--ut, var(--text-secondary));
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.case-types-page .ct-sub-actions {
+  display: inline-flex;
+  gap: 0.3rem;
+}
+
+.case-types-page .ct-del-btn:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.case-types-page .ct-sub-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.45rem;
+  padding: 2rem 1rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.case-types-page .ct-sub-empty strong {
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.case-types-page .ct-type-dialog {
+  width: min(94vw, 560px);
+  max-height: min(90vh, 760px);
+}
+
+.case-types-page .ct-type-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.case-types-page .ct-type-body {
+  overflow-y: auto;
+  max-height: 68vh;
+}
+
+.case-types-page .ct-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.case-types-page .ct-textarea {
+  resize: vertical;
+  min-height: 76px;
+  line-height: 1.45;
+  font-size: 0.85rem;
+}
+
+.case-types-page .ct-sla-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.14rem 0.55rem;
+  border-radius: var(--radius-pill);
+  background: var(--violet-soft);
+  color: var(--violet);
+  font-size: 0.74rem;
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.case-types-page .ct-sla-pill app-icon { font-size: 13px; }
+
+.case-types-page .ct-sla-inline { background: var(--violet-soft); color: var(--violet); font-variant-numeric: tabular-nums; }
+
+.case-types-page .ct-fee-pill { background: var(--warning-soft); color: var(--warning); font-variant-numeric: tabular-nums; }
+
+.case-types-page .ct-sub-title-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.case-types-page .ct-duration-inputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px;
+  gap: 0.45rem;
+}
+
+.case-types-page .ct-charter-summary {
+  display: grid;
+  gap: 0.85rem;
+  padding: 0.9rem 1rem;
+  border: 1px dashed var(--border-strong);
+  border-radius: 14px;
+  background: var(--surface-soft);
+}
+
+.case-types-page .ct-charter-summary h4 {
+  margin: 0 0 0.35rem;
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 760;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.case-types-page .ct-charter-summary ul {
+  margin: 0;
+  padding-left: 1.15rem;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}

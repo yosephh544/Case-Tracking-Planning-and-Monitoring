@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, ViewEncapsulation } from '@angular/core';
 import { AuthService } from '../../../auth/auth.service';
 import { IconName } from '../../../shared/components/icon/icon.component';
 import { Permissions } from '../../../shared/models/enums';
@@ -20,30 +20,9 @@ export const CONFIG_TABS: readonly ConfigTab[] = [
 @Component({
   selector: 'app-configuration',
   standalone: false,
-  template: `
-    <div class="config-shell">
-      <nav class="config-tabs-card" aria-label="Configuration sections">
-        <div class="config-tabs" role="tablist">
-          @for (tab of visibleTabs(); track tab.route) {
-            <a
-              class="config-tab"
-              [routerLink]="tab.route"
-              routerLinkActive="active"
-              ariaCurrentWhenActive="page"
-              role="tab"
-            >
-              <app-icon [name]="tab.icon" aria-hidden="true" />
-              <span>{{ tab.label }}</span>
-            </a>
-          }
-        </div>
-      </nav>
-
-      <div class="config-body">
-        <router-outlet />
-      </div>
-    </div>
-  `,
+  templateUrl: './configuration.component.html',
+  styleUrl: './configuration.component.css',
+  encapsulation: ViewEncapsulation.None,
 })
 export class ConfigurationComponent {
   private readonly auth = inject(AuthService);

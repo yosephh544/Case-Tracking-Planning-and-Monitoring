@@ -1,0 +1,128 @@
+
+<div class="page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">Configuration</p>
+      <h1>SMS templates</h1>
+      <p>Text sent to customers at each step. Placeholders are filled in when the SMS is sent.</p>
+    </div>
+  </header>
+
+  @if (error()) {
+    <app-alert type="error">{{ error() }}</app-alert>
+  }
+
+  @if (loading()) {
+    <section class="panel" aria-busy="true" aria-label="Loading SMS templates">
+      @for (row of [1, 2, 3]; track row) {
+        <div class="template-card" aria-hidden="true">
+          <div class="card-head">
+            <span class="skeleton skel-tile"></span>
+            <div class="skeleton-lines">
+              <span class="skeleton skeleton-line line-title"></span>
+              <span class="skeleton skeleton-line line-sub"></span>
+            </div>
+          </div>
+          <span class="skeleton skel-body"></span>
+        </div>
+      }
+    </section>
+  } @else {
+    @for (t of drafts(); track t.key; let i = $index) {
+      <section class="panel template-card" [attr.aria-labelledby]="'sms-' + i" [style.animation-delay.ms]="i * 45">
+        <div class="panel-heading card-head">
+          <div class="title-group">
+            <span class="icon-tile tone-amber" aria-hidden="true"><app-icon name="message" /></span>
+            <div>
+              <h2 [id]="'sms-' + i">{{ t.description }}</h2>
+              <p class="meta">
+                <code>{{ t.key }}</code>
+                <span [class]="'badge ' + (t.isCustomized ? 'badge-info' : 'badge')">
+                  {{ t.isCustomized ? 'Customized' : 'Default text' }}
+                </span>
+              </p>
+            </div>
+          </div>
+          <label class="switch">
+            <span class="switch-label">Send this SMS</span>
+            <input
+              type="checkbox"
+              role="switch"
+              [checked]="t.isActive"
+              [disabled]="t.saving"
+              (change)="patch(t.key, { isActive: $any($event.target).checked, message: null })"
+            />
+            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+          </label>
+        </div>
+
+        <div class="editor-wrap">
+          <label class="field-label" [for]="'body-' + i">Message text</label>
+          <textarea
+            class="input body"
+            rows="3"
+            [attr.maxlength]="limits.smsBody"
+            [id]="'body-' + i"
+            [value]="t.body"
+            [disabled]="t.saving"
+            (input)="patch(t.key, { body: $any($event.target).value, message: null })"
+          ></textarea>
+
+          <div class="meter-row">
+            <div class="meter" aria-hidden="true">
+              <span
+                class="meter-fill"
+                [class.warn]="t.body.length >= limits.smsBody * 0.85"
+                [class.full]="t.body.length >= limits.smsBody"
+                [style.width.%]="Math.min(100, (t.body.length / limits.smsBody) * 100)"
+              ></span>
+            </div>
+            <span class="field-hint counter" [class.over]="t.body.length >= limits.smsBody">
+              {{ t.body.length }} / {{ limits.smsBody }} characters · about {{ segments(t.body) }} SMS
+            </span>
+          </div>
+
+          @if (t.placeholders.length) {
+            <div class="placeholders">
+              <span class="field-hint">Placeholders:</span>
+              @for (p of t.placeholders; track p) {
+                <button
+                  class="placeholder-chip"
+                  type="button"
+                  [disabled]="t.saving"
+                  [attr.aria-label]="'Insert placeholder ' + p"
+                  (click)="insertPlaceholder(t, p)"
+                >
+                  <app-icon name="plus" />{{ p }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="foot">
+          <span class="field-hint">
+            <app-icon name="shield-check" />
+            Placeholders are filled automatically when the SMS is sent.
+          </span>
+          <app-button type="button" [loading]="t.saving" (click)="save(t)">
+            <app-icon name="save" />
+            Save template
+          </app-button>
+        </div>
+
+        @if (t.message) {
+          <app-alert [type]="t.failed ? 'error' : 'success'">{{ t.message }}</app-alert>
+        }
+      </section>
+    } @empty {
+      <section class="panel">
+        <div class="empty-state">
+          <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="inbox" /></span>
+          <strong>No SMS templates</strong>
+          <p>There are no SMS templates available to configure.</p>
+        </div>
+      </section>
+    }
+  }
+</div>

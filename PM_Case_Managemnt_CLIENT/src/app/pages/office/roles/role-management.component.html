@@ -718,29 +718,4 @@
     </form>
   </dialog>
 
-  <!-- Delete confirmation dialog -->
-  <dialog #deleteDialog class="confirm-dialog" aria-labelledby="delete-title" (close)="roleToDelete.set(null)">
-    @if (roleToDelete(); as role) {
-      <div class="confirm-body">
-        <span class="icon-tile tone-danger" aria-hidden="true"><app-icon name="alert-circle" /></span>
-        <div>
-          <h2 id="delete-title">Delete “{{ role.name }}”?</h2>
-          @if (role.userCount) {
-            <p>Assigned to {{ role.userCount }} {{ role.userCount === 1 ? 'employee' : 'employees' }}. Remove it on the Employees page first.</p>
-          } @else {
-            <p>This cannot be undone.</p>
-          }
-        </div>
-      </div>
-      <div class="form-actions">
-        @if (role.userCount) {
-          <app-button variant="outline" (click)="closeDelete()">Close</app-button>
-          <a class="btn btn-primary" routerLink="/office/users" (click)="closeDelete()">Employees</a>
-        } @else {
-          <app-button variant="outline" (click)="closeDelete()">Keep</app-button>
-          <app-button variant="danger" [loading]="deleting()" (click)="confirmDelete()">Delete</app-button>
-        }
-      </div>
-    }
-  </dialog>
 </div>

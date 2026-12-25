@@ -1,0 +1,196 @@
+
+<div class="office-shell">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  @if (menuOpen()) {
+    <button class="nav-scrim" type="button" aria-label="Close navigation" (click)="closeNav()"></button>
+  }
+
+  <aside class="sidebar" [class.sidebar-open]="menuOpen()" id="office-sidebar">
+    <div class="sidebar-brand">
+      <app-brand link="/office" tone="light" subtitle="Staff portal" />
+      <button class="sidebar-close" type="button" aria-label="Close navigation" (click)="closeNav()">
+        <app-icon name="close" />
+      </button>
+    </div>
+
+    <nav class="side-navigation" aria-label="Staff portal">
+      <span class="nav-heading">Workspace</span>
+      <a
+        routerLink="/office"
+        routerLinkActive="nav-active"
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{ exact: true }"
+        (click)="closeNav()"
+      >
+        <span class="nav-icon" aria-hidden="true"><app-icon name="dashboard" /></span>
+        <span>Overview</span>
+      </a>
+
+      @if (hasAny(permissions.CaseView, permissions.CaseCreate, permissions.CaseDecide, permissions.WorkflowManage)) {
+        <span class="nav-heading nav-heading-spaced">Case management</span>
+      }
+      @if (auth.hasPermission(permissions.CaseView)) {
+        <a
+          routerLink="/office/cases"
+          routerLinkActive="nav-active"
+          ariaCurrentWhenActive="page"
+          [routerLinkActiveOptions]="{ exact: true }"
+          (click)="closeNav()"
+        >
+          <span class="nav-icon" aria-hidden="true"><app-icon name="file-text" /></span>
+          <span>Cases</span>
+        </a>
+      }
+      @if (auth.hasPermission(permissions.CaseCreate)) {
+        <a routerLink="/office/cases/new" routerLinkActive="nav-active" ariaCurrentWhenActive="page" (click)="closeNav()">
+          <span class="nav-icon" aria-hidden="true"><app-icon name="plus" /></span>
+          <span>New case</span>
+        </a>
+      }
+      @if (auth.hasPermission(permissions.CaseDecide)) {
+        <a routerLink="/office/cases/queue" routerLinkActive="nav-active" ariaCurrentWhenActive="page" (click)="closeNav()">
+          <span class="nav-icon" aria-hidden="true"><app-icon name="inbox" /></span>
+          <span>My queue</span>
+        </a>
+      }
+
+      @if (hasAny(permissions.UserView, permissions.OrgUnitManage, permissions.ReportView, permissions.RoleManage)) {
+        <span class="nav-heading nav-heading-spaced">People &amp; access</span>
+      }
+      @if (auth.hasPermission(permissions.UserView)) {
+        <a routerLink="/office/users" routerLinkActive="nav-active" ariaCurrentWhenActive="page" (click)="closeNav()">
+          <span class="nav-icon" aria-hidden="true"><app-icon name="users" /></span>
+          <span>Employees</span>
+        </a>
+      }
+      @if (auth.hasPermission(permissions.OrgUnitManage)) {
+        <a routerLink="/office/organization" routerLinkActive="nav-active" ariaCurrentWhenActive="page" (click)="closeNav()">
+          <span class="nav-icon" aria-hidden="true"><app-icon name="building" /></span>
+          <span>Organization units</span>
+        </a>
+      }
+      @if (auth.hasPermission(permissions.ReportView)) {
+        <a routerLink="/office/reports" routerLinkActive="nav-active" ariaCurrentWhenActive="page" (click)="closeNav()">
+          <span class="nav-icon" aria-hidden="true"><app-icon name="activity" /></span>
+          <span>Performance report</span>
+        </a>
+      }
+      @if (auth.hasPermission(permissions.RoleManage)) {
+        <a routerLink="/office/roles" routerLinkActive="nav-active" ariaCurrentWhenActive="page" (click)="closeNav()">
+          <span class="nav-icon" aria-hidden="true"><app-icon name="shield-check" /></span>
+          <span>Roles &amp; permissions</span>
+        </a>
+      }
+
+      @if (hasAny(permissions.WorkflowManage, permissions.SmsTemplateManage, permissions.TenantManage, permissions.AuditView)) {
+        <span class="nav-heading nav-heading-spaced">System</span>
+      }
+      @if (hasAny(permissions.WorkflowManage, permissions.SmsTemplateManage, permissions.TenantManage)) {
+        <a routerLink="/office/config" routerLinkActive="nav-active" ariaCurrentWhenActive="page" (click)="closeNav()">
+          <span class="nav-icon" aria-hidden="true"><app-icon name="settings" /></span>
+          <span>Configuration</span>
+        </a>
+      }
+      @if (auth.hasPermission(permissions.AuditView)) {
+        <a routerLink="/office/audit-log" routerLinkActive="nav-active" ariaCurrentWhenActive="page" (click)="closeNav()">
+          <span class="nav-icon" aria-hidden="true"><app-icon name="history" /></span>
+          <span>Audit log</span>
+        </a>
+      }
+    </nav>
+
+    <div class="sidebar-bottom">
+      @if (auth.user(); as user) {
+        <div class="scope-card">
+          <span class="scope-icon" aria-hidden="true"><app-icon name="building" /></span>
+          <div>
+            <small>Organization unit</small>
+            <strong>{{ user.orgUnitName }}</strong>
+          </div>
+        </div>
+      }
+      <div class="security-note">
+        <span class="security-indicator" aria-hidden="true"></span>
+        <span>Secure staff workspace</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-shell">
+    <header class="topbar">
+      <button
+        #menuToggle
+        class="menu-toggle"
+        type="button"
+        aria-label="Open navigation"
+        aria-controls="office-sidebar"
+        [attr.aria-expanded]="menuOpen()"
+        (click)="toggleNav()"
+      >
+        <app-icon name="menu" />
+      </button>
+      <div class="page-context">
+        <span class="context-overline">{{ pageContext().eyebrow }}</span>
+        <strong>{{ pageContext().title }}</strong>
+      </div>
+      <div class="topbar-actions">
+        <app-theme-toggle />
+        <div class="topbar-status"><span aria-hidden="true"></span> Staff portal</div>
+      </div>
+      @if (auth.user(); as user) {
+        <div class="account" #account>
+          <button
+            #accountToggle
+            class="account-toggle"
+            type="button"
+            aria-label="Account menu"
+            aria-controls="account-menu"
+            [attr.aria-expanded]="accountOpen()"
+            (click)="accountOpen.set(!accountOpen())"
+          >
+            <span class="avatar" aria-hidden="true">
+              {{ initials(user.fullName) }}
+              <span class="online-dot"></span>
+            </span>
+            <span class="account-copy">
+              <strong>{{ user.fullName }}</strong>
+              <small>{{ user.roles[0] || user.orgUnitName }}</small>
+            </span>
+            <app-icon class="chevron" name="chevron-down" />
+          </button>
+          @if (accountOpen()) {
+            <div class="account-menu" id="account-menu">
+              <div class="account-details">
+                <span class="avatar" aria-hidden="true">{{ initials(user.fullName) }}</span>
+                <div class="account-detail-copy">
+                  <strong>{{ user.fullName }}</strong>
+                  <span>{{ user.username }}</span>
+                </div>
+              </div>
+              <div class="account-meta">
+                <span><app-icon name="building" />{{ user.orgUnitName }}</span>
+                @if (user.roles.length) {
+                  <span><app-icon name="shield-check" />{{ user.roles.join(', ') }}</span>
+                }
+              </div>
+              <div class="account-actions">
+                <a class="account-action" routerLink="/office/change-password" (click)="accountOpen.set(false)">
+                  <span class="action-icon" aria-hidden="true"><app-icon name="key" /></span>
+                  <span><strong>Change password</strong><small>Update your sign-in password</small></span>
+                </a>
+                <button class="account-action account-sign-out" type="button" (click)="auth.logout()">
+                  <span class="action-icon" aria-hidden="true"><app-icon name="logout" /></span>
+                  <span><strong>Log out</strong><small>End this staff session</small></span>
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </header>
+
+    <main class="content" id="main-content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

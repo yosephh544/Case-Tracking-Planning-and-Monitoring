@@ -1,0 +1,189 @@
+
+<div class="page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">Configuration</p>
+      <h1>Audit log</h1>
+      <p>Every change to employees, roles, units and settings. Entries can't be edited or deleted.</p>
+    </div>
+    <span class="readonly-chip"><app-icon name="lock" />Read-only trail</span>
+  </header>
+
+  @if (error()) {
+    <app-alert type="error">{{ error() }}</app-alert>
+  }
+
+  <section class="panel filter-panel" aria-label="Audit log filters">
+    <form class="filter-grid" role="search" (submit)="$event.preventDefault(); apply({ search: term.value.trim() })">
+      <label class="field filter-search">
+        <span class="field-label">Search</span>
+        <div class="search-box">
+          <app-icon name="search" />
+          <input #term id="a-search" class="input" type="search" placeholder="Person or record id" [attr.maxlength]="limits.search" />
+        </div>
+      </label>
+      <label class="field">
+        <span class="field-label">Record type</span>
+        <select id="a-type" class="input" (change)="apply({ entityType: $any($event.target).value })">
+          <option value="">All record types</option>
+          @for (t of entityTypes(); track t) {
+            <option [value]="t">{{ t }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span class="field-label">From</span>
+        <input id="a-from" class="input" type="date" (change)="apply({ from: $any($event.target).value })" />
+      </label>
+      <label class="field">
+        <span class="field-label">To</span>
+        <input id="a-to" class="input" type="date" (change)="apply({ to: $any($event.target).value })" />
+      </label>
+      <div class="filter-action">
+        <app-button variant="outline" type="submit" [block]="true">
+          <app-icon name="filter" />
+          Apply filters
+        </app-button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="list-heading">
+      <div class="heading-with-icon">
+        <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="history" /></span>
+        <div>
+          <h2>Recorded activity</h2>
+          @if (result(); as r) {
+            <p>{{ r.totalCount }} {{ r.totalCount === 1 ? 'entry' : 'entries' }} found</p>
+          } @else {
+            <p>Loading recorded activity…</p>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="table-wrap" [attr.aria-busy]="loading()">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">When</th>
+            <th scope="col">Who</th>
+            <th scope="col">Action</th>
+            <th scope="col">Record</th>
+            <th scope="col">Changes</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading()) {
+            @for (row of skeletonRows; track row) {
+              <tr aria-hidden="true">
+                <td><span class="skeleton skeleton-line w-when"></span></td>
+                <td>
+                  <div class="who-cell">
+                    <span class="skeleton avatar-skel"></span>
+                    <div class="skeleton-lines">
+                      <span class="skeleton skeleton-line w-name"></span>
+                      <span class="skeleton skeleton-line w-ip"></span>
+                    </div>
+                  </div>
+                </td>
+                <td><span class="skeleton skeleton-line w-pill"></span></td>
+                <td>
+                  <div class="skeleton-lines">
+                    <span class="skeleton skeleton-line w-entity"></span>
+                    <span class="skeleton skeleton-line w-id"></span>
+                  </div>
+                </td>
+                <td><span class="skeleton skeleton-line w-btn"></span></td>
+              </tr>
+            }
+          } @else {
+            @for (a of result()?.items; track a.id) {
+              <tr [class.is-open]="open() === a.id">
+                <td class="when">
+                  <span class="date-cell">
+                    <app-icon name="clock" />
+                    {{ a.createdAt | date: 'medium' }}
+                  </span>
+                </td>
+                <td>
+                  <div class="who-cell">
+                    @if (a.actorName) {
+                      <span class="avatar" aria-hidden="true">{{ initials(a.actorName) }}</span>
+                    } @else {
+                      <span class="avatar avatar-system" aria-hidden="true"><app-icon name="bolt" /></span>
+                    }
+                    <div class="who-copy">
+                      <span class="primary-text">{{ a.actorName ?? 'System' }}</span>
+                      @if (a.ipAddress) {
+                        <span class="secondary-text">{{ a.ipAddress }}</span>
+                      }
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <span [class]="'status action-pill ' + actionTone(a.action)">
+                    <span class="status-dot"></span>{{ a.action }}
+                  </span>
+                </td>
+                <td>
+                  <div class="record-cell">
+                    <span class="primary-text">{{ a.entityType }}</span>
+                    <code class="entity-id">{{ a.entityId }}</code>
+                  </div>
+                </td>
+                <td class="changes-cell">
+                  @if (a.changes) {
+                    <button
+                      type="button"
+                      class="table-action change-toggle"
+                      [attr.aria-expanded]="open() === a.id"
+                      [attr.aria-controls]="'changes-' + a.id"
+                      (click)="open.set(open() === a.id ? null : a.id)"
+                    >
+                      <app-icon [name]="open() === a.id ? 'chevron-up' : 'chevron-down'" />
+                      {{ open() === a.id ? 'Hide' : 'Show' }}
+                    </button>
+                  } @else {
+                    <span class="secondary-text">No details</span>
+                  }
+                </td>
+              </tr>
+              @if (open() === a.id) {
+                <tr class="changes-row" [id]="'changes-' + a.id">
+                  <td colspan="5">
+                    <div class="changes-box">
+                      <div class="changes-head">
+                        <span class="icon-tile tone-blue" aria-hidden="true"><app-icon name="file-text" /></span>
+                        <div>
+                          <strong>Change details</strong>
+                          <span>{{ a.action }} · {{ a.entityType }}</span>
+                        </div>
+                      </div>
+                      <pre tabindex="0">{{ pretty(a.changes) }}</pre>
+                    </div>
+                  </td>
+                </tr>
+              }
+            } @empty {
+              <tr>
+                <td colspan="5" class="empty-row">
+                  <div class="empty-state">
+                    <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="inbox" /></span>
+                    <strong>No entries found</strong>
+                    <p>Try a different search term, record type, or date range.</p>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (result(); as r) {
+      <app-pagination [page]="r.page" [pageSize]="r.pageSize" [totalCount]="r.totalCount" (pageChange)="apply({ page: $event })" />
+    }
+  </section>
+</div>
