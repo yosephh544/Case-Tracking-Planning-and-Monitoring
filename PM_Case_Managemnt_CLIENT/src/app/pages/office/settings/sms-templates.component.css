@@ -361,31 +361,7 @@ app-sms-templates .sms-text {
 
 app-sms-templates .sms-compose-foot {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-app-sms-templates .sms-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-
-app-sms-templates .sms-chip {
-  padding: 0.2rem 0.55rem;
-  border: 1px dashed var(--border-strong);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--text-secondary);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.72rem;
-  cursor: pointer;
-}
-
-app-sms-templates .sms-chip:hover {
-  border-color: var(--primary);
-  color: var(--primary);
+  justify-content: flex-end;
 }
 
 app-sms-templates .sms-count {

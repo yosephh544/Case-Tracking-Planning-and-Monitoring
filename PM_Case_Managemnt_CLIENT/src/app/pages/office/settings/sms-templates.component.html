@@ -320,7 +320,7 @@
         <div class="sms-grid">
           <label class="field">
             <span class="field-label">Event</span>
-            <select class="input" formControlName="eventKey" [class.invalid]="eventError()" (change)="onEventOrLanguageChange()">
+            <select class="input" formControlName="eventKey" [class.invalid]="eventError()" (change)="onSelectionChange()">
               <option value="" disabled>Select event</option>
               @for (e of overview()?.events ?? []; track e.key) {
                 <option [value]="e.key">{{ e.name }}</option>
@@ -338,7 +338,7 @@
 
           <label class="field">
             <span class="field-label">Case type</span>
-            <select class="input" formControlName="caseTypeId">
+            <select class="input" formControlName="caseTypeId" (change)="onSelectionChange()">
               <option value="">All case types</option>
               @for (c of overview()?.caseTypes ?? []; track c.id) {
                 <option [value]="c.id">{{ c.name }}</option>
@@ -383,7 +383,6 @@
           </div>
           <div class="sms-compose">
             <textarea
-              #box
               class="input sms-text"
               rows="4"
               formControlName="body"
@@ -397,11 +396,6 @@
             </div>
           </div>
           <div class="sms-compose-foot">
-            <div class="sms-chips">
-              @for (p of selectedEvent()?.placeholders ?? []; track p) {
-                <button type="button" class="sms-chip" [title]="'Insert ' + p" (click)="insertPlaceholder(p, box)">{{ p }}</button>
-              }
-            </div>
             <span class="sms-count" [class.over]="body().length >= limits.smsBody">
               {{ body().length }}/{{ limits.smsBody }} · {{ bodySegments().parts }} SMS{{ bodySegments().unicode ? ' · Unicode' : '' }}
             </span>

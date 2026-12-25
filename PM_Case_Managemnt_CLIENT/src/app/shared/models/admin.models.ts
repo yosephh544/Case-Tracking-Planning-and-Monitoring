@@ -100,6 +100,13 @@ export interface SmsOverview {
   templates: SmsTemplate[];
 }
 
+/** Suggested name and message the API composes for an event, case type and language. */
+export interface SmsTemplateDraft {
+  name: string;
+  body: string;
+  placeholders: string[];
+}
+
 export interface SmsTestResult {
   sent: boolean;
   isLive: boolean;

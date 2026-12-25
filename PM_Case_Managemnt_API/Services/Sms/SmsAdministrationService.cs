@@ -83,6 +83,21 @@ public sealed class SmsAdministrationService(
     }
 
     // Sends the (unsaved) text right away with sample values, so admins can check wording and the gateway.
+    public async Task<SmsTemplateDraftDto> DraftAsync(string eventKey, Guid? caseTypeId, Language language, CancellationToken ct)
+    {
+        var evt = SmsCatalog.Find(eventKey) ?? throw new AppException("Unknown SMS event.", StatusCodes.Status400BadRequest);
+        var name = evt.Name;
+        if (caseTypeId is { } id)
+        {
+            var caseType = await db.CaseTypes.AsNoTracking().Where(t => t.Id == id).Select(t => t.Name).FirstOrDefaultAsync(ct)
+                ?? throw new AppException("Case type not found.", StatusCodes.Status400BadRequest);
+            name = $"{name} – {caseType}";
+        }
+        if (language == Language.Amharic) name += " (Amharic)";
+        if (name.Length > FieldLimits.Name) name = name[..FieldLimits.Name];
+        return new SmsTemplateDraftDto(name, evt.DefaultFor(language), evt.Placeholders);
+    }
+
     public async Task<SmsTestResultDto> SendTestAsync(SmsTestRequest r, CancellationToken ct)
     {
         var evt = SmsCatalog.Find(r.EventKey) ?? throw new AppException("Select the event this SMS is for.");

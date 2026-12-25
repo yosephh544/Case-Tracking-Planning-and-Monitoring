@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using PM_Case_Managemnt_API.DTOS.Auth;
 using PM_Case_Managemnt_API.DTOS.Common;
 using PM_Case_Managemnt_API.Helpers.Security;
+using PM_Case_Managemnt_API.Models.Common;
 using PM_Case_Managemnt_API.Services.Sms;
 
 namespace PM_Case_Managemnt_API.Controllers.Common;
@@ -14,6 +15,12 @@ public sealed class SmsController(SmsAdministrationService sms) : ControllerBase
     [HttpGet("sms-templates")]
     public async Task<ActionResult<ApiResponse<SmsOverviewDto>>> Overview(CancellationToken ct) =>
         ApiResponse<SmsOverviewDto>.Ok(await sms.GetOverviewAsync(ct));
+
+    // Suggested name and message for the chosen event, case type and language.
+    [HttpGet("sms-templates/draft")]
+    public async Task<ActionResult<ApiResponse<SmsTemplateDraftDto>>> Draft(
+        [FromQuery] string eventKey, [FromQuery] Guid? caseTypeId, [FromQuery] Language language, CancellationToken ct) =>
+        ApiResponse<SmsTemplateDraftDto>.Ok(await sms.DraftAsync(eventKey, caseTypeId, language, ct));
 
     [HttpPost("sms-templates")]
     public async Task<ActionResult<ApiResponse<SmsTemplateDto>>> Create(SmsTemplateRequest request, CancellationToken ct) =>

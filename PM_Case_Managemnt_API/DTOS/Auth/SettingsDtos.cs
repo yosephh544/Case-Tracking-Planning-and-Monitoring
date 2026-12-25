@@ -42,6 +42,8 @@ public sealed class SmsTestRequest
     [Required, MaxLength(FieldLimits.SmsBody)] public string Body { get; set; } = "";
 }
 
+public sealed record SmsTemplateDraftDto(string Name, string Body, IReadOnlyList<string> Placeholders);
+
 public sealed record SmsTestResultDto(bool Sent, bool IsLive, string Provider, string PhoneNumber, string Body, string? Error);
 
 public sealed class SmsMessageQuery : PagedRequest

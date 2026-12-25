@@ -15,7 +15,7 @@ import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { Examples, Limits, smsSegments } from '../../../shared/limits';
 import { ApiError, PagedResult } from '../../../shared/models/api-response';
-import { SmsEvent, SmsMessage, SmsOverview, SmsStatus, SmsTemplate, SmsTestResult } from '../../../shared/models/admin.models';
+import { SmsEvent, SmsMessage, SmsOverview, SmsStatus, SmsTemplate, SmsTemplateDraft, SmsTestResult } from '../../../shared/models/admin.models';
 import { Language, LanguageLabel } from '../../../shared/models/enums';
 import { ApiService } from '../../../shared/services/api.service';
 import { ConfirmService } from '../../../shared/services/confirm.service';
@@ -94,7 +94,10 @@ export class SmsTemplatesComponent implements OnInit {
   });
   readonly body = computed(() => this.formValue().body);
   readonly language = computed(() => this.formValue().language);
-  readonly defaultText = computed(() => this.selectedEvent()?.defaultBodies[this.language()] ?? '');
+  // The API's suggestion for the current event, case type and language.
+  readonly draft = signal<SmsTemplateDraft | null>(null);
+  readonly defaultText = computed(() => this.draft()?.body ?? '');
+  private draftRequest = 0;
   readonly preview = computed(() => this.render(this.body(), this.language()));
   readonly bodySegments = computed(() => smsSegments(this.preview()));
   readonly isActive = computed(() => this.formValue().isActive);
@@ -188,25 +191,34 @@ export class SmsTemplatesComponent implements OnInit {
     this.openDialog();
   }
 
-  // Picking an event or language fills the matching default text (and name) unless the admin wrote their own.
-  onEventOrLanguageChange(): void {
-    const evt = this.selectedEvent();
-    if (!evt) return;
-    const language = this.form.controls.language.value;
-    const events = this.overview()?.events ?? [];
-    const body = this.form.controls.body.value.trim();
-    const isSomeDefault = events.some((e) => this.languages.some((l) => e.defaultBodies[l] === body));
-    if (!body || isSomeDefault) this.form.controls.body.setValue(evt.defaultBodies[language]);
-    const name = this.form.controls.name.value.trim();
-    const isSomeDefaultName = events.some((e) => name === e.name || name === `${e.name} (Amharic)`);
-    if (!name || isSomeDefaultName) {
-      this.form.controls.name.setValue(language === Language.Amharic ? `${evt.name} (Amharic)` : evt.name);
+  // Picking an event, case type or language asks the API for the matching name and message.
+  // They replace the current ones only while those are still a suggestion, never the admin's own text.
+  async onSelectionChange(): Promise<void> {
+    const { eventKey, caseTypeId, language } = this.form.getRawValue();
+    const previous = this.draft();
+    const request = ++this.draftRequest;
+    if (!eventKey) {
+      this.draft.set(null);
+      return;
+    }
+    try {
+      const next = await firstValueFrom(
+        this.api.get<SmsTemplateDraft>('/v1/admin/sms-templates/draft', { eventKey, caseTypeId: caseTypeId || null, language }),
+      );
+      if (request !== this.draftRequest) return;
+      this.draft.set(next);
+      const body = this.form.controls.body.value.trim();
+      if (!body || body === previous?.body) this.form.controls.body.setValue(next.body);
+      const name = this.form.controls.name.value.trim();
+      if (!name || name === previous?.name) this.form.controls.name.setValue(next.name);
+    } catch {
+      if (request === this.draftRequest) this.draft.set(null);
     }
   }
 
   setLanguage(language: Language): void {
     this.form.controls.language.setValue(language);
-    this.onEventOrLanguageChange();
+    void this.onSelectionChange();
   }
 
   useDefaultText(): void {
@@ -214,22 +226,6 @@ export class SmsTemplatesComponent implements OnInit {
     if (text) this.form.controls.body.setValue(text);
   }
 
-  // Inserts at the caret so the sentence can be built in order.
-  insertPlaceholder(placeholder: string, box: HTMLTextAreaElement): void {
-    const start = box.selectionStart ?? box.value.length;
-    const end = box.selectionEnd ?? start;
-    const before = box.value.slice(0, start);
-    const after = box.value.slice(end);
-    const pad = before && !/\s$/.test(before) ? ' ' : '';
-    const next = `${before}${pad}${placeholder}${after}`;
-    if (next.length > Limits.smsBody) return;
-    this.form.controls.body.setValue(next);
-    const caret = start + pad.length + placeholder.length;
-    setTimeout(() => {
-      box.focus();
-      box.setSelectionRange(caret, caret);
-    });
-  }
 
   closeEditor(): void {
     this.editorDialog()?.nativeElement.close();
@@ -426,6 +422,8 @@ export class SmsTemplatesComponent implements OnInit {
   }
 
   private openDialog(): void {
+    this.draft.set(null);
+    void this.onSelectionChange();
     this.testOpen.set(false);
     this.testResult.set(null);
     const dialog = this.editorDialog()?.nativeElement;
