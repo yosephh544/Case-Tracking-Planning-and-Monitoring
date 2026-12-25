@@ -140,6 +140,8 @@ public sealed partial class CaseTypeAdministrationService(AppDbContext db)
         var hasIssuedNumbers = await db.CaseNumberSequences.AnyAsync(s => s.CaseTypeId == id && s.LastNumber > 0, ct);
         if (hasIssuedNumbers)
             throw new AppException("This case type already issued case numbers. Deactivate it instead.", StatusCodes.Status409Conflict);
+        if (await db.SmsTemplates.AnyAsync(t => t.CaseTypeId == id, ct))
+            throw new AppException("SMS templates use this case type. Change or delete them first.", StatusCodes.Status409Conflict);
 
         db.CaseTypeRequiredFiles.RemoveRange(await db.CaseTypeRequiredFiles.Where(l => l.CaseTypeId == id).ToListAsync(ct));
         db.CaseTypes.Remove(entity);

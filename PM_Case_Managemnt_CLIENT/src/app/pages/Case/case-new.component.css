@@ -454,3 +454,11 @@
   background: var(--primary-soft);
   color: var(--primary);
 }
+
+.cn-language {
+  margin-top: 0.9rem;
+}
+
+.cn-language .cn-segmented {
+  width: fit-content;
+}

@@ -10,6 +10,8 @@ public class Client : TenantEntity
     [MaxLength(FieldLimits.NationalId)] public required string NationalId { get; set; }
     [MaxLength(FieldLimits.Name)] public required string FullName { get; set; }
     [MaxLength(FieldLimits.PhoneNumber)] public required string PhoneNumber { get; set; }
+    // The language their SMS are sent in.
+    public Language Language { get; set; } = Language.Amharic;
 }
 
 // Minimal case row so the public portal can verify Case Number + National ID.

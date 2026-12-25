@@ -25,3 +25,6 @@ public enum RequiredFileType { Pdf, Image, Word, Excel, Any }
 
 // Outbox state of one SMS: queued, accepted by the gateway, or given up after the last retry.
 public enum SmsStatus { Pending, Sent, Failed }
+
+// Language of an SMS template, and the one an applicant wants their SMS in.
+public enum Language { Amharic, English }

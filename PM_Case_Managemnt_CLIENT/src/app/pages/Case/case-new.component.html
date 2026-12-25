@@ -85,6 +85,17 @@
             [maxlength]="limits.mobileInput"
           />
         </div>
+        <div class="field cn-language">
+          <span class="field-label">SMS language</span>
+          <div class="cn-segmented" role="radiogroup" aria-label="SMS language">
+            @for (l of languages; track l) {
+              <label class="cn-segment" [class.active]="language() === l">
+                <input type="radio" formControlName="language" [value]="l" />
+                {{ languageLabel[l] }}
+              </label>
+            }
+          </div>
+        </div>
       </div>
 
       @if (documents().length) {

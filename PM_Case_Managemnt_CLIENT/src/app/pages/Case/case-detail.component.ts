@@ -7,7 +7,7 @@ import { ApiError } from '../../shared/models/api-response';
 import { Examples, Limits } from '../../shared/limits';
 import { ethiopianMobile, idNumber, normalizeEthiopianMobile, personName } from '../../shared/validators';
 import { AuthService } from '../../auth/auth.service';
-import { CaseSource, CaseStatusLabel, Permissions, SubcaseAction, SubcaseStatus } from '../../shared/models/enums';
+import { CaseSource, CaseStatusLabel, Language, LanguageLabel, Permissions, SubcaseAction, SubcaseStatus } from '../../shared/models/enums';
 import { ApiService } from '../../shared/services/api.service';
 import { ConfirmService } from '../../shared/services/confirm.service';
 import {
@@ -108,7 +108,10 @@ export class CaseDetailComponent {
       nonNullable: true,
       validators: [Validators.maxLength(Limits.phoneNumber), ethiopianMobile],
     }),
+    language: new FormControl<Language>(Language.Amharic, { nonNullable: true }),
   });
+  readonly languages = [Language.Amharic, Language.English];
+  readonly languageLabel = LanguageLabel;
 
   constructor() {
     const tick = setInterval(() => this.now.set(Date.now()), 30_000);
@@ -244,6 +247,7 @@ export class CaseDetailComponent {
       fullName: c.clientName ?? '',
       nationalId: c.clientNationalId ?? '',
       phoneNumber: c.clientPhoneNumber ?? '',
+      language: c.clientLanguage ?? Language.Amharic,
     });
     this.editError.set(null);
     this.syncRequired();
@@ -272,6 +276,7 @@ export class CaseDetailComponent {
           fullName: v.fullName.trim(),
           nationalId: v.nationalId.trim(),
           phoneNumber: normalizeEthiopianMobile(v.phoneNumber) ?? v.phoneNumber.trim(),
+          language: v.language,
           rowVersion: c.rowVersion,
         }),
       );
@@ -286,7 +291,8 @@ export class CaseDetailComponent {
 
   // All three are required for an external case, or once any one is filled on an internal case.
   private syncRequired(): void {
-    const controls = Object.values(this.applicantForm.controls);
+    const { fullName, nationalId, phoneNumber } = this.applicantForm.controls;
+    const controls = [fullName, nationalId, phoneNumber];
     const needed = this.applicantRequired() || controls.some((x) => x.value.trim());
     for (const control of controls) {
       if (needed) control.addValidators(Validators.required);

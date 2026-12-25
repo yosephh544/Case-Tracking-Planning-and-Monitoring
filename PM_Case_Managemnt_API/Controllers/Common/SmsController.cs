@@ -15,13 +15,24 @@ public sealed class SmsController(SmsAdministrationService sms) : ControllerBase
     public async Task<ActionResult<ApiResponse<SmsOverviewDto>>> Overview(CancellationToken ct) =>
         ApiResponse<SmsOverviewDto>.Ok(await sms.GetOverviewAsync(ct));
 
-    [HttpPut("sms-templates/{key}")]
-    public async Task<ActionResult<ApiResponse<SmsTemplateDto>>> Save(string key, SmsTemplateRequest request, CancellationToken ct) =>
-        ApiResponse<SmsTemplateDto>.Ok(await sms.SaveTemplateAsync(key, request, ct), "Template saved.");
+    [HttpPost("sms-templates")]
+    public async Task<ActionResult<ApiResponse<SmsTemplateDto>>> Create(SmsTemplateRequest request, CancellationToken ct) =>
+        ApiResponse<SmsTemplateDto>.Ok(await sms.CreateTemplateAsync(request, ct), "Template created.");
 
-    [HttpPost("sms-templates/{key}/test")]
-    public async Task<ActionResult<ApiResponse<SmsTestResultDto>>> Test(string key, SmsTestRequest request, CancellationToken ct) =>
-        ApiResponse<SmsTestResultDto>.Ok(await sms.SendTestAsync(key, request, ct));
+    [HttpPut("sms-templates/{id:guid}")]
+    public async Task<ActionResult<ApiResponse<SmsTemplateDto>>> Update(Guid id, SmsTemplateRequest request, CancellationToken ct) =>
+        ApiResponse<SmsTemplateDto>.Ok(await sms.UpdateTemplateAsync(id, request, ct), "Template saved.");
+
+    [HttpDelete("sms-templates/{id:guid}")]
+    public async Task<ActionResult<ApiResponse<object>>> Delete(Guid id, CancellationToken ct)
+    {
+        await sms.DeleteTemplateAsync(id, ct);
+        return ApiResponse<object>.Ok(new { }, "Template deleted.");
+    }
+
+    [HttpPost("sms-templates/test")]
+    public async Task<ActionResult<ApiResponse<SmsTestResultDto>>> Test(SmsTestRequest request, CancellationToken ct) =>
+        ApiResponse<SmsTestResultDto>.Ok(await sms.SendTestAsync(request, ct));
 
     [HttpGet("sms-messages")]
     public async Task<ActionResult<ApiResponse<PagedResult<SmsMessageDto>>>> Messages([FromQuery] SmsMessageQuery query, CancellationToken ct) =>

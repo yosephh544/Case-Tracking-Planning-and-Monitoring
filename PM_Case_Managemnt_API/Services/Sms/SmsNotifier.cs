@@ -19,8 +19,16 @@ public sealed class SmsNotifier(AppDbContext db)
         var phone = SmsCatalog.ToInternational(client?.PhoneNumber);
         if (client is null || phone is null) return;
 
-        var template = await db.SmsTemplates.AsNoTracking().FirstOrDefaultAsync(t => t.Key == eventKey, ct);
-        if (template is { IsActive: false }) return;
+        // The applicant's language comes first, then a template for this case type over the general one.
+        // A template in the other language is used only when none exists in theirs; none at all means no SMS.
+        var language = client.Language;
+        var template = await db.SmsTemplates.AsNoTracking()
+            .Where(t => t.IsActive && t.EventKey == eventKey && (t.CaseTypeId == null || t.CaseTypeId == record.CaseTypeId))
+            .OrderBy(t => t.Language != language)
+            .ThenBy(t => t.CaseTypeId == null)
+            .ThenBy(t => t.CreatedAt)
+            .FirstOrDefaultAsync(ct);
+        if (template is null) return;
 
         var serviceName = record.CaseType?.Name
             ?? (record.CaseTypeId is { } typeId
@@ -36,11 +44,11 @@ public sealed class SmsNotifier(AppDbContext db)
             ["{case_number}"] = record.CaseNumber,
             ["{service_name}"] = serviceName,
             ["{customer_name}"] = client.FullName,
-            ["{status}"] = SmsCatalog.StatusText(record.Status),
+            ["{status}"] = SmsCatalog.StatusText(record.Status, template.Language),
             ["{reason}"] = reason ?? "",
             ["{organization}"] = organization,
         };
-        var body = SmsCatalog.Render(template?.Body ?? evt.DefaultBody, values);
+        var body = SmsCatalog.Render(template.Body, values);
         if (body.Length == 0) return;
 
         db.SmsMessages.Add(new SmsMessage

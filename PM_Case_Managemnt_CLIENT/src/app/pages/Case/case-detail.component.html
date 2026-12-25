@@ -167,6 +167,12 @@
                 <dd><a class="cd-tel" [href]="'tel:' + c.clientPhoneNumber">{{ c.clientPhoneNumber }}</a></dd>
               </div>
             }
+            @if (c.clientLanguage) {
+              <div>
+                <dt>SMS language</dt>
+                <dd>{{ languageLabel[c.clientLanguage] }}</dd>
+              </div>
+            }
             <div>
               <dt>Time spent</dt>
               <dd>
@@ -385,6 +391,14 @@
             [placeholder]="examples.phoneNumber"
             [maxlength]="limits.mobileInput"
           />
+          <label class="field">
+            <span class="field-label">SMS language</span>
+            <select class="input" formControlName="language">
+              @for (l of languages; track l) {
+                <option [value]="l">{{ languageLabel[l] }}</option>
+              }
+            </select>
+          </label>
         </div>
 
         <div class="budget-dialog-foot">

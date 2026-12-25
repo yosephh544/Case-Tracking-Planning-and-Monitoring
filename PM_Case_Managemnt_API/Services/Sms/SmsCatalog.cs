@@ -7,7 +7,11 @@ namespace PM_Case_Managemnt_API.Services.Sms;
 // raises them; the text is configurable per organization.
 public static partial class SmsCatalog
 {
-    public sealed record SmsEvent(string Key, string Description, string Trigger, string DefaultBody);
+    public sealed record SmsEvent(
+        string Key, string Name, string Trigger, string DefaultBody, string DefaultBodyAmharic, IReadOnlyList<string> Placeholders)
+    {
+        public string DefaultFor(Language language) => language == Language.Amharic ? DefaultBodyAmharic : DefaultBody;
+    }
 
     public const string Submitted = "case.submitted";
     public const string Accepted = "case.accepted";
@@ -16,35 +20,67 @@ public static partial class SmsCatalog
     public const string Rejected = "case.rejected";
     public const string Completed = "case.completed";
 
+    private static readonly string[] Common = ["{case_number}", "{service_name}", "{customer_name}", "{status}", "{organization}"];
+    private static readonly string[] WithReason = [.. Common, "{reason}"];
+
     public static readonly SmsEvent[] Events =
     [
         new(Submitted, "Request submitted", "When an external case is registered",
-            "Your request {case_number} for {service_name} has been received. Use this number to track it."),
+            "Your request {case_number} for {service_name} has been received. Use this number to track it.",
+            "ለ{service_name} ያቀረቡት ጥያቄ {case_number} ደርሶናል። ሂደቱን ለመከታተል ይህን ቁጥር ይጠቀሙ።", Common),
         new(Accepted, "Request accepted", "When a handler starts work on the case",
-            "Your request {case_number} has been accepted and is now {status}."),
+            "Your request {case_number} has been accepted and is now {status}.",
+            "ጥያቄዎ {case_number} ተቀባይነት አግኝቶ {status} ነው።", Common),
         new(InfoRequested, "More information needed", "When a subcase is returned to the applicant",
-            "We need more information for {case_number}: {reason}"),
+            "We need more information for {case_number}: {reason}",
+            "ለጥያቄዎ {case_number} ተጨማሪ መረጃ ያስፈልጋል፦ {reason}", WithReason),
         new(Approved, "Request approved", "When the last subcase is approved",
-            "Good news: your request {case_number} has been approved."),
+            "Good news: your request {case_number} has been approved.",
+            "ጥያቄዎ {case_number} ጸድቋል።", Common),
         new(Rejected, "Request rejected", "When the case is rejected",
-            "Your request {case_number} was not approved. Reason: {reason}"),
+            "Your request {case_number} was not approved. Reason: {reason}",
+            "ጥያቄዎ {case_number} አልጸደቀም። ምክንያት፦ {reason}", WithReason),
         new(Completed, "Request completed", "When staff close an approved case",
-            "Your request {case_number} is complete. Thank you."),
+            "Your request {case_number} is complete. Thank you.",
+            "ጥያቄዎ {case_number} ተጠናቋል። እናመሰግናለን።", Common),
     ];
 
-    public static readonly string[] Placeholders =
-        ["{case_number}", "{service_name}", "{customer_name}", "{status}", "{reason}", "{organization}"];
+    public static readonly string[] Placeholders = WithReason;
+
+    public static string NameFor(SmsEvent e, Language language) =>
+        language == Language.Amharic ? $"{e.Name} (Amharic)" : e.Name;
+
+    /// <summary>One active, general template per event and language: what a new organization starts with.</summary>
+    public static IEnumerable<SmsTemplate> DefaultTemplates(Guid tenantId) =>
+        Events.SelectMany(e => Enum.GetValues<Language>().Select(l => new SmsTemplate
+        {
+            TenantId = tenantId,
+            Name = NameFor(e, l),
+            EventKey = e.Key,
+            Language = l,
+            Body = e.DefaultFor(l),
+        }));
 
     // Shown in the editor preview and used for test messages.
-    public static readonly IReadOnlyDictionary<string, string> SampleValues = new Dictionary<string, string>
-    {
-        ["{case_number}"] = "2019-EC-0001",
-        ["{service_name}"] = "New water connection",
-        ["{customer_name}"] = "Abebe Kebede",
-        ["{status}"] = "in progress",
-        ["{reason}"] = "Please bring a copy of your kebele ID.",
-        ["{organization}"] = "Water Utility",
-    };
+    public static IReadOnlyDictionary<string, string> SampleValues(Language language) => language == Language.Amharic
+        ? new Dictionary<string, string>
+        {
+            ["{case_number}"] = "2019-EC-0001",
+            ["{service_name}"] = "አዲስ የውሃ መስመር",
+            ["{customer_name}"] = "አበበ ከበደ",
+            ["{status}"] = StatusText(CaseStatus.InProgress, Language.Amharic),
+            ["{reason}"] = "የቀበሌ መታወቂያ ቅጂ ይዘው ይምጡ።",
+            ["{organization}"] = "የውሃ አገልግሎት",
+        }
+        : new Dictionary<string, string>
+        {
+            ["{case_number}"] = "2019-EC-0001",
+            ["{service_name}"] = "New water connection",
+            ["{customer_name}"] = "Abebe Kebede",
+            ["{status}"] = StatusText(CaseStatus.InProgress, Language.English),
+            ["{reason}"] = "Please bring a copy of your kebele ID.",
+            ["{organization}"] = "Water Utility",
+        };
 
     [GeneratedRegex(@"\{[^{}]*\}")]
     public static partial Regex PlaceholderRegex();
@@ -61,17 +97,28 @@ public static partial class SmsCatalog
         return ExtraSpaces().Replace(text, " ").Trim();
     }
 
-    // How the applicant reads the case status.
-    public static string StatusText(CaseStatus status) => status switch
-    {
-        CaseStatus.Submitted => "received",
-        CaseStatus.InProgress => "in progress",
-        CaseStatus.PendingClient => "waiting for your response",
-        CaseStatus.Approved => "approved",
-        CaseStatus.Rejected => "not approved",
-        CaseStatus.Completed => "completed",
-        _ => "closed",
-    };
+    // How the applicant reads the case status, in their language.
+    public static string StatusText(CaseStatus status, Language language) => language == Language.Amharic
+        ? status switch
+        {
+            CaseStatus.Submitted => "ደርሷል",
+            CaseStatus.InProgress => "በሂደት ላይ",
+            CaseStatus.PendingClient => "ምላሽዎን በመጠባበቅ ላይ",
+            CaseStatus.Approved => "ጸድቋል",
+            CaseStatus.Rejected => "አልጸደቀም",
+            CaseStatus.Completed => "ተጠናቋል",
+            _ => "ተዘግቷል",
+        }
+        : status switch
+        {
+            CaseStatus.Submitted => "received",
+            CaseStatus.InProgress => "in progress",
+            CaseStatus.PendingClient => "waiting for your response",
+            CaseStatus.Approved => "approved",
+            CaseStatus.Rejected => "not approved",
+            CaseStatus.Completed => "completed",
+            _ => "closed",
+        };
 
     // Stored mobiles are 09XXXXXXXX / 07XXXXXXXX; gateways want 2519XXXXXXXX.
     public static string? ToInternational(string? phone)

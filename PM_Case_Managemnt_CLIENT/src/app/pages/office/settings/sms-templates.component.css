@@ -1,12 +1,18 @@
-/* ---------- Top bar: gateway, sender, tabs ---------- */
-.sms-bar {
-  display: flex;
+/* Encapsulation is off (the page reuses the global budget-page table, menu and dialog styles),
+   so every rule here is scoped to the component tag. */
+
+/* ---------- Header: gateway, sender, tabs ---------- */
+app-sms-templates .page-heading {
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.6rem 1.1rem;
+  gap: 0.75rem;
 }
 
-.sms-gateway {
+app-sms-templates .sms-spacer {
+  flex: 1;
+}
+
+app-sms-templates .sms-gateway {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
@@ -16,51 +22,49 @@
   font-weight: 700;
 }
 
-.sms-gateway.live {
+app-sms-templates .sms-gateway.live {
   background: var(--success-soft);
   color: var(--success);
 }
 
-.sms-gateway.test {
+app-sms-templates .sms-gateway.test {
   background: var(--warning-soft);
   color: var(--warning);
 }
 
-.sms-dot {
+app-sms-templates .sms-dot {
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
   background: currentColor;
 }
 
-.sms-sender,
-.sms-active {
+app-sms-templates .sms-sender {
   color: var(--muted);
   font-size: 0.82rem;
   font-weight: 600;
 }
 
-.sms-sender strong {
+app-sms-templates .sms-sender strong {
   margin-left: 0.3rem;
   color: var(--text);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-.sms-sender a {
+app-sms-templates .sms-sender a {
   margin-left: 0.3rem;
   color: var(--primary);
 }
 
-.sms-tabs {
+app-sms-templates .sms-tabs {
   display: inline-flex;
-  margin-left: auto;
   padding: 0.25rem;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--surface);
 }
 
-.sms-tabs button {
+app-sms-templates .sms-tabs button {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
@@ -75,131 +79,133 @@
   cursor: pointer;
 }
 
-.sms-tabs button.active {
+app-sms-templates .sms-tabs button.active {
   background: var(--primary-soft);
   color: var(--primary-strong);
 }
 
-/* ---------- Template rows ---------- */
-.sms-list {
-  padding: 0.4rem 0;
+/* ---------- Tables ---------- */
+app-sms-templates .budget-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
-.sms-row {
-  display: grid;
-  gap: 0.85rem;
-  padding: 0.85rem 1.25rem;
-  border-bottom: 1px solid var(--border);
+app-sms-templates .sms-select {
+  width: auto;
+  min-width: 10rem;
+  min-height: 40px;
+  font-size: 0.86rem;
 }
 
-.sms-row:last-child {
-  border-bottom: 0;
+app-sms-templates .sms-muted {
+  color: var(--muted);
 }
 
-.sms-row.editing {
+app-sms-templates .sms-nowrap {
+  white-space: nowrap;
+}
+
+app-sms-templates .sms-event {
+  white-space: nowrap;
+}
+
+app-sms-templates .sms-body-cell {
+  max-width: 24rem;
+}
+
+app-sms-templates .sms-body-text {
+  display: block;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+app-sms-templates .sms-body-cell small {
+  font-size: 0.74rem;
+}
+
+app-sms-templates tr.sms-off .budget-name,
+app-sms-templates tr.sms-off .sms-body-text {
+  color: var(--muted);
+}
+
+app-sms-templates .sms-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+app-sms-templates .sms-lang {
+  display: inline-flex;
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+app-sms-templates .sms-lang-amharic {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+app-sms-templates .sms-lang-english {
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+}
+
+app-sms-templates .sms-segmented {
+  display: inline-flex;
+  width: fit-content;
+  padding: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
   background: var(--surface-soft);
 }
 
-.sms-row-head {
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-  min-width: 0;
-}
-
-.sms-row-title {
-  display: flex;
-  flex: 0 0 13.5rem;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-}
-
-.sms-row-title strong {
-  overflow: hidden;
-  font-size: 0.9rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.sms-row-title .badge {
-  min-height: 22px;
-  padding: 0.1rem 0.5rem;
-  font-size: 0.68rem;
-}
-
-.sms-row.off .sms-row-title strong,
-.sms-row.off .sms-row-body {
-  color: var(--muted);
-}
-
-.sms-row-body {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  color: var(--text-secondary);
-  font-size: 0.86rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.sms-row-meta,
-.sms-trigger {
-  color: var(--muted);
-  font-size: 0.78rem;
-  white-space: nowrap;
-}
-
-.sms-trigger {
-  margin-left: auto;
-}
-
-.sms-icon-btn {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
+app-sms-templates .sms-segment {
+  padding: 0.4rem 1rem;
   border: 0;
-  border-radius: var(--radius-xs);
+  border-radius: 9px;
   background: transparent;
-  color: var(--muted);
-  font-size: 16px;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 650;
   cursor: pointer;
 }
 
-.sms-icon-btn.bordered {
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-}
-
-.sms-icon-btn:hover:not(:disabled),
-.sms-icon-btn:focus-visible {
-  background: var(--primary-soft);
-  color: var(--primary);
+app-sms-templates .sms-segment.active {
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+  color: var(--primary-strong);
 }
 
 /* Small switch */
-.sms-switch {
+app-sms-templates .sms-switch {
   position: relative;
   display: inline-flex;
-  flex: none;
+  align-items: center;
+  gap: 0.5rem;
   cursor: pointer;
 }
 
-.sms-switch input {
+app-sms-templates .sms-switch input {
   position: absolute;
-  inset: 0;
+  width: 2.1rem;
+  height: 1.2rem;
   margin: 0;
   opacity: 0;
   cursor: pointer;
 }
 
-.sms-switch-track {
+app-sms-templates .sms-switch-track {
   display: inline-flex;
+  flex: none;
   width: 2.1rem;
   height: 1.2rem;
   padding: 2px;
@@ -208,7 +214,7 @@
   transition: background 0.15s;
 }
 
-.sms-switch-track span {
+app-sms-templates .sms-switch-track span {
   width: calc(1.2rem - 4px);
   height: calc(1.2rem - 4px);
   border-radius: 50%;
@@ -217,174 +223,30 @@
   transition: transform 0.15s;
 }
 
-.sms-switch input:checked + .sms-switch-track {
+app-sms-templates .sms-switch input:checked + .sms-switch-track {
   background: var(--success);
 }
 
-.sms-switch input:checked + .sms-switch-track span {
+app-sms-templates .sms-switch input:checked + .sms-switch-track span {
   transform: translateX(0.9rem);
 }
 
-.sms-switch input:focus-visible + .sms-switch-track {
+app-sms-templates .sms-switch input:focus-visible + .sms-switch-track {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
-.sms-switch input:disabled + .sms-switch-track {
+app-sms-templates .sms-switch input:disabled + .sms-switch-track {
   opacity: 0.6;
 }
 
-/* ---------- Editor ---------- */
-.sms-editor {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 17rem;
-  gap: 1rem;
-}
-
-.sms-compose {
-  display: grid;
-  gap: 0.5rem;
-}
-
-.sms-text {
-  min-height: 6rem;
-  resize: vertical;
-  font-size: 0.9rem;
-  line-height: 1.5;
-}
-
-.sms-compose-foot {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.sms-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-
-.sms-chip {
-  padding: 0.2rem 0.55rem;
-  border: 1px dashed var(--border-strong);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--text-secondary);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.72rem;
-  cursor: pointer;
-}
-
-.sms-chip:hover:not(:disabled) {
-  border-color: var(--primary);
-  color: var(--primary);
-}
-
-.sms-count {
-  color: var(--muted);
-  font-size: 0.76rem;
-  white-space: nowrap;
-}
-
-.sms-count.over {
-  color: var(--danger);
-  font-weight: 700;
-}
-
-.sms-preview {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  padding: 0.8rem;
-  border-radius: 16px;
-  background: var(--surface-muted);
-}
-
-.sms-preview-from {
-  color: var(--muted);
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-align: center;
-}
-
-.sms-bubble {
-  max-width: 100%;
-  margin: 0;
-  padding: 0.6rem 0.8rem;
-  border-radius: 14px 14px 14px 4px;
-  background: var(--surface);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
-  color: var(--text);
-  font-size: 0.84rem;
-  line-height: 1.45;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.sms-test {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.75rem;
-}
-
-.sms-test-phone {
-  width: 15rem;
-}
-
-.sms-test-result {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding-bottom: 0.7rem;
-  font-size: 0.82rem;
+app-sms-templates .sms-switch-labeled {
+  font-size: 0.86rem;
   font-weight: 650;
 }
 
-.sms-test-result.ok {
-  color: var(--success);
-}
-
-.sms-test-result.bad {
-  color: var(--danger);
-}
-
-.sms-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.sms-actions-spacer {
-  flex: 1;
-}
-
-.sms-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.35rem 0.6rem;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 650;
-  cursor: pointer;
-}
-
-.sms-link:hover:not(:disabled),
-.sms-link.active {
-  background: var(--primary-soft);
-  color: var(--primary);
-}
-
-/* ---------- Sent messages ---------- */
-.sms-toolbar {
+/* Sent messages */
+app-sms-templates .sms-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -392,39 +254,46 @@
   margin-bottom: 0.9rem;
 }
 
-.sms-search {
+app-sms-templates .sms-search {
   flex: 1 1 16rem;
   max-width: 26rem;
 }
 
-.sms-toolbar .input {
+app-sms-templates .sms-toolbar .input {
   min-height: 40px;
   font-size: 0.86rem;
 }
 
-.sms-select {
-  width: auto;
-  min-width: 9rem;
-}
-
-.sms-toolbar-count {
+app-sms-templates .sms-toolbar-count {
   margin-left: auto;
   color: var(--muted);
   font-size: 0.82rem;
   font-weight: 600;
 }
 
-.sms-time,
-.sms-phone {
-  color: var(--text-secondary);
-  white-space: nowrap;
+app-sms-templates .sms-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+  cursor: pointer;
 }
 
-.sms-phone {
+app-sms-templates .sms-icon-btn:hover:not(:disabled) {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+app-sms-templates .sms-phone {
   font-variant-numeric: tabular-nums;
 }
 
-.sms-case {
+app-sms-templates .sms-case {
   color: var(--primary);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.82rem;
@@ -433,15 +302,7 @@
   white-space: nowrap;
 }
 
-.sms-muted {
-  color: var(--muted);
-}
-
-.sms-msg {
-  max-width: 22rem;
-}
-
-.sms-msg-text {
+app-sms-templates .sms-msg-text {
   display: block;
   width: 100%;
   padding: 0;
@@ -457,44 +318,177 @@
   cursor: pointer;
 }
 
-.sms-msg-text.open {
+app-sms-templates .sms-msg-text.open {
   white-space: normal;
 }
 
-.sms-error {
+app-sms-templates .sms-error {
   display: block;
   margin-top: 0.2rem;
   color: var(--danger);
   font-size: 0.76rem;
 }
 
-.sms-row-actions {
-  text-align: right;
+/* ---------- Dialog ---------- */
+app-sms-templates .sms-dialog {
+  width: min(96vw, 720px);
 }
 
-.w-md { width: 6rem; }
-.w-lg { width: 11rem; }
-.w-xl { width: 60%; }
+app-sms-templates .sms-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
 
-@media (max-width: 900px) {
-  .sms-editor {
+app-sms-templates .sms-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+app-sms-templates .sms-compose {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 14rem;
+  gap: 0.75rem;
+}
+
+app-sms-templates .sms-text {
+  min-height: 7rem;
+  resize: vertical;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+app-sms-templates .sms-compose-foot {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+app-sms-templates .sms-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+app-sms-templates .sms-chip {
+  padding: 0.2rem 0.55rem;
+  border: 1px dashed var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+app-sms-templates .sms-chip:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+app-sms-templates .sms-count {
+  color: var(--muted);
+  font-size: 0.76rem;
+  white-space: nowrap;
+}
+
+app-sms-templates .sms-count.over {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+app-sms-templates .sms-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.7rem;
+  border-radius: 14px;
+  background: var(--surface-muted);
+}
+
+app-sms-templates .sms-preview-from {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+app-sms-templates .sms-bubble {
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  border-radius: 14px 14px 14px 4px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  color: var(--text);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+app-sms-templates .sms-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+app-sms-templates .sms-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.55rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+app-sms-templates .sms-link:hover,
+app-sms-templates .sms-link.active {
+  background: var(--primary-soft);
+}
+
+app-sms-templates .sms-test {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  padding: 0.85rem;
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+
+app-sms-templates .sms-test-phone {
+  width: 14rem;
+}
+
+app-sms-templates .sms-test-result {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding-bottom: 0.7rem;
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+app-sms-templates .sms-test-result.ok {
+  color: var(--success);
+}
+
+app-sms-templates .sms-test-result.bad {
+  color: var(--danger);
+}
+
+@media (max-width: 720px) {
+  app-sms-templates .sms-grid,
+  app-sms-templates .sms-compose {
     grid-template-columns: 1fr;
-  }
-
-  .sms-row-title {
-    flex-basis: auto;
-  }
-
-  .sms-row-head {
-    flex-wrap: wrap;
-  }
-
-  .sms-row-body {
-    flex-basis: 100%;
-    order: 5;
-  }
-
-  .sms-tabs {
-    margin-left: 0;
   }
 }

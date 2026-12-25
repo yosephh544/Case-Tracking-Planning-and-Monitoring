@@ -7,7 +7,7 @@ import { Examples, Limits } from '../../shared/limits';
 import { ethiopianMobile, idNumber, normalizeEthiopianMobile, personName } from '../../shared/validators';
 import { ApiError } from '../../shared/models/api-response';
 import { RequiredFile } from '../../shared/models/admin.models';
-import { CaseSource, ExecutionMode, RequiredFileTypeOptions } from '../../shared/models/enums';
+import { CaseSource, ExecutionMode, Language, LanguageLabel, RequiredFileTypeOptions } from '../../shared/models/enums';
 import { ApiService } from '../../shared/services/api.service';
 import {
   CaseIntakeCatalog,
@@ -73,7 +73,11 @@ export class CaseNewComponent implements OnInit {
     nationalId: new FormControl('', { nonNullable: true }),
     fullName: new FormControl('', { nonNullable: true }),
     phoneNumber: new FormControl('', { nonNullable: true }),
+    language: new FormControl<Language>(Language.Amharic, { nonNullable: true }),
   });
+  readonly languages = [Language.Amharic, Language.English];
+  readonly languageLabel = LanguageLabel;
+  readonly language = toSignal(this.form.controls.language.valueChanges, { initialValue: Language.Amharic });
 
   // Control state is not a signal; this makes templates re-check on every form event (zoneless app).
   private readonly formEvents = toSignal(this.form.events);
@@ -240,6 +244,7 @@ export class CaseNewComponent implements OnInit {
     body.append('nationalId', v.nationalId.trim());
     body.append('fullName', v.fullName.trim());
     body.append('phoneNumber', normalizeEthiopianMobile(v.phoneNumber) ?? v.phoneNumber.trim());
+    body.append('language', v.language);
     // The API matches each file to its prerequisite by the form field name.
     for (const [id, file] of this.attached()) body.append(id, file, file.name);
 

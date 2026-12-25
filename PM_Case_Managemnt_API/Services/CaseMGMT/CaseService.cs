@@ -93,6 +93,7 @@ public sealed class CaseService(
                 ClientName = c.Client != null ? c.Client.FullName : null,
                 ClientNationalId = c.Client != null ? c.Client.NationalId : null,
                 ClientPhoneNumber = c.Client != null ? c.Client.PhoneNumber : null,
+                ClientLanguage = c.Client != null ? c.Client.Language : (Language?)null,
                 c.CreatedAt, c.UpdatedAt, c.DueAt,
                 CaseTypeName = c.CaseType != null ? c.CaseType.Name : null,
                 OrgUnitName = c.OrgUnit != null ? c.OrgUnit.Name : null,
@@ -148,7 +149,7 @@ public sealed class CaseService(
 
         return new CaseDetailDto(
             detail.Id, detail.CaseNumber, detail.Title, detail.Source, detail.Status,
-            detail.ClientName, detail.ClientNationalId, detail.ClientPhoneNumber,
+            detail.ClientName, detail.ClientNationalId, detail.ClientPhoneNumber, detail.ClientLanguage,
             detail.CreatedAt, detail.UpdatedAt, detail.DueAt, detail.CaseTypeName, detail.OrgUnitName,
             subcases, attachments, documents, history, CanUploadDocuments(detail.Status),
             currentUser.HasPermission(Permissions.CaseCreate) && CanEditApplicant(detail.Status),
@@ -170,7 +171,7 @@ public sealed class CaseService(
         var applicant = ReadApplicant(request.NationalId, request.FullName, request.PhoneNumber);
         if (applicant is { } a)
         {
-            record.Client = await UpsertClientAsync(a.NationalId, a.FullName, a.PhoneNumber, ct);
+            record.Client = await UpsertClientAsync(a.NationalId, a.FullName, a.PhoneNumber, request.Language, ct);
         }
         else
         {
@@ -488,7 +489,7 @@ public sealed class CaseService(
             RegisteredByUserId = userId,
         };
         if (applicant is { } a)
-            record.Client = await UpsertClientAsync(a.NationalId, a.FullName, a.PhoneNumber, ct);
+            record.Client = await UpsertClientAsync(a.NationalId, a.FullName, a.PhoneNumber, request.Language, ct);
 
         // A case type without subcases still gets one stage, so every case is worked the same way.
         var stages = caseType.HasSubcases
@@ -526,18 +527,20 @@ public sealed class CaseService(
         return (new CreatedCaseDto(record.Id, record.CaseNumber), record);
     }
 
-    private async Task<Client> UpsertClientAsync(string nationalId, string fullName, string phone, CancellationToken ct)
+    private async Task<Client> UpsertClientAsync(
+        string nationalId, string fullName, string phone, Language language, CancellationToken ct)
     {
         var client = await db.Clients.FirstOrDefaultAsync(c => c.NationalId == nationalId, ct);
         if (client is null)
         {
-            client = new Client { NationalId = nationalId, FullName = fullName, PhoneNumber = phone };
+            client = new Client { NationalId = nationalId, FullName = fullName, PhoneNumber = phone, Language = language };
             db.Clients.Add(client);
         }
         else
         {
             client.FullName = fullName;
             client.PhoneNumber = phone;
+            client.Language = language;
         }
         return client;
     }

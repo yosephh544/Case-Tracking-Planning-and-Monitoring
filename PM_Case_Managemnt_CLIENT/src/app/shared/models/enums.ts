@@ -113,3 +113,14 @@ export const Permissions = {
   TenantManage: 'tenant.manage',
   AuditView: 'audit.view',
 } as const;
+
+/** Language of an SMS template, and the one an applicant wants their SMS in (mirrors the API's Language). */
+export enum Language {
+  Amharic = 'Amharic',
+  English = 'English',
+}
+
+export const LanguageLabel: Record<Language, string> = {
+  [Language.Amharic]: 'አማርኛ',
+  [Language.English]: 'English',
+};

@@ -9,16 +9,35 @@ namespace PM_Case_Managemnt_API.DTOS.Auth;
 
 
 public sealed record SmsTemplateDto(
-    string Key, string Description, string Trigger, string Body, string DefaultBody, bool IsActive, bool IsCustomized,
-    IReadOnlyList<string> Placeholders, byte[]? RowVersion);
+    Guid Id, string Name, string EventKey, string? EventName, Guid? CaseTypeId, string? CaseTypeName, Language Language,
+    string Body, bool IsActive, DateTime CreatedAt, DateTime? UpdatedAt, byte[] RowVersion);
 
-// The configured gateway, the sender name, and sample values the editor uses for its preview.
+public sealed record SmsEventDto(
+    string Key, string Name, string Trigger, IReadOnlyDictionary<Language, string> DefaultBodies, IReadOnlyList<string> Placeholders);
+
+public sealed record SmsOptionDto(Guid Id, string Name);
+
+// Everything the SMS screen needs in one call: gateway, sender, events, case types and the templates.
 public sealed record SmsOverviewDto(
-    string Provider, bool IsLive, string? SenderId, IReadOnlyDictionary<string, string> SampleValues,
-    IReadOnlyList<SmsTemplateDto> Templates);
+    string Provider, bool IsLive, string? SenderId, IReadOnlyDictionary<Language, IReadOnlyDictionary<string, string>> SampleValues,
+    IReadOnlyList<SmsEventDto> Events, IReadOnlyList<SmsOptionDto> CaseTypes, IReadOnlyList<SmsTemplateDto> Templates);
+
+public sealed class SmsTemplateRequest
+{
+    [Required, MaxLength(FieldLimits.Name)] public string Name { get; set; } = "";
+    [Required, MaxLength(60)] public string EventKey { get; set; } = "";
+    public Guid? CaseTypeId { get; set; }
+    [EnumDataType(typeof(Language))] public Language Language { get; set; } = Language.Amharic;
+    [Required, MaxLength(FieldLimits.SmsBody)] public string Body { get; set; } = "";
+    public bool IsActive { get; set; } = true;
+    // Required when updating.
+    public byte[]? RowVersion { get; set; }
+}
 
 public sealed class SmsTestRequest
 {
+    [Required, MaxLength(60)] public string EventKey { get; set; } = "";
+    [EnumDataType(typeof(Language))] public Language Language { get; set; } = Language.Amharic;
     [Required, MaxLength(FieldLimits.PhoneNumber)] public string PhoneNumber { get; set; } = "";
     [Required, MaxLength(FieldLimits.SmsBody)] public string Body { get; set; } = "";
 }
@@ -35,12 +54,6 @@ public sealed record SmsMessageDto(
     SmsStatus Status, int Attempts, string? Provider, string? LastError, bool IsTest, DateTime CreatedAt, DateTime? SentAt,
     DateTime? NextAttemptAt);
 
-public sealed class SmsTemplateRequest
-{
-    [Required, MaxLength(FieldLimits.SmsBody)] public string Body { get; set; } = "";
-    public bool IsActive { get; set; } = true;
-    public byte[]? RowVersion { get; set; }
-}
 
 // ---------- Tenant settings ----------
 

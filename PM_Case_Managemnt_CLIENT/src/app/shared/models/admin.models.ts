@@ -1,4 +1,4 @@
-import { BudgetYearStatus, ExecutionMode, OrgUnitType, RequiredFileType } from './enums';
+import { BudgetYearStatus, ExecutionMode, OrgUnitType, RequiredFileType, Language } from './enums';
 import { UserListItem } from './auth.models';
 
 export interface AdminUser extends UserListItem {
@@ -65,16 +65,28 @@ export interface OrganizationPerformanceReport {
 }
 
 export interface SmsTemplate {
+  id: string;
+  name: string;
+  eventKey: string;
+  eventName: string | null;
+  /** Null: applies to every case type without its own template for this event. */
+  caseTypeId: string | null;
+  caseTypeName: string | null;
+  language: Language;
+  body: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string | null;
+  rowVersion: string;
+}
+
+export interface SmsEvent {
   key: string;
-  description: string;
+  name: string;
   /** When the system sends it, e.g. "When a subcase is returned to the applicant". */
   trigger: string;
-  body: string;
-  defaultBody: string;
-  isActive: boolean;
-  isCustomized: boolean;
+  defaultBodies: Record<Language, string>;
   placeholders: string[];
-  rowVersion: string | null;
 }
 
 export interface SmsOverview {
@@ -82,7 +94,9 @@ export interface SmsOverview {
   /** False when the API only writes messages to its log (no gateway configured). */
   isLive: boolean;
   senderId: string | null;
-  sampleValues: Record<string, string>;
+  sampleValues: Record<Language, Record<string, string>>;
+  events: SmsEvent[];
+  caseTypes: { id: string; name: string }[];
   templates: SmsTemplate[];
 }
 

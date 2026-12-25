@@ -1,3 +1,4 @@
+using PM_Case_Managemnt_API.Services.Sms;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PM_Case_Managemnt_API.Models.Auth;
@@ -43,6 +44,7 @@ public static class DbSeeder
         admin.PasswordHash = AuthService.HashForStorage(hasher, admin, seed.AdminPassword);
 
         db.AddRange(tenant, root, admin);
+        db.SmsTemplates.AddRange(SmsCatalog.DefaultTemplates(tenant.Id));
         await db.SaveChangesAsync();
     }
 }

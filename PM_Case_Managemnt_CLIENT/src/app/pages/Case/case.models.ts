@@ -3,6 +3,7 @@ import {
   CaseSource,
   CaseStatus,
   ExecutionMode,
+  Language,
   OrgUnitType,
   RequiredFileType,
   SubcaseAction,
@@ -23,6 +24,7 @@ export interface CaseListItem {
 export interface CaseDetail extends CaseListItem {
   clientNationalId: string | null;
   clientPhoneNumber: string | null;
+  clientLanguage: Language | null;
   updatedAt: string | null;
   caseTypeName: string | null;
   orgUnitName: string | null;

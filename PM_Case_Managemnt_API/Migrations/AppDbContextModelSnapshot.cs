@@ -739,6 +739,11 @@ namespace PM_Case_Managemnt_API.Migrations
                         .HasColumnType("nvarchar(150)")
                         .UseCollation("Latin1_General_100_CI_AS");
 
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<string>("NationalId")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -1172,20 +1177,34 @@ namespace PM_Case_Managemnt_API.Migrations
 
                     b.Property<string>("Body")
                         .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)")
+                        .HasMaxLength(480)
+                        .HasColumnType("nvarchar(480)")
                         .UseCollation("Latin1_General_100_CI_AS");
+
+                    b.Property<Guid?>("CaseTypeId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Key")
+                    b.Property<string>("EventKey")
                         .IsRequired()
                         .HasMaxLength(60)
                         .HasColumnType("nvarchar(60)")
+                        .UseCollation("Latin1_General_100_CI_AS");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
                         .UseCollation("Latin1_General_100_CI_AS");
 
                     b.Property<byte[]>("RowVersion")
@@ -1202,7 +1221,11 @@ namespace PM_Case_Managemnt_API.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TenantId", "Key")
+                    b.HasIndex("CaseTypeId");
+
+                    b.HasIndex("TenantId", "EventKey");
+
+                    b.HasIndex("TenantId", "Name")
                         .IsUnique();
 
                     b.ToTable("SmsTemplates");
@@ -1493,6 +1516,16 @@ namespace PM_Case_Managemnt_API.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("CaseRecord");
+                });
+
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Common.SmsTemplate", b =>
+                {
+                    b.HasOne("PM_Case_Managemnt_API.Models.Case.CaseType", "CaseType")
+                        .WithMany()
+                        .HasForeignKey("CaseTypeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CaseType");
                 });
 
             modelBuilder.Entity("PM_Case_Managemnt_API.Models.Auth.Role", b =>

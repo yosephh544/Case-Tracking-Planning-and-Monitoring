@@ -15,43 +15,80 @@ public sealed class SmsAdministrationService(
 {
     public async Task<SmsOverviewDto> GetOverviewAsync(CancellationToken ct)
     {
-        var saved = await db.SmsTemplates.AsNoTracking().ToDictionaryAsync(t => t.Key, ct);
-        var templates = SmsCatalog.Events.Select(e => saved.TryGetValue(e.Key, out var t)
-                ? ToDto(e, t.Body, t.IsActive, true, t.RowVersion)
-                : ToDto(e, e.DefaultBody, true, false, null))
+        var caseTypes = await db.CaseTypes.AsNoTracking()
+            .Where(t => t.IsActive)
+            .OrderBy(t => t.Name)
+            .Select(t => new SmsOptionDto(t.Id, t.Name))
+            .ToListAsync(ct);
+        var languages = Enum.GetValues<Language>();
+        var events = SmsCatalog.Events
+            .Select(e => new SmsEventDto(e.Key, e.Name, e.Trigger, languages.ToDictionary(l => l, e.DefaultFor), e.Placeholders))
             .ToList();
-        return new SmsOverviewDto(gateway.Name, gateway.IsLive, await SenderIdAsync(ct), SmsCatalog.SampleValues, templates);
+        var samples = languages.ToDictionary(l => l, SmsCatalog.SampleValues);
+        return new SmsOverviewDto(
+            gateway.Name, gateway.IsLive, await SenderIdAsync(ct), samples, events, caseTypes,
+            await ListTemplatesAsync(ct));
     }
 
-    public async Task<SmsTemplateDto> SaveTemplateAsync(string key, SmsTemplateRequest r, CancellationToken ct)
+    public async Task<List<SmsTemplateDto>> ListTemplatesAsync(CancellationToken ct)
     {
-        var evt = SmsCatalog.Find(key) ?? throw new AppException("Unknown SMS template.", StatusCodes.Status404NotFound);
-        var body = CheckBody(r.Body);
+        var rows = await db.SmsTemplates.AsNoTracking()
+            .Select(t => new
+            {
+                t.Id, t.Name, t.EventKey, t.CaseTypeId, t.Language,
+                CaseTypeName = t.CaseType != null ? t.CaseType.Name : null,
+                t.Body, t.IsActive, t.CreatedAt, t.UpdatedAt, t.RowVersion,
+            })
+            .ToListAsync(ct);
+        // Catalog order (the order a case goes through), then general before case-type-specific.
+        var order = SmsCatalog.Events.Select((e, i) => (e.Key, i)).ToDictionary(x => x.Key, x => x.i);
+        return rows
+            .OrderBy(t => order.GetValueOrDefault(t.EventKey, int.MaxValue))
+            .ThenBy(t => t.CaseTypeId != null)
+            .ThenBy(t => t.Language)
+            .ThenBy(t => t.Name)
+            .Select(t => new SmsTemplateDto(
+                t.Id, t.Name, t.EventKey, SmsCatalog.Find(t.EventKey)?.Name, t.CaseTypeId, t.CaseTypeName, t.Language,
+                t.Body, t.IsActive, t.CreatedAt, t.UpdatedAt, t.RowVersion))
+            .ToList();
+    }
 
-        var template = await db.SmsTemplates.FirstOrDefaultAsync(t => t.Key == key, ct);
-        if (template is null)
-        {
-            template = new SmsTemplate { Key = key, Body = body, IsActive = r.IsActive };
-            db.SmsTemplates.Add(template);
-        }
-        else
-        {
-            if (r.RowVersion is null) throw new AppException("RowVersion is required.");
-            db.ExpectVersion(template, r.RowVersion);
-            template.Body = body;
-            template.IsActive = r.IsActive;
-        }
+    public async Task<SmsTemplateDto> CreateTemplateAsync(SmsTemplateRequest r, CancellationToken ct)
+    {
+        var template = new SmsTemplate { Name = "", EventKey = "", Body = "" };
+        await ApplyAsync(template, r, ct);
+        db.SmsTemplates.Add(template);
         await db.SaveChangesAsync(ct);
-        return ToDto(evt, template.Body, template.IsActive, true, template.RowVersion);
+        return await GetTemplateAsync(template.Id, ct);
+    }
+
+    public async Task<SmsTemplateDto> UpdateTemplateAsync(Guid id, SmsTemplateRequest r, CancellationToken ct)
+    {
+        var template = await db.SmsTemplates.FirstOrDefaultAsync(t => t.Id == id, ct)
+            ?? throw new AppException("SMS template not found.", StatusCodes.Status404NotFound);
+        if (r.RowVersion is null) throw new AppException("RowVersion is required.");
+        db.ExpectVersion(template, r.RowVersion);
+        await ApplyAsync(template, r, ct);
+        await db.SaveChangesAsync(ct);
+        return await GetTemplateAsync(id, ct);
+    }
+
+    // Messages already queued keep their text, so deleting a template never affects them.
+    public async Task DeleteTemplateAsync(Guid id, CancellationToken ct)
+    {
+        var template = await db.SmsTemplates.FirstOrDefaultAsync(t => t.Id == id, ct)
+            ?? throw new AppException("SMS template not found.", StatusCodes.Status404NotFound);
+        db.SmsTemplates.Remove(template);
+        await db.SaveChangesAsync(ct);
     }
 
     // Sends the (unsaved) text right away with sample values, so admins can check wording and the gateway.
-    public async Task<SmsTestResultDto> SendTestAsync(string key, SmsTestRequest r, CancellationToken ct)
+    public async Task<SmsTestResultDto> SendTestAsync(SmsTestRequest r, CancellationToken ct)
     {
-        var evt = SmsCatalog.Find(key) ?? throw new AppException("Unknown SMS template.", StatusCodes.Status404NotFound);
+        var evt = SmsCatalog.Find(r.EventKey) ?? throw new AppException("Select the event this SMS is for.");
         var phone = SmsCatalog.ToInternational(r.PhoneNumber)
             ?? throw new AppException("Enter an Ethiopian mobile number, e.g. 0911000000.");
-        var body = SmsCatalog.Render(CheckBody(r.Body), SmsCatalog.SampleValues);
+        var body = SmsCatalog.Render(CheckBody(r.Body, evt), SmsCatalog.SampleValues(r.Language));
         var tenantId = me.TenantId ?? throw new AppException("No organization is selected.", StatusCodes.Status403Forbidden);
 
         var result = await gateway.SendAsync(phone, body, await SenderIdAsync(ct), ct);
@@ -69,6 +106,43 @@ public sealed class SmsAdministrationService(
         await db.SaveChangesAsync(ct);
         return new SmsTestResultDto(result.Success, gateway.IsLive, gateway.Name, phone, body, result.Error);
     }
+
+    private async Task ApplyAsync(SmsTemplate template, SmsTemplateRequest r, CancellationToken ct)
+    {
+        var name = string.Join(' ', r.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        if (name.Length == 0) throw new AppException("Enter a name.");
+        var evt = SmsCatalog.Find(r.EventKey) ?? throw new AppException("Select the event this SMS is for.");
+        var body = CheckBody(r.Body, evt);
+
+        if (r.CaseTypeId is { } caseTypeId && !await db.CaseTypes.AnyAsync(t => t.Id == caseTypeId, ct))
+            throw new AppException("Select a valid case type.", StatusCodes.Status404NotFound);
+        if (await db.SmsTemplates.AnyAsync(t => t.Id != template.Id && t.Name == name, ct))
+            throw new AppException($"An SMS template named “{name}” already exists.", StatusCodes.Status409Conflict);
+
+        // One active message per event, case type and language, so an applicant never gets two texts for one step.
+        if (r.IsActive)
+        {
+            var clash = await db.SmsTemplates
+                .Where(t => t.Id != template.Id && t.IsActive && t.EventKey == evt.Key && t.CaseTypeId == r.CaseTypeId &&
+                            t.Language == r.Language)
+                .Select(t => t.Name)
+                .FirstOrDefaultAsync(ct);
+            if (clash is not null)
+                throw new AppException(
+                    $"“{clash}” is already active for this event, {(r.CaseTypeId is null ? "all case types" : "case type")} and language. Turn it off first, or save this one as inactive.",
+                    StatusCodes.Status409Conflict);
+        }
+
+        template.Name = name;
+        template.EventKey = evt.Key;
+        template.CaseTypeId = r.CaseTypeId;
+        template.Language = r.Language;
+        template.Body = body;
+        template.IsActive = r.IsActive;
+    }
+
+    private async Task<SmsTemplateDto> GetTemplateAsync(Guid id, CancellationToken ct) =>
+        (await ListTemplatesAsync(ct)).First(t => t.Id == id);
 
     public async Task<PagedResult<SmsMessageDto>> ListMessagesAsync(SmsMessageQuery query, CancellationToken ct)
     {
@@ -95,7 +169,7 @@ public sealed class SmsAdministrationService(
             .ToPagedResultAsync(query, ct);
         return page with
         {
-            Items = page.Items.Select(i => i with { EventName = SmsCatalog.Find(i.EventKey)?.Description }).ToList(),
+            Items = page.Items.Select(i => i with { EventName = SmsCatalog.Find(i.EventKey)?.Name }).ToList(),
         };
     }
 
@@ -116,25 +190,23 @@ public sealed class SmsAdministrationService(
         message.Attempts = 0;
         await db.SaveChangesAsync(ct);
         return new SmsMessageDto(
-            message.Id, message.EventKey, SmsCatalog.Find(message.EventKey)?.Description, message.CaseRecordId,
+            message.Id, message.EventKey, SmsCatalog.Find(message.EventKey)?.Name, message.CaseRecordId,
             message.CaseRecord?.CaseNumber, message.PhoneNumber, message.Body, message.Status, message.Attempts,
             message.Provider, message.LastError, message.IsTest, message.CreatedAt, message.SentAt, message.NextAttemptAt);
     }
 
-    private static string CheckBody(string raw)
+    private static string CheckBody(string raw, SmsCatalog.SmsEvent evt)
     {
         var body = raw.Trim();
         if (body.Length == 0) throw new AppException("Enter the message text.");
         var unknown = SmsCatalog.PlaceholderRegex().Matches(body).Select(m => m.Value)
-            .FirstOrDefault(p => !SmsCatalog.Placeholders.Contains(p));
+            .FirstOrDefault(p => !evt.Placeholders.Contains(p));
         if (unknown is not null)
-            throw new AppException($"{unknown} isn't a known placeholder. Use {string.Join(", ", SmsCatalog.Placeholders)}.");
+            throw new AppException($"{unknown} can't be used for “{evt.Name}”. Use {string.Join(", ", evt.Placeholders)}.");
         return body;
     }
 
     private Task<string?> SenderIdAsync(CancellationToken ct) =>
         db.Tenants.AsNoTracking().Where(t => t.Id == me.TenantId).Select(t => t.SmsSenderId).FirstOrDefaultAsync(ct);
 
-    private static SmsTemplateDto ToDto(SmsCatalog.SmsEvent e, string body, bool active, bool customized, byte[]? version) =>
-        new(e.Key, e.Description, e.Trigger, body, e.DefaultBody, active, customized, SmsCatalog.Placeholders, version);
 }

@@ -151,7 +151,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
 
         b.Entity<SmsTemplate>(e =>
         {
-            e.HasIndex(x => new { x.TenantId, x.Key }).IsUnique();
+            e.HasIndex(x => new { x.TenantId, x.Name }).IsUnique();
+            e.HasIndex(x => new { x.TenantId, x.EventKey });
             e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
         });
 

@@ -34,6 +34,7 @@ public sealed record CaseDetailDto(
     string? ClientName,
     string? ClientNationalId,
     string? ClientPhoneNumber,
+    Language? ClientLanguage,
     DateTime CreatedAt,
     DateTime? UpdatedAt,
     DateTime? DueAt,
@@ -130,6 +131,8 @@ public sealed class CreateCaseForm
     [MaxLength(FieldLimits.Name)] public string? FullName { get; set; }
     // Format checked in CaseService (ApplicantRules), which also normalizes it.
     [MaxLength(FieldLimits.PhoneNumber)] public string? PhoneNumber { get; set; }
+    // The language the applicant's SMS are sent in.
+    [EnumDataType(typeof(Language))] public Language Language { get; set; } = Language.Amharic;
 }
 
 public sealed class CloseCaseRequest
@@ -143,6 +146,7 @@ public sealed class UpdateCaseApplicantRequest
     [MaxLength(FieldLimits.NationalId)] public string? NationalId { get; set; }
     [MaxLength(FieldLimits.Name)] public string? FullName { get; set; }
     [MaxLength(FieldLimits.PhoneNumber)] public string? PhoneNumber { get; set; }
+    [EnumDataType(typeof(Language))] public Language Language { get; set; } = Language.Amharic;
     [Required] public byte[] RowVersion { get; set; } = [];
 }
 
