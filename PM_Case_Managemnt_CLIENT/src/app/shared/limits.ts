@@ -12,6 +12,9 @@ export const Limits = {
   caseCode: 6,
   smsBody: 480,
   smsSenderId: 11,
+  // Upload size per required file, in MB (RequiredFileLimits on the API).
+  requiredFileMaxMb: 50,
+  requiredFileDefaultMb: 5,
   // Client only: the API never sees the plain password.
   passwordMin: 8,
   passwordMax: 128,

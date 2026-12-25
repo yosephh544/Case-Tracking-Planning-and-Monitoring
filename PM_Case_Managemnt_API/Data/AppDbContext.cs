@@ -21,6 +21,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Client> Clients => Set<Client>();
     public DbSet<CaseRecord> Cases => Set<CaseRecord>();
+    public DbSet<CaseSubcase> CaseSubcases => Set<CaseSubcase>();
+    public DbSet<CaseAttachment> CaseAttachments => Set<CaseAttachment>();
+    public DbSet<CaseSubcaseAction> CaseSubcaseActions => Set<CaseSubcaseAction>();
     public DbSet<CaseType> CaseTypes => Set<CaseType>();
     public DbSet<CaseNumberSequence> CaseNumberSequences => Set<CaseNumberSequence>();
     public DbSet<SubcaseDefinition> SubcaseDefinitions => Set<SubcaseDefinition>();
@@ -92,6 +95,29 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
         {
             e.ToTable("Cases");
             e.HasIndex(x => x.CaseNumber).IsUnique();
+            e.HasIndex(x => x.CaseTypeId);
+            e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
+        });
+
+        b.Entity<CaseAttachment>(e =>
+        {
+            e.HasOne(x => x.CaseRecord).WithMany(x => x.Attachments).HasForeignKey(x => x.CaseRecordId);
+            e.HasIndex(x => x.CaseRecordId);
+            e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
+        });
+
+        b.Entity<CaseSubcaseAction>(e =>
+        {
+            e.HasIndex(x => new { x.CaseRecordId, x.CreatedAt });
+            e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
+        });
+
+        b.Entity<CaseSubcase>(e =>
+        {
+            e.HasOne(x => x.CaseRecord).WithMany(x => x.Subcases).HasForeignKey(x => x.CaseRecordId);
+            e.HasIndex(x => new { x.CaseRecordId, x.Order });
+            e.HasIndex(x => new { x.OrgUnitId, x.Status });
+            e.Property(x => x.FeeAmount).HasPrecision(18, 2);
             e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
         });
 

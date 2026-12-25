@@ -85,6 +85,8 @@ export interface RequiredFile {
   id: string;
   name: string;
   fileType: RequiredFileType;
+  isRequired: boolean;
+  maxSizeMb: number;
   rowVersion: string;
 }
 

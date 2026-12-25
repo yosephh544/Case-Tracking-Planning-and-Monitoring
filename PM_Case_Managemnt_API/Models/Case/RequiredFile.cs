@@ -9,6 +9,16 @@ public class RequiredFile : TenantEntity
 {
     [MaxLength(FieldLimits.Name)] public required string Name { get; set; }
     public RequiredFileType FileType { get; set; }
+    // Must be uploaded: at registration when the case type asks for it, before approval when a subcase does.
+    public bool IsRequired { get; set; } = true;
+    // Largest upload accepted for this document; FileStorage:MaxFileBytes is the hard ceiling.
+    public int MaxSizeMb { get; set; } = RequiredFileLimits.DefaultMaxSizeMb;
+}
+
+public static class RequiredFileLimits
+{
+    public const int DefaultMaxSizeMb = 5;
+    public const int MaxSizeMb = 50;
 }
 
 // Which required files a case type asks for (many-to-many).

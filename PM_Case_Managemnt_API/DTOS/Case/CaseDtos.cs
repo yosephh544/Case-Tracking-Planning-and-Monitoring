@@ -1,4 +1,6 @@
+using System.ComponentModel.DataAnnotations;
 using PM_Case_Managemnt_API.DTOS.Common;
+using PM_Case_Managemnt_API.Helpers;
 using PM_Case_Managemnt_API.Models.Common;
 
 namespace PM_Case_Managemnt_API.DTOS.Case;
@@ -29,6 +31,131 @@ public sealed record CaseDetailDto(
     DateTime CreatedAt,
     DateTime? UpdatedAt,
     DateTime? DueAt,
+    string? CaseTypeName,
+    string? OrgUnitName,
+    IReadOnlyList<CaseSubcaseDto> Subcases,
+    IReadOnlyList<CaseAttachmentDto> Attachments,
+    IReadOnlyList<CaseDocumentSlotDto> Documents,
+    IReadOnlyList<CaseHistoryItemDto> History,
+    bool CanUploadDocuments,
+    long MaxFileBytes,
     byte[] RowVersion);
 
+// One prerequisite of the case and the file uploaded for it, if any.
+public sealed record CaseDocumentSlotDto(
+    Guid RequiredFileId,
+    string Name,
+    RequiredFileType FileType,
+    bool IsRequired,
+    bool RequiredAtRegistration,
+    int MaxSizeMb,
+    IReadOnlyList<string> Stages,
+    CaseAttachmentDto? Attachment);
+
+public sealed record CaseSubcaseDto(
+    Guid Id,
+    string Name,
+    int Order,
+    ExecutionMode ExecutionMode,
+    OrgUnitType OrgUnitType,
+    string? OrgUnitName,
+    SubcaseStatus Status,
+    int? SlaMinutes,
+    DateTime? StartedAt,
+    DateTime? DueAt,
+    DateTime? CompletedAt,
+    string? AssignedUserName,
+    IReadOnlyList<SubcaseAction> AllowedActions,
+    byte[] RowVersion);
+
+public sealed record CaseHistoryItemDto(
+    Guid Id,
+    string SubcaseName,
+    SubcaseAction Action,
+    SubcaseStatus ToStatus,
+    string? Note,
+    string? UserName,
+    DateTime At);
+
+public sealed record SubcaseActionRequest(
+    [EnumDataType(typeof(SubcaseAction))] SubcaseAction Action,
+    [MaxLength(FieldLimits.ActionNote)] string? Note,
+    [Required] byte[] RowVersion);
+
+// What a registrar needs to pick a case type: the next number, prerequisites, and the stages it will create.
+public sealed record CaseIntakeCatalogDto(
+    string? ActiveBudgetYearName,
+    IReadOnlyList<IntakeCaseTypeDto> Items);
+
+public sealed record IntakeCaseTypeDto(
+    Guid Id,
+    string Name,
+    string Code,
+    bool HasSubcases,
+    OrgUnitType? OrgUnitType,
+    int TotalSlaMinutes,
+    string? NextCaseNumber,
+    long MaxFileBytes,
+    IReadOnlyList<string> CustomerObligations,
+    IReadOnlyList<RequiredFileDto> RequiredFiles,
+    IReadOnlyList<IntakeSubcaseDto> Subcases);
+
+public sealed record IntakeSubcaseDto(
+    string Name,
+    int Order,
+    ExecutionMode ExecutionMode,
+    OrgUnitType OrgUnitType,
+    int? SlaMinutes,
+    decimal? FeeAmount,
+    IReadOnlyList<RequiredFileDto> RequiredFiles);
+
+// Sent as multipart/form-data: these fields plus one file per prerequisite, each file's
+// form field named with the RequiredFile id it satisfies.
+public sealed class CreateCaseForm
+{
+    [Required] public Guid? CaseTypeId { get; set; }
+    [EnumDataType(typeof(CaseSource))] public CaseSource Source { get; set; }
+    [MaxLength(FieldLimits.NationalId)] public string? NationalId { get; set; }
+    [MaxLength(FieldLimits.Name)] public string? FullName { get; set; }
+    [MaxLength(FieldLimits.PhoneNumber), RegularExpression(InputPatterns.PhoneNumber, ErrorMessage = "Enter a valid phone number.")]
+    public string? PhoneNumber { get; set; }
+}
+
+public sealed record CaseAttachmentDto(
+    Guid Id,
+    string FileName,
+    string ContentType,
+    long SizeBytes,
+    Guid? RequiredFileId,
+    string? RequiredFileName,
+    DateTime CreatedAt);
+
+public sealed record CreatedCaseDto(Guid Id, string CaseNumber);
+
 public sealed record CaseSummaryDto(int Total, int Open, int PendingClient, int Resolved);
+
+public sealed class CaseQueueQuery : PagedRequest
+{
+    public SubcaseStatus? Status { get; set; }
+    public bool OverdueOnly { get; set; }
+}
+
+public sealed record CaseQueueItemDto(
+    Guid SubcaseId,
+    Guid CaseId,
+    string CaseNumber,
+    string CaseTitle,
+    string SubcaseName,
+    int Order,
+    SubcaseStatus Status,
+    OrgUnitType OrgUnitType,
+    string? OrgUnitName,
+    string? ClientName,
+    DateTime? StartedAt,
+    DateTime? DueAt,
+    int MissingDocuments,
+    string? AssignedUserName,
+    IReadOnlyList<SubcaseAction> AllowedActions,
+    byte[] RowVersion);
+
+public sealed record CaseQueueSummaryDto(int Total, int Open, int InProgress, int Returned, int Overdue, int DueToday);

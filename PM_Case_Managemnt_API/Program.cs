@@ -1,3 +1,4 @@
+using PM_Case_Managemnt_API.Services.Storage;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
@@ -43,6 +44,11 @@ builder.Services.AddOptions<SecurityOptions>()
     .Validate<IOptions<JwtOptions>>((s, j) => s.SessionIdleMinutes > j.Value.AccessTokenMinutes,
         "Security:SessionIdleMinutes must be longer than Jwt:AccessTokenMinutes, or active users are signed out.")
     .ValidateOnStart();
+builder.Services.AddOptions<FileStorageOptions>()
+    .Bind(builder.Configuration.GetSection(FileStorageOptions.Section))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddSingleton<FileStorage>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddScoped<IPasswordHasher<User>, ConfiguredPasswordHasher>();
@@ -58,6 +64,8 @@ builder.Services.AddScoped<SettingsAdministrationService>();
 builder.Services.AddScoped<CaseTypeAdministrationService>();
 builder.Services.AddScoped<RequiredFileAdministrationService>();
 builder.Services.AddScoped<CaseService>();
+builder.Services.AddScoped<CaseQueueService>();
+builder.Services.AddScoped<CaseWorkflowService>();
 
 var jwt = builder.Configuration.GetSection(JwtOptions.Section).Get<JwtOptions>() ?? new JwtOptions();
 var security = builder.Configuration.GetSection(SecurityOptions.Section).Get<SecurityOptions>() ?? new SecurityOptions();

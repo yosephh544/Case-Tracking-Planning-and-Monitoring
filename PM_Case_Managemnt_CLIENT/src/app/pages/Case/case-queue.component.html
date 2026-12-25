@@ -1,0 +1,181 @@
+<div class="page">
+  @if (error()) {
+    <app-alert type="error">{{ error() }}</app-alert>
+  }
+
+  <section class="summary-grid" aria-label="Queue summary" [attr.aria-busy]="loading()">
+    <button type="button" class="panel summary-card" [class.active]="quick() === 'all'" (click)="setQuick('all')">
+      <span class="summary-label">Waiting on me</span>
+      <strong>{{ summary()?.total ?? 0 }}</strong>
+    </button>
+    <button type="button" class="panel summary-card" [class.active]="quick() === 'Open'" (click)="setQuick('Open')">
+      <span class="summary-label">New</span>
+      <strong>{{ summary()?.open ?? 0 }}</strong>
+    </button>
+    <button type="button" class="panel summary-card" [class.active]="quick() === 'InProgress'" (click)="setQuick('InProgress')">
+      <span class="summary-label">In progress</span>
+      <strong>{{ summary()?.inProgress ?? 0 }}</strong>
+    </button>
+    <button type="button" class="panel summary-card" [class.active]="quick() === 'Returned'" (click)="setQuick('Returned')">
+      <span class="summary-label">Returned</span>
+      <strong>{{ summary()?.returned ?? 0 }}</strong>
+    </button>
+    <button
+      type="button"
+      class="panel summary-card tone-danger"
+      [class.active]="quick() === 'overdue'"
+      (click)="setQuick('overdue')"
+    >
+      <span class="summary-label">Overdue</span>
+      <strong>{{ summary()?.overdue ?? 0 }}</strong>
+      @if (summary()?.dueToday) {
+        <small>{{ summary()!.dueToday }} more due today</small>
+      }
+    </button>
+  </section>
+
+  <section class="panel">
+    <div class="list-heading">
+      <form class="queue-search" role="search" (submit)="$event.preventDefault(); apply({ search: term.value.trim() })">
+        <div class="search-box">
+          <app-icon name="search" />
+          <input
+            #term
+            class="input"
+            type="search"
+            placeholder="Case number, case, subcase or applicant"
+            aria-label="Search the queue"
+            [attr.maxlength]="limits.search"
+          />
+        </div>
+      </form>
+      <app-button variant="outline" type="button" [loading]="loading()" (click)="refresh()">
+        <app-icon name="refresh" />
+        Refresh
+      </app-button>
+    </div>
+
+    <div class="table-wrap" [attr.aria-busy]="loading()">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Case number</th>
+            <th scope="col">Subcase</th>
+            <th scope="col">Applicant</th>
+            <th scope="col">Unit</th>
+            <th scope="col">Status</th>
+            <th scope="col">Due</th>
+            <th scope="col"><span class="sr-only">Action</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading()) {
+            @for (row of skeletonRows; track row) {
+              <tr aria-hidden="true">
+                <td><span class="skeleton skeleton-line w-md"></span></td>
+                <td><span class="skeleton skeleton-line w-lg"></span></td>
+                <td><span class="skeleton skeleton-line w-md"></span></td>
+                <td><span class="skeleton skeleton-line w-sm"></span></td>
+                <td><span class="skeleton skeleton-line w-sm"></span></td>
+                <td><span class="skeleton skeleton-line w-sm"></span></td>
+                <td><span class="skeleton skeleton-line w-sm"></span></td>
+              </tr>
+            }
+          } @else {
+            @for (q of result()?.items; track q.subcaseId) {
+              @let due = dueIn(q.dueAt);
+              <tr [class.row-overdue]="due?.overdue">
+                <td><code>{{ q.caseNumber }}</code></td>
+                <td class="title-cell">
+                  <strong>{{ q.subcaseName }}</strong>
+                  <span class="cell-sub">
+                    {{ q.caseTitle }} · step {{ q.order }}
+                    @if (q.missingDocuments) {
+                      · <span class="docs-missing">{{ q.missingDocuments }} {{ q.missingDocuments === 1 ? 'document' : 'documents' }} missing</span>
+                    }
+                  </span>
+                </td>
+                <td>{{ q.clientName ?? 'Internal' }}</td>
+                <td>
+                  @if (q.orgUnitName) {
+                    {{ q.orgUnitName }}
+                  } @else {
+                    <span class="badge" title="No single unit matched; any {{ q.orgUnitType }} handler can take it">
+                      {{ q.orgUnitType }} · unassigned
+                    </span>
+                  }
+                </td>
+                <td>
+                  <span [class]="'status ' + statusTone(q.status)">
+                    <span class="status-dot"></span>{{ statusLabel[q.status] }}
+                  </span>
+                  @if (q.assignedUserName && q.status === 'InProgress') {
+                    <span class="cell-sub assignee">{{ q.assignedUserName }}</span>
+                  }
+                </td>
+                <td>
+                  @if (due) {
+                    <span class="due" [class.overdue]="due.overdue" [title]="q.dueAt | date: 'medium'">{{ due.text }}</span>
+                  } @else {
+                    —
+                  }
+                </td>
+                <td>
+                  <div class="row-actions">
+                    @for (a of q.allowedActions; track a) {
+                      @if (a === 'Start' || a === 'Approve') {
+                        <app-button
+                          type="button"
+                          size="sm"
+                          [loading]="acting() === q.subcaseId + a"
+                          [disabled]="!!acting()"
+                          (click)="act(q, a)"
+                        >
+                          <app-icon [name]="actions.icon(a)" />
+                          {{ actions.label(a) }}
+                        </app-button>
+                      } @else {
+                        <button
+                          type="button"
+                          class="icon-action"
+                          [class.danger]="a === 'Reject'"
+                          [attr.aria-label]="actions.label(a) + ' ' + q.caseNumber"
+                          [title]="actions.label(a)"
+                          [disabled]="!!acting()"
+                          (click)="act(q, a)"
+                        >
+                          <app-icon [name]="actions.icon(a)" />
+                        </button>
+                      }
+                    }
+                    <a class="table-action" [routerLink]="['/office/cases', q.caseId]">Open</a>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7">
+                  <div class="empty-state">
+                    <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="inbox" /></span>
+                    <strong>{{ quick() === 'all' && !filter().search ? 'Your queue is clear' : 'Nothing matches' }}</strong>
+                    <p>
+                      {{
+                        quick() === 'all' && !filter().search
+                          ? 'Subcases routed to your unit appear here as soon as a case reaches them.'
+                          : 'Try another filter or search term.'
+                      }}
+                    </p>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (result(); as r) {
+      <app-pagination [page]="r.page" [pageSize]="r.pageSize" [totalCount]="r.totalCount" (pageChange)="apply({ page: $event })" />
+    }
+  </section>
+</div>

@@ -20,6 +20,7 @@
       [attr.minlength]="minlength()"
       [attr.readonly]="readonly() ? '' : null"
       [attr.aria-invalid]="!!error()"
+      [attr.aria-required]="required() || null"
       [attr.aria-describedby]="error() ? id + '-error' : hint() ? id + '-hint' : null"
       [disabled]="disabled()"
       (input)="onInput($event)"

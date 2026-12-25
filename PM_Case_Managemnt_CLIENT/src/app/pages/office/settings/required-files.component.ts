@@ -23,6 +23,14 @@ export class RequiredFilesComponent implements OnInit {
   readonly limits = Limits;
   readonly fileTypes = RequiredFileTypeOptions;
   readonly skeletonRows = [1, 2, 3];
+  readonly sizePresets = [2, 5, 10, 25];
+  readonly typeBadge: Record<RequiredFileType, string> = {
+    [RequiredFileType.Pdf]: 'PDF',
+    [RequiredFileType.Image]: 'IMG',
+    [RequiredFileType.Word]: 'DOC',
+    [RequiredFileType.Excel]: 'XLS',
+    [RequiredFileType.Any]: 'ANY',
+  };
 
   readonly files = signal<RequiredFile[]>([]);
   readonly loading = signal(false);
@@ -37,6 +45,10 @@ export class RequiredFilesComponent implements OnInit {
   readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(Limits.name)] }),
     fileType: new FormControl<RequiredFileType | ''>('', { nonNullable: true, validators: [Validators.required] }),
+    isRequired: new FormControl(true, { nonNullable: true }),
+    maxSizeMb: new FormControl<number | null>(Limits.requiredFileDefaultMb, {
+      validators: [Validators.required, Validators.min(1), Validators.max(Limits.requiredFileMaxMb)],
+    }),
   });
 
   ngOnInit(): void {
@@ -68,15 +80,20 @@ export class RequiredFilesComponent implements OnInit {
   openCreate(): void {
     this.resetMessages();
     this.editing.set(null);
-    this.form.reset({ name: '', fileType: '' });
+    this.form.reset({ name: '', fileType: '', isRequired: true, maxSizeMb: Limits.requiredFileDefaultMb });
     this.openDialog();
   }
 
   openEdit(file: RequiredFile): void {
     this.resetMessages();
     this.editing.set(file);
-    this.form.reset({ name: file.name, fileType: file.fileType });
+    this.form.reset({ name: file.name, fileType: file.fileType, isRequired: file.isRequired, maxSizeMb: file.maxSizeMb });
     this.openDialog();
+  }
+
+  setSize(mb: number): void {
+    this.form.controls.maxSizeMb.setValue(mb);
+    this.form.controls.maxSizeMb.markAsTouched();
   }
 
   closeEditor(): void {
@@ -88,9 +105,9 @@ export class RequiredFilesComponent implements OnInit {
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
 
-    const { name, fileType } = this.form.getRawValue();
+    const { name, fileType, isRequired, maxSizeMb } = this.form.getRawValue();
     const editing = this.editing();
-    const body = { name: name.trim(), fileType };
+    const body = { name: name.trim(), fileType, isRequired, maxSizeMb };
     this.saving.set(true);
     try {
       if (editing) {

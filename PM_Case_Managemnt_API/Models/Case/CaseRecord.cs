@@ -24,4 +24,14 @@ public class CaseRecord : TenantEntity
     [MaxLength(150)] public required string Title { get; set; }
     public DateTime? DueAt { get; set; }
     public string? FormDataJson { get; set; }
+
+    // Null only for rows created before case registration existed.
+    public Guid? CaseTypeId { get; set; }
+    public CaseType? CaseType { get; set; }
+    // Unit of the staff member who registered the case.
+    public Guid? OrgUnitId { get; set; }
+    public OrgUnit? OrgUnit { get; set; }
+    public Guid? RegisteredByUserId { get; set; }
+    public List<CaseSubcase> Subcases { get; set; } = [];
+    public List<CaseAttachment> Attachments { get; set; } = [];
 }

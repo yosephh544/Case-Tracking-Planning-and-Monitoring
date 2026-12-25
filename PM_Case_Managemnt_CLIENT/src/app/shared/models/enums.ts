@@ -54,6 +54,7 @@ export enum SubcaseStatus {
   Approved = 'Approved',
   Rejected = 'Rejected',
   Returned = 'Returned',
+  Cancelled = 'Cancelled',
 }
 
 export enum ExecutionMode {
@@ -78,7 +79,8 @@ export const RequiredFileTypeOptions: readonly { value: RequiredFileType; label:
   { value: RequiredFileType.Any, label: 'Any file', extensions: 'Any file type' },
 ];
 
-export enum SubcaseDecision {
+export enum SubcaseAction {
+  Start = 'Start',
   Approve = 'Approve',
   Reject = 'Reject',
   Return = 'Return',

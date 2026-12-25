@@ -1,8 +1,5 @@
 <div class="page budget-page">
-  <header class="page-heading">
-    <div>
-      <h1>Required files</h1>
-    </div>
+  <header class="page-heading page-heading-actions">
     <app-button type="button" (click)="openCreate()">
       <app-icon name="plus" aria-hidden="true" />
       Add required file
@@ -33,6 +30,8 @@
             <th>Name</th>
             <th>File type</th>
             <th>Accepted</th>
+            <th>Required</th>
+            <th>Max size</th>
             <th class="actions">Action</th>
           </tr>
         </thead>
@@ -43,6 +42,8 @@
                 <td><span class="skeleton skeleton-line budget-skel-lg"></span></td>
                 <td><span class="skeleton skeleton-line budget-skel-md"></span></td>
                 <td><span class="skeleton skeleton-line budget-skel-md"></span></td>
+                <td><span class="skeleton skeleton-line budget-skel-sm"></span></td>
+                <td><span class="skeleton skeleton-line budget-skel-sm"></span></td>
                 <td class="actions"><span class="skeleton skeleton-line budget-skel-sm"></span></td>
               </tr>
             }
@@ -59,6 +60,12 @@
                   </span>
                 </td>
                 <td class="rf-extensions">{{ typeExtensions(file.fileType) }}</td>
+                <td>
+                  <span class="rf-required" [class.is-optional]="!file.isRequired">
+                    {{ file.isRequired ? 'Required' : 'Optional' }}
+                  </span>
+                </td>
+                <td class="rf-size">{{ file.maxSizeMb }} MB</td>
                 <td class="actions">
                   <div class="budget-menu-wrap" (click)="$event.stopPropagation()">
                     <button
@@ -94,7 +101,7 @@
               </tr>
             } @empty {
               <tr>
-                <td colspan="4" class="empty-row">
+                <td colspan="6" class="empty-row">
                   <div class="empty-state">
                     <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="file-text" /></span>
                     <strong>No required files yet</strong>
@@ -113,7 +120,7 @@
   </section>
 
   <!-- Create / Edit modal -->
-  <dialog #editorDialog class="budget-dialog" aria-labelledby="rf-dialog-title" (close)="dialogError.set(null)">
+  <dialog #editorDialog class="budget-dialog rf-dialog" aria-labelledby="rf-dialog-title" (close)="dialogError.set(null)">
     <div class="budget-dialog-head">
       <div class="budget-dialog-title">
         <span [class]="'icon-tile ' + (editing() ? 'tone-violet' : 'tone-teal')" aria-hidden="true">
@@ -143,26 +150,56 @@
           [maxlength]="limits.name"
         />
 
-        <label class="field">
-          <span class="field-label">File type</span>
-          <select
-            class="input"
-            formControlName="fileType"
-            [class.invalid]="form.controls.fileType.touched && form.controls.fileType.invalid"
-          >
-            <option value="" disabled>Select file type</option>
-            @for (t of fileTypes; track t.value) {
-              <option [value]="t.value">{{ t.label }}</option>
+        <div class="rf-row">
+          <label class="field">
+            <span class="field-label">File type</span>
+            <select
+              class="input"
+              formControlName="fileType"
+              [class.invalid]="form.controls.fileType.touched && form.controls.fileType.invalid"
+            >
+              <option value="" disabled>Select file type</option>
+              @for (t of fileTypes; track t.value) {
+                <option [value]="t.value">{{ t.label }}{{ t.value === 'Any' ? '' : ' (' + t.extensions + ')' }}</option>
+              }
+            </select>
+            @if (form.controls.fileType.touched && form.controls.fileType.invalid) {
+              <p class="field-error" role="alert">
+                <app-icon name="alert-circle" aria-hidden="true" />
+                <span>Select a file type.</span>
+              </p>
             }
-          </select>
-          @if (form.controls.fileType.touched && form.controls.fileType.invalid) {
-            <p class="field-error" role="alert">
-              <app-icon name="alert-circle" aria-hidden="true" />
-              <span>Select a file type.</span>
-            </p>
-          } @else if (form.controls.fileType.value) {
-            <p class="field-hint">Accepted: {{ typeExtensions(form.controls.fileType.value) }}</p>
-          }
+          </label>
+
+          <label class="field">
+            <span class="field-label">Max size</span>
+            <div class="rf-size-input">
+              <input
+                class="input"
+                type="number"
+                min="1"
+                [max]="limits.requiredFileMaxMb"
+                step="1"
+                inputmode="numeric"
+                formControlName="maxSizeMb"
+                [attr.title]="'1 to ' + limits.requiredFileMaxMb + ' MB'"
+                [class.invalid]="form.controls.maxSizeMb.touched && form.controls.maxSizeMb.invalid"
+              />
+              <span class="rf-size-unit">MB</span>
+            </div>
+            @if (form.controls.maxSizeMb.touched && form.controls.maxSizeMb.invalid) {
+              <p class="field-error" role="alert">
+                <app-icon name="alert-circle" aria-hidden="true" />
+                <span>1–{{ limits.requiredFileMaxMb }} MB</span>
+              </p>
+            }
+          </label>
+        </div>
+
+        <label class="rf-switch" title="Needed to register a case, and to approve a subcase">
+          <input type="checkbox" role="switch" formControlName="isRequired" />
+          <span class="rf-switch-track" aria-hidden="true"><span class="rf-switch-thumb"></span></span>
+          <span class="rf-switch-label">Required</span>
         </label>
       </div>
 

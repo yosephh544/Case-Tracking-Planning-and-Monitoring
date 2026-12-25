@@ -5,7 +5,7 @@
 
 .detail-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
 }
 
@@ -20,6 +20,196 @@
   font-weight: 650;
 }
 
+.cd-title {
+  margin: 0 0 0.8rem;
+  font-size: 1rem;
+}
+
+.cd-empty {
+  margin: 0;
+  color: var(--muted);
+}
+
+.cd-stages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.cd-stages li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.cd-docs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.cd-docs li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.cd-docs li.missing {
+  border-style: dashed;
+  border-color: var(--border-strong);
+  background: var(--surface-soft);
+}
+
+.cd-doc-icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-xs);
+  background: var(--primary-softer);
+  color: var(--primary);
+}
+
+.cd-doc-icon.done {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.cd-docs .cd-stage-main span {
+  overflow-wrap: anywhere;
+}
+
+.cd-docs .cd-stage-main .cd-doc-error {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.cd-doc-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.cd-file-input {
+  display: none;
+}
+
+.cd-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.cd-count,
+.cd-hint {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.cd-hint {
+  margin: 0.75rem 0 0;
+}
+
+.cd-stages li.actionable {
+  border-color: color-mix(in srgb, var(--primary) 35%, transparent);
+  background: var(--primary-softer);
+}
+
+.cd-stage-actions {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.cd-history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.9rem;
+}
+
+.cd-history li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.cd-history p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.cd-history blockquote {
+  margin: 0.35rem 0;
+  padding: 0.45rem 0.7rem;
+  border-left: 3px solid var(--border-strong);
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+  background: var(--surface-soft);
+  font-size: 0.88rem;
+  white-space: pre-line;
+}
+
+.cd-history time {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.cd-history-dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-top: 0.35rem;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  background: var(--primary);
+}
+
+.cd-history-dot.status-active { background: var(--success); }
+.cd-history-dot.status-danger { background: var(--danger); }
+.cd-history-dot.status-warning { background: var(--warning); }
+
+.cd-order {
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 50%;
+  background: var(--surface-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.cd-stage-main,
+.cd-stage-meta {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.cd-stage-main span,
+.cd-stage-meta {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.cd-stage-meta {
+  text-align: right;
+}
+
 .w-md { width: 10rem; margin-top: 0.5rem; }
 .w-lg { width: 18rem; }
 
@@ -29,8 +219,32 @@
   }
 }
 
+@media (max-width: 640px) {
+  .cd-docs li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .cd-doc-actions {
+    grid-column: 2;
+  }
+
+  .cd-stages li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .cd-stage-meta {
+    text-align: left;
+  }
+}
+
 @media (max-width: 520px) {
   .detail-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.status.status-pending {
+  border-color: var(--border-strong);
+  background: var(--surface-muted);
+  color: var(--muted);
 }

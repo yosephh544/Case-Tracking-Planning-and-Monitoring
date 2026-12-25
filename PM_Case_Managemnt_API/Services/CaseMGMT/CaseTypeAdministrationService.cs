@@ -58,7 +58,7 @@ public sealed partial class CaseTypeAdministrationService(AppDbContext db)
 
         var filesByCaseType = (await db.CaseTypeRequiredFiles.AsNoTracking()
                 .OrderBy(l => l.RequiredFile.Name)
-                .Select(l => new { l.CaseTypeId, File = new RequiredFileDto(l.RequiredFile.Id, l.RequiredFile.Name, l.RequiredFile.FileType, l.RequiredFile.RowVersion) })
+                .Select(l => new { l.CaseTypeId, File = new RequiredFileDto(l.RequiredFile.Id, l.RequiredFile.Name, l.RequiredFile.FileType, l.RequiredFile.IsRequired, l.RequiredFile.MaxSizeMb, l.RequiredFile.RowVersion) })
                 .ToListAsync(ct))
             .GroupBy(x => x.CaseTypeId)
             .ToDictionary(g => g.Key, g => (IReadOnlyList<RequiredFileDto>)g.Select(x => x.File).ToArray());
@@ -244,6 +244,8 @@ public sealed partial class CaseTypeAdministrationService(AppDbContext db)
         var entity = await db.SubcaseDefinitions
             .FirstOrDefaultAsync(s => s.Id == id && s.CaseTypeId == caseTypeId, ct)
             ?? throw new AppException("Subcase not found.", StatusCodes.Status404NotFound);
+        if (await db.CaseSubcases.AnyAsync(c => c.SubcaseDefinitionId == id, ct))
+            throw new AppException("Registered cases already use this subcase. Deactivate it instead of deleting it.", StatusCodes.Status409Conflict);
 
         db.SubcaseDefinitionRequiredFiles.RemoveRange(
             await db.SubcaseDefinitionRequiredFiles.Where(l => l.SubcaseDefinitionId == id).ToListAsync(ct));
@@ -271,7 +273,7 @@ public sealed partial class CaseTypeAdministrationService(AppDbContext db)
         (await db.SubcaseDefinitionRequiredFiles.AsNoTracking()
             .Where(l => subcaseIds.Contains(l.SubcaseDefinitionId))
             .OrderBy(l => l.RequiredFile.Name)
-            .Select(l => new { l.SubcaseDefinitionId, File = new RequiredFileDto(l.RequiredFile.Id, l.RequiredFile.Name, l.RequiredFile.FileType, l.RequiredFile.RowVersion) })
+            .Select(l => new { l.SubcaseDefinitionId, File = new RequiredFileDto(l.RequiredFile.Id, l.RequiredFile.Name, l.RequiredFile.FileType, l.RequiredFile.IsRequired, l.RequiredFile.MaxSizeMb, l.RequiredFile.RowVersion) })
             .ToListAsync(ct))
         .GroupBy(x => x.SubcaseDefinitionId)
         .ToDictionary(g => g.Key, g => (IReadOnlyList<RequiredFileDto>)g.Select(x => x.File).ToArray());
@@ -283,29 +285,36 @@ public sealed partial class CaseTypeAdministrationService(AppDbContext db)
         return await strategy.ExecuteAsync(async () =>
         {
             await using var tx = await db.Database.BeginTransactionAsync(ct);
-            var activeYear = await db.BudgetYears
-                .FirstOrDefaultAsync(b => b.Status == BudgetYearStatus.Active, ct)
-                ?? throw new AppException("No active budget year is configured.", StatusCodes.Status409Conflict);
-
             var caseType = await db.CaseTypes.FirstOrDefaultAsync(t => t.Id == caseTypeId && t.IsActive, ct)
                 ?? throw new AppException("Active case type not found.", StatusCodes.Status404NotFound);
-
-            var seq = await db.CaseNumberSequences
-                .FirstOrDefaultAsync(s => s.CaseTypeId == caseTypeId && s.BudgetYearId == activeYear.Id, ct);
-            if (seq is null)
-            {
-                seq = new CaseNumberSequence { CaseTypeId = caseTypeId, BudgetYearId = activeYear.Id, LastNumber = 1 };
-                db.CaseNumberSequences.Add(seq);
-            }
-            else
-            {
-                seq.LastNumber++;
-            }
-
+            var number = await ReserveCaseNumberAsync(caseType, ct);
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
-            return FormatCaseNumber(ExtractBudgetYearToken(activeYear.Name), caseType.Code, seq.LastNumber);
+            return number;
         });
+    }
+
+    // Bumps the sequence row without saving: the caller saves it inside its own transaction,
+    // so a failed registration does not burn a number. Concurrent bumps collide on RowVersion (409).
+    public async Task<string> ReserveCaseNumberAsync(CaseType caseType, CancellationToken ct)
+    {
+        var activeYear = await db.BudgetYears
+            .FirstOrDefaultAsync(b => b.Status == BudgetYearStatus.Active, ct)
+            ?? throw new AppException("No active budget year is configured.", StatusCodes.Status409Conflict);
+
+        var seq = await db.CaseNumberSequences
+            .FirstOrDefaultAsync(s => s.CaseTypeId == caseType.Id && s.BudgetYearId == activeYear.Id, ct);
+        if (seq is null)
+        {
+            seq = new CaseNumberSequence { CaseTypeId = caseType.Id, BudgetYearId = activeYear.Id, LastNumber = 1 };
+            db.CaseNumberSequences.Add(seq);
+        }
+        else
+        {
+            seq.LastNumber++;
+        }
+
+        return FormatCaseNumber(ExtractBudgetYearToken(activeYear.Name), caseType.Code, seq.LastNumber);
     }
 
     private async Task<CaseType> LoadAsync(Guid id, CancellationToken ct) =>
@@ -344,7 +353,7 @@ public sealed partial class CaseTypeAdministrationService(AppDbContext db)
         var requiredFiles = await db.CaseTypeRequiredFiles.AsNoTracking()
             .Where(l => l.CaseTypeId == entity.Id)
             .OrderBy(l => l.RequiredFile.Name)
-            .Select(l => new RequiredFileDto(l.RequiredFile.Id, l.RequiredFile.Name, l.RequiredFile.FileType, l.RequiredFile.RowVersion))
+            .Select(l => new RequiredFileDto(l.RequiredFile.Id, l.RequiredFile.Name, l.RequiredFile.FileType, l.RequiredFile.IsRequired, l.RequiredFile.MaxSizeMb, l.RequiredFile.RowVersion))
             .ToListAsync(ct);
 
         var nextNo = lastNo + 1;
@@ -413,7 +422,7 @@ public sealed partial class CaseTypeAdministrationService(AppDbContext db)
         return joined;
     }
 
-    private static IReadOnlyList<string> ParseLines(string? raw) =>
+    internal static IReadOnlyList<string> ParseLines(string? raw) =>
         string.IsNullOrWhiteSpace(raw)
             ? []
             : raw.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);

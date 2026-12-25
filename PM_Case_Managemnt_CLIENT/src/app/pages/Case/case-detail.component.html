@@ -30,6 +30,14 @@
 
     <section class="panel detail-grid" aria-label="Case metadata">
       <div>
+        <span class="meta-label">Case</span>
+        <strong>{{ c.caseTypeName ?? '—' }}</strong>
+      </div>
+      <div>
+        <span class="meta-label">Registered at</span>
+        <strong>{{ c.orgUnitName ?? '—' }}</strong>
+      </div>
+      <div>
         <span class="meta-label">Source</span>
         <strong>{{ c.source }}</strong>
       </div>
@@ -47,12 +55,176 @@
       </div>
     </section>
 
-    <section class="panel">
-      <div class="empty-state">
-        <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="layers" /></span>
-        <strong>Case workspace skeleton</strong>
-        <p>Routing, subcases, attachments, appointments, messages, and case history will be added here step by step.</p>
+    <section class="panel" aria-label="Documents">
+      <div class="cd-title-row">
+        <h2 class="cd-title">Documents</h2>
+        @if (c.documents.length) {
+          <span class="cd-count">{{ uploadedCount() }} of {{ c.documents.length }} uploaded</span>
+        }
       </div>
+
+      @if (c.documents.length || otherAttachments().length) {
+        <ul class="cd-docs">
+          @for (d of c.documents; track d.requiredFileId) {
+            <li [class.missing]="!d.attachment">
+              <span class="cd-doc-icon" [class.done]="d.attachment" aria-hidden="true">
+                <app-icon [name]="d.attachment ? 'check-circle' : 'file-text'" />
+              </span>
+              <div class="cd-stage-main">
+                <strong>
+                  {{ d.name }}
+                  @if (!d.isRequired) {
+                    <span class="optional">(optional)</span>
+                  }
+                </strong>
+                @if (d.attachment; as a) {
+                  <span>{{ a.fileName }} · {{ formatBytes(a.sizeBytes) }} · {{ a.createdAt | date: 'medium' }}</span>
+                } @else {
+                  <span>
+                    Not uploaded
+                    @if (d.stages.length) {
+                      · needed for {{ d.stages.join(', ') }}
+                    }
+                    @if (accept[d.fileType]) {
+                      · {{ accept[d.fileType].replaceAll(',', ', ') }}
+                    }
+                    · up to {{ d.maxSizeMb }} MB
+                  </span>
+                }
+                @if (uploadErrors().get(d.requiredFileId); as problem) {
+                  <span class="cd-doc-error" role="alert">{{ problem }}</span>
+                }
+              </div>
+              <div class="cd-doc-actions">
+                @if (d.attachment; as a) {
+                  <app-button type="button" variant="ghost" size="sm" [loading]="downloading() === a.id" (click)="download(c.id, a)">
+                    Download
+                  </app-button>
+                }
+                @if (c.canUploadDocuments && canUpload) {
+                  <input
+                    #picker
+                    type="file"
+                    class="cd-file-input"
+                    [attr.accept]="accept[d.fileType] || null"
+                    [attr.aria-label]="'Upload ' + d.name"
+                    (change)="upload(c, d, picker)"
+                  />
+                  <app-button
+                    type="button"
+                    [variant]="d.attachment ? 'ghost' : 'outline'"
+                    size="sm"
+                    [loading]="uploading() === d.requiredFileId"
+                    [disabled]="!!uploading()"
+                    (click)="picker.click()"
+                  >
+                    @if (!d.attachment) {
+                      <app-icon name="plus" />
+                    }
+                    {{ d.attachment ? 'Replace' : 'Upload' }}
+                  </app-button>
+                }
+              </div>
+            </li>
+          }
+          @for (a of otherAttachments(); track a.id) {
+            <li>
+              <span class="cd-doc-icon" aria-hidden="true"><app-icon name="file-text" /></span>
+              <div class="cd-stage-main">
+                <strong>{{ a.requiredFileName ?? 'Other document' }}</strong>
+                <span>{{ a.fileName }} · {{ formatBytes(a.sizeBytes) }}</span>
+              </div>
+              <div class="cd-doc-actions">
+                <app-button type="button" variant="ghost" size="sm" [loading]="downloading() === a.id" (click)="download(c.id, a)">
+                  Download
+                </app-button>
+              </div>
+            </li>
+          }
+        </ul>
+        @if (c.canUploadDocuments && canUpload) {
+          <p class="cd-hint">Replacing a document removes the earlier file. Subcases cannot be approved while their required documents are missing.</p>
+        }
+      } @else {
+        <p class="cd-empty">This case needs no documents.</p>
+      }
     </section>
+
+    <section class="panel" aria-label="Subcases">
+      <h2 class="cd-title">Subcases</h2>
+      @if (c.subcases.length) {
+        <ol class="cd-stages">
+          @for (s of c.subcases; track s.id) {
+            <li [class.actionable]="s.allowedActions.length">
+              <span class="cd-order">{{ s.order }}</span>
+              <div class="cd-stage-main">
+                <strong>{{ s.name }}</strong>
+                <span>
+                  {{ s.orgUnitName ?? (s.orgUnitType + ' · unassigned') }}
+                  @if (s.assignedUserName) {
+                    · {{ s.assignedUserName }}
+                  }
+                </span>
+              </div>
+              <div class="cd-stage-meta">
+                <span>{{ formatMinutes(s.slaMinutes) }}</span>
+                @if (s.completedAt) {
+                  <span>Done {{ s.completedAt | date: 'medium' }}</span>
+                } @else if (s.dueAt) {
+                  <span>Due {{ s.dueAt | date: 'medium' }}</span>
+                }
+              </div>
+              <span [class]="'status ' + subcaseTone(s.status)">
+                <span class="status-dot"></span>{{ subcaseLabel[s.status] }}
+              </span>
+
+              @if (s.allowedActions.length) {
+                <div class="cd-stage-actions">
+                  @for (a of s.allowedActions; track a) {
+                    <app-button
+                      type="button"
+                      size="sm"
+                      [variant]="actions.variant(a)"
+                      [loading]="acting() === s.id + a"
+                      [disabled]="!!acting()"
+                      (click)="act(c, s, a)"
+                    >
+                      <app-icon [name]="actions.icon(a)" />
+                      {{ actions.label(a) }}
+                    </app-button>
+                  }
+                </div>
+              }
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="cd-empty">This case was registered before subcases were tracked.</p>
+      }
+    </section>
+
+    @if (c.history.length) {
+      <section class="panel" aria-label="History">
+        <h2 class="cd-title">History</h2>
+        <ol class="cd-history">
+          @for (h of c.history; track h.id) {
+            <li>
+              <span [class]="'cd-history-dot ' + subcaseTone(h.toStatus)" aria-hidden="true"></span>
+              <div>
+                <p>
+                  <strong>{{ h.userName ?? 'Someone' }}</strong>
+                  {{ actions.verb(h.action) }}
+                  <strong>{{ h.subcaseName }}</strong>
+                </p>
+                @if (h.note) {
+                  <blockquote>{{ h.note }}</blockquote>
+                }
+                <time [attr.datetime]="h.at">{{ h.at | date: 'medium' }}</time>
+              </div>
+            </li>
+          }
+        </ol>
+      </section>
+    }
   }
 </div>

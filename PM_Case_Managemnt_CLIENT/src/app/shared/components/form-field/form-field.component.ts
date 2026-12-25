@@ -1,5 +1,5 @@
 import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
-import { ControlValueAccessor, NgControl } from '@angular/forms';
+import { ControlValueAccessor, NgControl, Validators } from '@angular/forms';
 import { IconName } from '../icon/icon.component';
 
 let nextId = 0;
@@ -61,6 +61,11 @@ export class FormFieldComponent implements ControlValueAccessor, OnInit {
     const custom = Object.values(e).find((v) => typeof v === 'string');
     if (custom) return custom as string;
     return `${this.label()} is invalid.`;
+  }
+
+  // Drives aria-required on the input, which the global styles turn into the label's red *.
+  required(): boolean {
+    return !!this.ngControl?.control?.hasValidator(Validators.required);
   }
 
   get inputType(): string {

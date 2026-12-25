@@ -1,4 +1,13 @@
-import { CaseSource, CaseStatus } from '../../shared/models/enums';
+import { RequiredFile } from '../../shared/models/admin.models';
+import {
+  CaseSource,
+  CaseStatus,
+  ExecutionMode,
+  OrgUnitType,
+  RequiredFileType,
+  SubcaseAction,
+  SubcaseStatus,
+} from '../../shared/models/enums';
 
 export interface CaseListItem {
   id: string;
@@ -13,7 +22,140 @@ export interface CaseListItem {
 
 export interface CaseDetail extends CaseListItem {
   updatedAt: string | null;
+  caseTypeName: string | null;
+  orgUnitName: string | null;
+  subcases: CaseSubcase[];
+  attachments: CaseAttachment[];
+  documents: CaseDocumentSlot[];
+  history: CaseHistoryItem[];
+  canUploadDocuments: boolean;
+  maxFileBytes: number;
   rowVersion: string;
+}
+
+export interface CaseDocumentSlot {
+  requiredFileId: string;
+  name: string;
+  fileType: RequiredFileType;
+  isRequired: boolean;
+  requiredAtRegistration: boolean;
+  maxSizeMb: number;
+  stages: string[];
+  attachment: CaseAttachment | null;
+}
+
+export interface CaseAttachment {
+  id: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  requiredFileId: string | null;
+  requiredFileName: string | null;
+  createdAt: string;
+}
+
+// File input `accept` per required file type (mirrors the API's FileStorage); empty means any file.
+export const RequiredFileAccept: Record<RequiredFileType, string> = {
+  [RequiredFileType.Pdf]: '.pdf',
+  [RequiredFileType.Image]: '.jpg,.jpeg,.png',
+  [RequiredFileType.Word]: '.doc,.docx',
+  [RequiredFileType.Excel]: '.xls,.xlsx',
+  [RequiredFileType.Any]: '',
+};
+
+// A document's own limit, never above the server's ceiling (0 = no ceiling known).
+export function documentLimitBytes(maxSizeMb: number, ceilingBytes: number): number {
+  const own = maxSizeMb * 1024 * 1024;
+  return ceilingBytes > 0 ? Math.min(own, ceilingBytes) : own;
+}
+
+// Quick check before upload; the API re-checks size, extension and content.
+export function checkDocument(fileType: RequiredFileType, file: File, maxBytes: number): string | null {
+  if (file.size === 0) return 'The file is empty.';
+  if (maxBytes && file.size > maxBytes) return `The file is larger than ${formatBytes(maxBytes)}.`;
+  const allowed = RequiredFileAccept[fileType];
+  if (!allowed) return null;
+  const ext = file.name.includes('.') ? file.name.slice(file.name.lastIndexOf('.')).toLowerCase() : '';
+  return allowed.split(',').includes(ext) ? null : `Choose a ${allowed.replaceAll(',', ', ')} file.`;
+}
+
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export interface CaseSubcase {
+  id: string;
+  name: string;
+  order: number;
+  executionMode: ExecutionMode;
+  orgUnitType: OrgUnitType;
+  orgUnitName: string | null;
+  status: SubcaseStatus;
+  slaMinutes: number | null;
+  startedAt: string | null;
+  dueAt: string | null;
+  completedAt: string | null;
+  assignedUserName: string | null;
+  allowedActions: SubcaseAction[];
+  rowVersion: string;
+}
+
+export interface CaseHistoryItem {
+  id: string;
+  subcaseName: string;
+  action: SubcaseAction;
+  toStatus: SubcaseStatus;
+  note: string | null;
+  userName: string | null;
+  at: string;
+}
+
+export interface IntakeSubcase {
+  name: string;
+  order: number;
+  executionMode: ExecutionMode;
+  orgUnitType: OrgUnitType;
+  slaMinutes: number | null;
+  feeAmount: number | null;
+  requiredFiles: RequiredFile[];
+}
+
+export interface IntakeCaseType {
+  id: string;
+  name: string;
+  code: string;
+  hasSubcases: boolean;
+  orgUnitType: OrgUnitType | null;
+  totalSlaMinutes: number;
+  nextCaseNumber: string | null;
+  maxFileBytes: number;
+  customerObligations: string[];
+  requiredFiles: RequiredFile[];
+  subcases: IntakeSubcase[];
+}
+
+export interface CaseIntakeCatalog {
+  activeBudgetYearName: string | null;
+  items: IntakeCaseType[];
+}
+
+export interface CreatedCase {
+  id: string;
+  caseNumber: string;
+}
+
+export function formatMinutes(total: number | null | undefined): string {
+  if (!total || total <= 0) return '—';
+  const days = Math.floor(total / 1440);
+  const hours = Math.floor((total % 1440) / 60);
+  const mins = total % 60;
+  const parts: string[] = [];
+  if (days > 0) parts.push(`${days}d`);
+  if (hours > 0) parts.push(`${hours}h`);
+  if (mins > 0) parts.push(`${mins}m`);
+  return parts.join(' ');
 }
 
 export interface CaseSummary {
@@ -38,3 +180,66 @@ export function caseStatusTone(status: CaseStatus): string {
       return 'status-info';
   }
 }
+
+export interface CaseQueueItem {
+  subcaseId: string;
+  caseId: string;
+  caseNumber: string;
+  caseTitle: string;
+  subcaseName: string;
+  order: number;
+  status: SubcaseStatus;
+  orgUnitType: OrgUnitType;
+  orgUnitName: string | null;
+  clientName: string | null;
+  startedAt: string | null;
+  dueAt: string | null;
+  missingDocuments: number;
+  assignedUserName: string | null;
+  allowedActions: SubcaseAction[];
+  rowVersion: string;
+}
+
+export interface CaseQueueSummary {
+  total: number;
+  open: number;
+  inProgress: number;
+  returned: number;
+  overdue: number;
+  dueToday: number;
+}
+
+export function subcaseStatusTone(status: SubcaseStatus): string {
+  switch (status) {
+    case SubcaseStatus.Approved:
+      return 'status-active';
+    case SubcaseStatus.Rejected:
+      return 'status-danger';
+    case SubcaseStatus.Returned:
+      return 'status-warning';
+    case SubcaseStatus.Pending:
+    case SubcaseStatus.Cancelled:
+      return 'status-pending';
+    default:
+      return 'status-info';
+  }
+}
+
+export const SubcaseStatusLabel: Record<SubcaseStatus, string> = {
+  [SubcaseStatus.Pending]: 'Pending',
+  [SubcaseStatus.Open]: 'Open',
+  [SubcaseStatus.InProgress]: 'In progress',
+  [SubcaseStatus.Approved]: 'Approved',
+  [SubcaseStatus.Rejected]: 'Rejected',
+  [SubcaseStatus.Returned]: 'Returned to applicant',
+  [SubcaseStatus.Cancelled]: 'Cancelled',
+};
+
+// "3d 4h overdue" / "due in 5h" relative to now.
+export function dueIn(dueAt: string | null, now = Date.now()): { text: string; overdue: boolean } | null {
+  if (!dueAt) return null;
+  const diffMinutes = Math.round((new Date(dueAt).getTime() - now) / 60000);
+  const span = formatMinutes(Math.abs(diffMinutes)) === '—' ? 'now' : formatMinutes(Math.abs(diffMinutes));
+  return diffMinutes < 0 ? { text: `${span} overdue`, overdue: true } : { text: `due in ${span}`, overdue: false };
+}
+

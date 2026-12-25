@@ -2951,3 +2951,47 @@ body {
   color: var(--danger);
   font-size: 0.84rem;
 }
+
+/* Page header that holds only action buttons (configuration tabs) */
+.page-heading.page-heading-actions {
+  justify-content: flex-end;
+}
+
+.app-swal .app-swal-textarea {
+  min-height: 6.5rem;
+  margin: 0.4rem 1.6rem 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 0.92rem;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.app-swal .app-swal-textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+.app-swal .swal2-input-label {
+  font-size: 0.86rem;
+  font-weight: 650;
+  color: var(--text-secondary);
+}
+
+/* Required fields: a red * after the label, in addition to the red error icon once touched.
+   aria-required comes from RequiredMarkerDirective / FormFieldComponent, so no form adds it by hand.
+   The second selector covers labels wrapped one level deep (label rows with a hint or button). */
+.field:has([aria-required="true"]) > .field-label::after,
+.field:has([aria-required="true"]) > :not(.field) > .field-label::after,
+.req-mark {
+  content: "*";
+  margin-left: 0.2rem;
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.req-mark {
+  margin-left: 0.1rem;
+}

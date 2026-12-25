@@ -11,6 +11,7 @@ import { MultiSelectComponent } from './components/multi-select/multi-select.com
 import { OrgChartComponent } from './components/org-chart/org-chart.component';
 import { PaginationComponent } from './components/pagination/pagination.component';
 import { ThemeToggleComponent } from './components/theme-toggle/theme-toggle.component';
+import { RequiredMarkerDirective } from './directives/required-marker.directive';
 
 const components = [
   AlertComponent,
@@ -22,6 +23,7 @@ const components = [
   OrgChartComponent,
   PaginationComponent,
   ThemeToggleComponent,
+  RequiredMarkerDirective,
 ];
 
 // Import this in any feature module to get the shared UI components plus forms and router.
