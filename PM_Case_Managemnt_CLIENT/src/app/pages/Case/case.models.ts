@@ -276,3 +276,10 @@ export function formatSpent(minutes: number): string {
   return minutes < 1 ? '<1m' : formatMinutes(minutes);
 }
 
+/** What the browser can display inline: PDFs and the image types uploads accept. Word/Excel cannot. */
+export function previewKind(contentType: string): 'image' | 'pdf' | null {
+  const type = contentType.toLowerCase();
+  if (type === 'application/pdf') return 'pdf';
+  if (type === 'image/jpeg' || type === 'image/png') return 'image';
+  return null;
+}

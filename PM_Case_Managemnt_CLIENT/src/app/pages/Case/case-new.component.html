@@ -132,6 +132,11 @@
                 />
                 @if (chosen) {
                   <div class="cn-doc-actions">
+                    @if (canPreview(chosen)) {
+                      <button type="button" class="cn-doc-view" [attr.aria-label]="'View ' + chosen.name" title="View" (click)="viewer.show(chosen, chosen.name)">
+                        <app-icon name="eye" />
+                      </button>
+                    }
                     <app-button type="button" variant="ghost" size="sm" (click)="picker.click()">Replace</app-button>
                     <button type="button" class="cn-doc-remove" [attr.aria-label]="'Remove ' + d.file.name" (click)="removeFile(d.file.id)">
                       <app-icon name="close" />
@@ -243,4 +248,5 @@
       }
     </aside>
   </form>
+  <app-file-viewer #viewer />
 </div>

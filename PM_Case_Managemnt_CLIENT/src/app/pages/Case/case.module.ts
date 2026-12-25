@@ -1,3 +1,4 @@
+import { FileViewerComponent } from './file-viewer.component';
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { Permissions } from '../../shared/models/enums';
@@ -22,7 +23,7 @@ const routes: Routes = [
 ];
 
 @NgModule({
-  declarations: [CaseListComponent, CaseDetailComponent, CaseNewComponent, CaseQueueComponent, CasePlaceholderComponent],
+  declarations: [CaseListComponent, CaseDetailComponent, CaseNewComponent, CaseQueueComponent, CasePlaceholderComponent, FileViewerComponent],
   imports: [SharedModule, RouterModule.forChild(routes)],
 })
 export class CaseModule {}

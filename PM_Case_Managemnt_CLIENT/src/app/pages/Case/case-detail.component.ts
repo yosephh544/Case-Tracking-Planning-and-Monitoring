@@ -23,9 +23,11 @@ import {
   formatMinutes,
   formatSpent,
   phaseTime,
+  previewKind,
   subcaseStatusTone,
 } from './case.models';
 import { SubcaseActionsService } from './subcase-actions.service';
+import { FileViewerComponent } from './file-viewer.component';
 
 @Component({
   selector: 'app-case-detail',
@@ -87,6 +89,9 @@ export class CaseDetailComponent {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
 
+  private readonly viewer = viewChild.required(FileViewerComponent);
+  readonly viewing = signal<string | null>(null);
+
   readonly limits = Limits;
   readonly examples = Examples;
   private readonly editorDialog = viewChild<ElementRef<HTMLDialogElement>>('editorDialog');
@@ -118,12 +123,35 @@ export class CaseDetailComponent {
       });
   }
 
+  // Browsers show PDFs and images themselves; Word and Excel files can only be downloaded.
+  canPreview(a: CaseAttachment): boolean {
+    return previewKind(a.contentType) !== null;
+  }
+
+  async view(caseId: string, a: CaseAttachment): Promise<void> {
+    this.viewing.set(a.id);
+    this.error.set(null);
+    try {
+      this.viewer().show(await this.fetchFile(caseId, a), a.fileName);
+    } catch (e) {
+      this.error.set(e instanceof ApiError ? e.message : 'Could not open the document.');
+    } finally {
+      this.viewing.set(null);
+    }
+  }
+
+  private async fetchFile(caseId: string, a: CaseAttachment): Promise<Blob> {
+    const blob = await firstValueFrom(
+      this.api.download(`/v1/cases/${encodeURIComponent(caseId)}/attachments/${encodeURIComponent(a.id)}`),
+    );
+    // Retag with the stored type so the browser renders it instead of offering a download.
+    return blob.type === a.contentType ? blob : new Blob([blob], { type: a.contentType });
+  }
+
   async download(caseId: string, a: CaseAttachment): Promise<void> {
     this.downloading.set(a.id);
     try {
-      const blob = await firstValueFrom(
-        this.api.download(`/v1/cases/${encodeURIComponent(caseId)}/attachments/${encodeURIComponent(a.id)}`),
-      );
+      const blob = await this.fetchFile(caseId, a);
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;

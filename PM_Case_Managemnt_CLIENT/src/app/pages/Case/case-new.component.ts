@@ -18,6 +18,7 @@ import {
   documentLimitBytes,
   formatBytes,
   formatMinutes,
+  previewKind,
 } from './case.models';
 
 interface DocumentSlot {
@@ -54,6 +55,10 @@ export class CaseNewComponent implements OnInit {
 
   // Chosen file per required file id, and a per-slot message when a choice was refused.
   readonly attached = signal<ReadonlyMap<string, File>>(new Map());
+
+  canPreview(file: File): boolean {
+    return previewKind(file.type) !== null;
+  }
   readonly fileErrors = signal<ReadonlyMap<string, string>>(new Map());
   readonly submitted = signal(false);
 

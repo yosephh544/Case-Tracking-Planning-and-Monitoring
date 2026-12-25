@@ -1,0 +1,21 @@
+<dialog #dialog class="fv" aria-labelledby="fv-title" (close)="release()">
+  @if (preview(); as p) {
+    <div class="fv-head">
+      <h2 id="fv-title" [title]="p.name">{{ p.name }}</h2>
+      <span class="fv-size">{{ formatBytes(p.size) }}</span>
+      <a class="fv-btn" [href]="p.rawUrl" [attr.download]="p.name" title="Download" aria-label="Download">
+        <app-icon name="download" />
+      </a>
+      <button type="button" class="fv-btn" title="Close" aria-label="Close" (click)="close()">
+        <app-icon name="close" />
+      </button>
+    </div>
+    <div class="fv-body">
+      @if (p.kind === 'image') {
+        <img [src]="p.url" [alt]="p.name" />
+      } @else {
+        <iframe [src]="p.url" [title]="p.name"></iframe>
+      }
+    </div>
+  }
+</dialog>

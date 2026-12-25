@@ -222,6 +222,18 @@
                   </div>
                   <div class="cd-doc-actions">
                     @if (d.attachment; as a) {
+                      @if (canPreview(a)) {
+                        <button
+                          type="button"
+                          class="cd-icon-btn"
+                          [attr.aria-label]="'View ' + d.name"
+                          title="View"
+                          [disabled]="viewing() === a.id"
+                          (click)="view(c.id, a)"
+                        >
+                          <app-icon name="eye" />
+                        </button>
+                      }
                       <button
                         type="button"
                         class="cd-icon-btn"
@@ -277,6 +289,18 @@
                     <span class="cd-doc-file">{{ a.fileName }} · {{ formatBytes(a.sizeBytes) }}</span>
                   </div>
                   <div class="cd-doc-actions">
+                    @if (canPreview(a)) {
+                      <button
+                        type="button"
+                        class="cd-icon-btn"
+                        [attr.aria-label]="'View ' + a.fileName"
+                        title="View"
+                        [disabled]="viewing() === a.id"
+                        (click)="view(c.id, a)"
+                      >
+                        <app-icon name="eye" />
+                      </button>
+                    }
                     <button
                       type="button"
                       class="cd-icon-btn"
@@ -356,4 +380,5 @@
       </form>
     </dialog>
   </div>
+  <app-file-viewer #viewer />
 </div>
