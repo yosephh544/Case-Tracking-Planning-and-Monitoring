@@ -10,6 +10,7 @@ import { BudgetYearsComponent } from './settings/budget-years.component';
 import { CaseTypesComponent } from './settings/case-types.component';
 import { CONFIG_TABS, ConfigurationComponent } from './settings/configuration.component';
 import { OrganizationSettingsComponent } from './settings/organization-settings.component';
+import { RequiredFilesComponent } from './settings/required-files.component';
 import { SmsTemplatesComponent } from './settings/sms-templates.component';
 import { Permissions } from '../../shared/models/enums';
 import { SharedModule } from '../../shared/shared.module';
@@ -34,6 +35,7 @@ const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', canActivate: [defaultConfigRedirect], component: ConfigurationComponent },
       { path: 'case-types', component: CaseTypesComponent, data: { permission: Permissions.WorkflowManage }, title: 'Case types' },
+      { path: 'required-files', component: RequiredFilesComponent, data: { permission: Permissions.WorkflowManage }, title: 'Required files' },
       { path: 'budget-years', component: BudgetYearsComponent, data: { permission: Permissions.TenantManage }, title: 'Budget years' },
       { path: 'sms-templates', component: SmsTemplatesComponent, data: { permission: Permissions.SmsTemplateManage }, title: 'SMS templates' },
       { path: 'settings', component: OrganizationSettingsComponent, data: { permission: Permissions.TenantManage }, title: 'Organization settings' },
@@ -55,6 +57,7 @@ const routes: Routes = [
     RoleManagementComponent,
     ConfigurationComponent,
     CaseTypesComponent,
+    RequiredFilesComponent,
     BudgetYearsComponent,
     SmsTemplatesComponent,
     OrganizationSettingsComponent,

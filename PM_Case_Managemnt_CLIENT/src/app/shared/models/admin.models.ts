@@ -1,4 +1,4 @@
-import { BudgetYearStatus, ExecutionMode, OrgUnitType } from './enums';
+import { BudgetYearStatus, ExecutionMode, OrgUnitType, RequiredFileType } from './enums';
 import { UserListItem } from './auth.models';
 
 export interface AdminUser extends UserListItem {
@@ -81,6 +81,13 @@ export interface TenantSettings {
   rowVersion: string;
 }
 
+export interface RequiredFile {
+  id: string;
+  name: string;
+  fileType: RequiredFileType;
+  rowVersion: string;
+}
+
 export interface BudgetYear {
   id: string;
   name: string;
@@ -95,12 +102,15 @@ export interface CaseType {
   name: string;
   code: string;
   isActive: boolean;
+  hasSubcases: boolean;
+  orgUnitType: OrgUnitType | null;
+  slaMinutes: number | null;
   nextNumber: number;
   sampleCaseNumber: string | null;
   subcaseCount: number;
   totalSlaMinutes: number;
-  prerequisites: string[];
   customerObligations: string[];
+  requiredFiles: RequiredFile[];
   rowVersion: string;
 }
 
@@ -122,6 +132,7 @@ export interface SubcaseDefinition {
   slaMinutes: number | null;
   feeAmount: number | null;
   isActive: boolean;
+  requiredFiles: RequiredFile[];
   rowVersion: string;
 }
 

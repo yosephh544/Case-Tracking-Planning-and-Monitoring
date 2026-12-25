@@ -87,6 +87,7 @@ export class OfficeLayoutComponent {
     if (path.startsWith('/office/roles')) return { eyebrow: 'People & access', title: 'Roles & permissions' };
     if (path.startsWith('/office/audit-log')) return { eyebrow: 'System', title: 'Audit log' };
     if (path.startsWith('/office/config/case-types')) return { eyebrow: 'Configuration', title: 'Case types' };
+    if (path.startsWith('/office/config/required-files')) return { eyebrow: 'Configuration', title: 'Required files' };
     if (path.startsWith('/office/config/budget-years')) return { eyebrow: 'Configuration', title: 'Budget years' };
     if (path.startsWith('/office/config/sms-templates')) return { eyebrow: 'Configuration', title: 'SMS templates' };
     if (path.startsWith('/office/config/settings')) return { eyebrow: 'Configuration', title: 'Settings' };

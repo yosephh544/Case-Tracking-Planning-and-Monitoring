@@ -405,6 +405,9 @@ namespace PM_Case_Managemnt_API.Migrations
                         .HasColumnType("nvarchar(4000)")
                         .UseCollation("Latin1_General_100_CI_AS");
 
+                    b.Property<bool>("HasSubcases")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
@@ -414,16 +417,18 @@ namespace PM_Case_Managemnt_API.Migrations
                         .HasColumnType("nvarchar(150)")
                         .UseCollation("Latin1_General_100_CI_AS");
 
-                    b.Property<string>("Prerequisites")
-                        .HasMaxLength(4000)
-                        .HasColumnType("nvarchar(4000)")
-                        .UseCollation("Latin1_General_100_CI_AS");
+                    b.Property<string>("OrgUnitType")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
+
+                    b.Property<int?>("SlaMinutes")
+                        .HasColumnType("int");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
@@ -440,6 +445,43 @@ namespace PM_Case_Managemnt_API.Migrations
                         .IsUnique();
 
                     b.ToTable("CaseTypes");
+                });
+
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.CaseTypeRequiredFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CaseTypeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("RequiredFileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequiredFileId");
+
+                    b.HasIndex("CaseTypeId", "RequiredFileId")
+                        .IsUnique();
+
+                    b.ToTable("CaseTypeRequiredFiles");
                 });
 
             modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.Client", b =>
@@ -487,6 +529,46 @@ namespace PM_Case_Managemnt_API.Migrations
                         .IsUnique();
 
                     b.ToTable("Clients");
+                });
+
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.RequiredFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FileType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .UseCollation("Latin1_General_100_CI_AS");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("RequiredFiles");
                 });
 
             modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.SubcaseDefinition", b =>
@@ -554,6 +636,43 @@ namespace PM_Case_Managemnt_API.Migrations
                         .IsUnique();
 
                     b.ToTable("SubcaseDefinitions");
+                });
+
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.SubcaseDefinitionRequiredFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("RequiredFileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid>("SubcaseDefinitionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequiredFileId");
+
+                    b.HasIndex("SubcaseDefinitionId", "RequiredFileId")
+                        .IsUnique();
+
+                    b.ToTable("SubcaseDefinitionRequiredFiles");
                 });
 
             modelBuilder.Entity("PM_Case_Managemnt_API.Models.Common.AuditLog", b =>
@@ -901,6 +1020,25 @@ namespace PM_Case_Managemnt_API.Migrations
                     b.Navigation("Client");
                 });
 
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.CaseTypeRequiredFile", b =>
+                {
+                    b.HasOne("PM_Case_Managemnt_API.Models.Case.CaseType", "CaseType")
+                        .WithMany()
+                        .HasForeignKey("CaseTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PM_Case_Managemnt_API.Models.Case.RequiredFile", "RequiredFile")
+                        .WithMany()
+                        .HasForeignKey("RequiredFileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CaseType");
+
+                    b.Navigation("RequiredFile");
+                });
+
             modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.SubcaseDefinition", b =>
                 {
                     b.HasOne("PM_Case_Managemnt_API.Models.Case.CaseType", "CaseType")
@@ -917,6 +1055,25 @@ namespace PM_Case_Managemnt_API.Migrations
                     b.Navigation("CaseType");
 
                     b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.SubcaseDefinitionRequiredFile", b =>
+                {
+                    b.HasOne("PM_Case_Managemnt_API.Models.Case.RequiredFile", "RequiredFile")
+                        .WithMany()
+                        .HasForeignKey("RequiredFileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PM_Case_Managemnt_API.Models.Case.SubcaseDefinition", "SubcaseDefinition")
+                        .WithMany()
+                        .HasForeignKey("SubcaseDefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("RequiredFile");
+
+                    b.Navigation("SubcaseDefinition");
                 });
 
             modelBuilder.Entity("PM_Case_Managemnt_API.Models.Common.OrgUnit", b =>

@@ -47,6 +47,7 @@
             <th>Case code</th>
             <th>Next case number</th>
             <th>Total SLA</th>
+            <th>Required files</th>
             <th>Subcases</th>
             <th>Status</th>
             <th class="actions">Action</th>
@@ -62,13 +63,19 @@
                 <td><span class="skeleton skeleton-line budget-skel-sm"></span></td>
                 <td><span class="skeleton skeleton-line budget-skel-sm"></span></td>
                 <td><span class="skeleton skeleton-line budget-skel-sm"></span></td>
+                <td><span class="skeleton skeleton-line budget-skel-sm"></span></td>
                 <td class="actions"><span class="skeleton skeleton-line budget-skel-md"></span></td>
               </tr>
             }
           } @else {
             @for (item of items(); track item.id) {
               <tr>
-                <td><strong class="budget-name">{{ item.name }}</strong></td>
+                <td>
+                  <strong class="budget-name">{{ item.name }}</strong>
+                  @if (item.orgUnitType) {
+                    <span [class]="'ct-meta-pill ct-unit-pill type-' + item.orgUnitType.toLowerCase()" title="Handling unit type">{{ item.orgUnitType }}</span>
+                  }
+                </td>
                 <td><code class="ct-code-chip">{{ item.code }}</code></td>
                 <td>
                   @if (item.sampleCaseNumber) {
@@ -88,10 +95,30 @@
                   }
                 </td>
                 <td>
-                  <button type="button" class="ct-subcase-pill" (click)="openSubcases(item)">
-                    <app-icon name="layers" aria-hidden="true" />
-                    {{ item.subcaseCount }}
-                  </button>
+                  @if (item.requiredFiles.length) {
+                    <button
+                      type="button"
+                      class="ct-subcase-pill ct-files-pill"
+                      (click)="openEdit(item)"
+                      [title]="requiredFileNames(item)"
+                      [attr.aria-label]="item.requiredFiles.length + ' required files: ' + requiredFileNames(item)"
+                    >
+                      <app-icon name="file-text" aria-hidden="true" />
+                      {{ item.requiredFiles.length }}
+                    </button>
+                  } @else {
+                    <span class="muted">—</span>
+                  }
+                </td>
+                <td>
+                  @if (item.hasSubcases) {
+                    <button type="button" class="ct-subcase-pill" (click)="openSubcases(item)">
+                      <app-icon name="layers" aria-hidden="true" />
+                      {{ item.subcaseCount }}
+                    </button>
+                  } @else {
+                    <span class="muted" title="Handled without subcases">—</span>
+                  }
                 </td>
                 <td>
                   <span [class]="'status ' + (item.isActive ? 'budget-status-active' : 'budget-status-closed')">
@@ -120,10 +147,12 @@
 
                       @if (openMenuId() === item.id) {
                         <div class="budget-menu" role="menu">
-                          <button type="button" role="menuitem" class="budget-menu-item" (click)="openSubcases(item)">
-                            <app-icon name="layers" aria-hidden="true" />
-                            Subcases
-                          </button>
+                          @if (item.hasSubcases) {
+                            <button type="button" role="menuitem" class="budget-menu-item" (click)="openSubcases(item)">
+                              <app-icon name="layers" aria-hidden="true" />
+                              Subcases
+                            </button>
+                          }
                           <button type="button" role="menuitem" class="budget-menu-item" (click)="openEdit(item)">
                             <app-icon name="edit" aria-hidden="true" />
                             Edit
@@ -150,7 +179,7 @@
               </tr>
             } @empty {
               <tr>
-                <td colspan="7" class="empty-row">
+                <td colspan="8" class="empty-row">
                   <div class="empty-state">
                     <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="layers" /></span>
                     <strong>No case types yet</strong>
@@ -211,40 +240,108 @@
           />
         </div>
 
-        <div class="ct-preview-box">
-          <span class="ct-preview-label">Case number format</span>
-          <code class="ct-preview-value">{{ livePreview() }}</code>
+        <label class="ct-switch">
+          <input type="checkbox" role="switch" formControlName="hasSubcases" />
+          <span class="ct-switch-track" aria-hidden="true"><span class="ct-switch-thumb"></span></span>
+          <span class="ct-switch-label">Has subcases</span>
+        </label>
+
+        @if (!form.controls.hasSubcases.value) {
+          <div class="form-grid">
+            <label class="field">
+              <span class="field-label">Unit type</span>
+              <select
+                class="input"
+                formControlName="orgUnitType"
+                [class.invalid]="form.controls.orgUnitType.touched && form.controls.orgUnitType.invalid"
+              >
+                <option value="" disabled>Select unit type</option>
+                @for (t of unitTypes; track t) {
+                  <option [value]="t">{{ t }}</option>
+                }
+              </select>
+              @if (form.controls.orgUnitType.touched && form.controls.orgUnitType.invalid) {
+                <p class="field-error" role="alert">
+                  <app-icon name="alert-circle" aria-hidden="true" />
+                  <span>Select the unit that handles this case.</span>
+                </p>
+              }
+            </label>
+
+            <div class="field">
+              <span class="field-label">Duration <span class="optional">(optional)</span></span>
+              <div class="ct-duration-inputs">
+                <input class="input" type="number" min="1" formControlName="durationValue" placeholder="e.g. 3" aria-label="Duration value" />
+                <select class="input" formControlName="durationUnit" aria-label="Duration unit">
+                  @for (u of durationUnits; track u) {
+                    <option [value]="u">{{ u }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+          </div>
+        }
+
+        <div class="field ct-files-field">
+          <span class="ct-label-row">
+            <span class="field-label">Prerequisites</span>
+            @if (selectedFileIds().size) {
+              <span class="count-chip">{{ selectedFileIds().size }}</span>
+            }
+          </span>
+          @if (loadingRequiredFiles() && !requiredFileOptions().length) {
+            <span class="skeleton skeleton-line budget-skel-lg"></span>
+          } @else if (!requiredFileOptions().length) {
+            <p class="field-hint">
+              No required files yet. Add them under
+              <a routerLink="/office/config/required-files" (click)="closeEditor()">Required files</a>.
+            </p>
+          } @else {
+            <app-multi-select
+              [options]="fileOptions()"
+              [(selected)]="selectedFileIds"
+              placeholder="Select required files"
+              ariaLabel="Prerequisites"
+              chipIcon="file-text"
+            />
+          }
         </div>
 
-        <label class="field">
+        <div class="field">
           <span class="ct-label-row">
-            <span class="field-label">Prerequisites <span class="optional">(one per line)</span></span>
-            @if (prereqCount() > 0) {
-              <span class="count-chip">{{ prereqCount() }}</span>
+            <span class="field-label">Customer obligations</span>
+            @if (obligations().length) {
+              <span class="count-chip">{{ obligations().length }}</span>
             }
           </span>
-          <textarea
-            class="input ct-textarea"
-            rows="4"
-            formControlName="prerequisitesText"
-            placeholder="Application with receipt&#10;Kebele ID&#10;Site map"
-          ></textarea>
-        </label>
-
-        <label class="field">
-          <span class="ct-label-row">
-            <span class="field-label">Customer obligations <span class="optional">(one per line)</span></span>
-            @if (obligationCount() > 0) {
-              <span class="count-chip">{{ obligationCount() }}</span>
-            }
-          </span>
-          <textarea
-            class="input ct-textarea"
-            rows="2"
-            formControlName="obligationsText"
-            placeholder="Customer must excavate the trench line"
-          ></textarea>
-        </label>
+          <div class="ct-add-row">
+            <input
+              class="input"
+              type="text"
+              aria-label="Customer obligation"
+              [formControl]="obligationInput"
+              placeholder="e.g. Customer must excavate the trench line"
+              maxlength="300"
+              (keydown.enter)="addObligation($event)"
+            />
+            <app-button type="button" variant="outline" size="sm" [disabled]="!obligationInput.value.trim()" (click)="addObligation()">
+              <app-icon name="plus" aria-hidden="true" />
+              Add
+            </app-button>
+          </div>
+          @if (obligations().length) {
+            <ol class="ct-obligation-list">
+              @for (o of obligations(); track $index) {
+                <li>
+                  <span>{{ o }}</span>
+                  <button type="button" (click)="removeObligation($index)" [attr.aria-label]="'Remove ' + o" title="Remove">
+                    <app-icon name="close" aria-hidden="true" />
+                  </button>
+                </li>
+              }
+            </ol>
+          }
+        </div>
       </div>
 
       <div class="budget-dialog-foot">
@@ -368,6 +465,31 @@
               </label>
             </div>
 
+            <div class="field ct-files-field">
+              <span class="ct-label-row">
+                <span class="field-label">Prerequisites</span>
+                @if (selectedSubFileIds().size) {
+                  <span class="count-chip">{{ selectedSubFileIds().size }}</span>
+                }
+              </span>
+              @if (loadingRequiredFiles() && !requiredFileOptions().length) {
+                <span class="skeleton skeleton-line budget-skel-lg"></span>
+              } @else if (!requiredFileOptions().length) {
+                <p class="field-hint">
+                  No required files yet. Add them under
+                  <a routerLink="/office/config/required-files" (click)="closeSubcases()">Required files</a>.
+                </p>
+              } @else {
+                <app-multi-select
+                  [options]="fileOptions()"
+                  [(selected)]="selectedSubFileIds"
+                  placeholder="Select required files"
+                  ariaLabel="Prerequisites"
+                  chipIcon="file-text"
+                />
+              }
+            </div>
+
             <div class="ct-sub-form-actions">
               <app-button variant="outline" size="sm" (click)="cancelSubForm()">Cancel</app-button>
               <app-button type="submit" size="sm" [loading]="savingSub()">
@@ -404,6 +526,12 @@
                     @if (sub.feeAmount !== null && sub.feeAmount > 0) {
                       <span class="ct-meta-pill ct-fee-pill">{{ sub.feeAmount | number:'1.0-2' }} Birr</span>
                     }
+                    @for (file of sub.requiredFiles; track file.id) {
+                      <span class="ct-meta-pill ct-file-pill" [title]="fileTypeLabel(file.fileType)">
+                        <app-icon name="file-text" aria-hidden="true" />
+                        {{ file.name }}
+                      </span>
+                    }
                   </div>
                 </div>
                 <div class="ct-sub-actions">
@@ -424,14 +552,14 @@
           }
         </div>
 
-        @if (ct.prerequisites.length || ct.customerObligations.length) {
+        @if (ct.requiredFiles.length || ct.customerObligations.length) {
           <div class="ct-charter-summary">
-            @if (ct.prerequisites.length) {
+            @if (ct.requiredFiles.length) {
               <div>
                 <h4>Prerequisites</h4>
                 <ul>
-                  @for (p of ct.prerequisites; track $index) {
-                    <li>{{ p }}</li>
+                  @for (f of ct.requiredFiles; track f.id) {
+                    <li>{{ f.name }} <span class="muted">({{ fileTypeLabel(f.fileType) }})</span></li>
                   }
                 </ul>
               </div>

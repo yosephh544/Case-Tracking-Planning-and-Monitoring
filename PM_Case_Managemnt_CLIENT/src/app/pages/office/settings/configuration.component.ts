@@ -12,6 +12,7 @@ export interface ConfigTab {
 
 export const CONFIG_TABS: readonly ConfigTab[] = [
   { label: 'Case types', route: 'case-types', icon: 'layers', permission: Permissions.WorkflowManage },
+  { label: 'Required files', route: 'required-files', icon: 'file-text', permission: Permissions.WorkflowManage },
   { label: 'Budget years', route: 'budget-years', icon: 'calendar', permission: Permissions.TenantManage },
   { label: 'SMS templates', route: 'sms-templates', icon: 'message', permission: Permissions.SmsTemplateManage },
   { label: 'Settings', route: 'settings', icon: 'settings', permission: Permissions.TenantManage },

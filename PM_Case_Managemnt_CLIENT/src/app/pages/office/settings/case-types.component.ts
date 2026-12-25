@@ -4,8 +4,9 @@ import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { Limits, Patterns } from '../../../shared/limits';
 import { ApiError } from '../../../shared/models/api-response';
-import { CaseType, CaseTypeCatalog, SubcaseDefinition, SubcaseRoleOption } from '../../../shared/models/admin.models';
-import { ExecutionMode, OrgUnitType, OrgUnitTypeOptions } from '../../../shared/models/enums';
+import { CaseType, CaseTypeCatalog, RequiredFile, SubcaseDefinition, SubcaseRoleOption } from '../../../shared/models/admin.models';
+import { ExecutionMode, OrgUnitType, OrgUnitTypeOptions, RequiredFileType, RequiredFileTypeOptions } from '../../../shared/models/enums';
+import { MultiSelectOption } from '../../../shared/components/multi-select/multi-select.component';
 import { ApiService } from '../../../shared/services/api.service';
 import { ConfirmService } from '../../../shared/services/confirm.service';
 
@@ -42,12 +43,9 @@ export class CaseTypesComponent implements OnInit {
 
   readonly openMenuId = signal<string | null>(null);
   readonly editing = signal<CaseType | null>(null);
-  readonly draftCode = signal('');
-  readonly draftPrereqs = signal('');
-  readonly draftObligations = signal('');
-
-  readonly prereqCount = computed(() => this.parseLines(this.draftPrereqs()).length);
-  readonly obligationCount = computed(() => this.parseLines(this.draftObligations()).length);
+  // Customer obligations are added one at a time from a single text field.
+  readonly obligations = signal<string[]>([]);
+  readonly obligationInput = new FormControl('', { nonNullable: true });
 
   // Subcase modal state
   readonly activeCaseType = signal<CaseType | null>(null);
@@ -79,13 +77,15 @@ export class CaseTypesComponent implements OnInit {
     return total;
   });
 
-  readonly livePreview = computed(() => {
-    const year = this.activeYearToken() || 'YYYY';
-    const rawCode = this.draftCode().trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-    const code = rawCode || 'CODE';
-    const nextNo = String(this.editing()?.nextNumber ?? 1).padStart(4, '0');
-    return `${year}-${code}-${nextNo}`;
-  });
+  // Required files offered in the case type editor, and the ones ticked for the case type being edited.
+  readonly requiredFileOptions = signal<RequiredFile[]>([]);
+  readonly loadingRequiredFiles = signal(false);
+  readonly selectedFileIds = signal<ReadonlySet<string>>(new Set());
+  readonly selectedSubFileIds = signal<ReadonlySet<string>>(new Set());
+  // Prerequisite choices for the multi-select dropdowns.
+  readonly fileOptions = computed<MultiSelectOption[]>(() =>
+    this.requiredFileOptions().map((f) => ({ value: f.id, label: f.name, hint: this.fileTypeLabel(f.fileType) })),
+  );
 
   readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(Limits.name)] }),
@@ -93,8 +93,10 @@ export class CaseTypesComponent implements OnInit {
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(Limits.caseCode), Validators.pattern(Patterns.caseCode)],
     }),
-    prerequisitesText: new FormControl('', { nonNullable: true }),
-    obligationsText: new FormControl('', { nonNullable: true }),
+    hasSubcases: new FormControl(true, { nonNullable: true }),
+    orgUnitType: new FormControl<OrgUnitType | ''>('', { nonNullable: true }),
+    durationValue: new FormControl<number | null>(null, { validators: [Validators.min(1)] }),
+    durationUnit: new FormControl<DurationUnit>('Days', { nonNullable: true }),
   });
 
   readonly subForm = new FormGroup({
@@ -112,10 +114,12 @@ export class CaseTypesComponent implements OnInit {
     this.form.controls.code.valueChanges.pipe(takeUntilDestroyed()).subscribe((val) => {
       const upper = val.toUpperCase();
       if (upper !== val) this.form.controls.code.setValue(upper, { emitEvent: false });
-      this.draftCode.set(upper);
     });
-    this.form.controls.prerequisitesText.valueChanges.pipe(takeUntilDestroyed()).subscribe((v) => this.draftPrereqs.set(v));
-    this.form.controls.obligationsText.valueChanges.pipe(takeUntilDestroyed()).subscribe((v) => this.draftObligations.set(v));
+    this.form.controls.hasSubcases.valueChanges.pipe(takeUntilDestroyed()).subscribe((has) => {
+      const unit = this.form.controls.orgUnitType;
+      unit.setValidators(has ? [] : [Validators.required]);
+      unit.updateValueAndValidity({ emitEvent: false });
+    });
     this.subForm.controls.orgUnitType.valueChanges.pipe(takeUntilDestroyed()).subscribe((unitType) => {
       this.selectedSubUnitType.set(unitType);
       const currentRoleId = this.subForm.controls.roleId.value;
@@ -160,9 +164,13 @@ export class CaseTypesComponent implements OnInit {
     this.dialogError.set(null);
     this.success.set(null);
     this.editing.set(null);
-    this.form.reset({ name: '', code: '', prerequisitesText: '', obligationsText: '' });
+    this.form.reset({ name: '', code: '', hasSubcases: true, orgUnitType: '', durationValue: null, durationUnit: 'Days' });
+    this.obligations.set([]);
+    this.obligationInput.reset('');
     this.form.markAsPristine();
     this.form.markAsUntouched();
+    this.selectedFileIds.set(new Set());
+    void this.loadRequiredFileOptions();
     this.openDialog();
   }
 
@@ -175,12 +183,40 @@ export class CaseTypesComponent implements OnInit {
     this.form.reset({
       name: item.name,
       code: item.code,
-      prerequisitesText: item.prerequisites.join('\n'),
-      obligationsText: item.customerObligations.join('\n'),
+      hasSubcases: item.hasSubcases,
+      orgUnitType: item.orgUnitType ?? '',
+      durationValue: this.splitDuration(item.slaMinutes).value,
+      durationUnit: item.slaMinutes ? this.splitDuration(item.slaMinutes).unit : 'Days',
     });
+    this.obligations.set([...item.customerObligations]);
+    this.obligationInput.reset('');
     this.form.markAsPristine();
     this.form.markAsUntouched();
+    this.selectedFileIds.set(new Set(item.requiredFiles.map((f) => f.id)));
+    void this.loadRequiredFileOptions();
     this.openDialog();
+  }
+
+  addObligation(event?: Event): void {
+    event?.preventDefault(); // Enter in the field must not submit the whole form
+    const text = this.obligationInput.value.trim();
+    if (!text) return;
+    if (!this.obligations().some((o) => o.toLowerCase() === text.toLowerCase())) {
+      this.obligations.update((list) => [...list, text]);
+    }
+    this.obligationInput.reset('');
+  }
+
+  removeObligation(index: number): void {
+    this.obligations.update((list) => list.filter((_, i) => i !== index));
+  }
+
+  fileTypeLabel(type: RequiredFileType): string {
+    return RequiredFileTypeOptions.find((t) => t.value === type)?.label ?? type;
+  }
+
+  requiredFileNames(item: CaseType): string {
+    return item.requiredFiles.map((f) => f.name).join(', ');
   }
 
   closeEditor(): void {
@@ -226,6 +262,8 @@ export class CaseTypesComponent implements OnInit {
     });
     this.subForm.markAsPristine();
     this.subForm.markAsUntouched();
+    this.selectedSubFileIds.set(new Set());
+    void this.loadRequiredFileOptions();
     this.subFormOpen.set(true);
     setTimeout(() => this.subcaseDialog()?.nativeElement.querySelector<HTMLInputElement>('app-form-field input')?.focus({ preventScroll: true }));
   }
@@ -246,6 +284,8 @@ export class CaseTypesComponent implements OnInit {
     });
     this.subForm.markAsPristine();
     this.subForm.markAsUntouched();
+    this.selectedSubFileIds.set(new Set(sub.requiredFiles.map((f) => f.id)));
+    void this.loadRequiredFileOptions();
     this.subFormOpen.set(true);
     setTimeout(() => this.subcaseDialog()?.nativeElement.querySelector<HTMLInputElement>('app-form-field input')?.focus({ preventScroll: true }));
   }
@@ -274,6 +314,7 @@ export class CaseTypesComponent implements OnInit {
       slaMinutes,
       feeAmount: v.feeAmount !== null && v.feeAmount !== undefined && String(v.feeAmount) !== '' ? Number(v.feeAmount) : null,
       isActive: true,
+      requiredFileIds: [...this.selectedSubFileIds()],
     };
 
     this.savingSub.set(true);
@@ -341,8 +382,12 @@ export class CaseTypesComponent implements OnInit {
 
     const values = this.form.getRawValue();
     const editing = this.editing();
-    const prerequisites = this.parseLines(values.prerequisitesText);
-    const customerObligations = this.parseLines(values.obligationsText);
+    const customerObligations = this.obligations();
+    const requiredFileIds = [...this.selectedFileIds()];
+    const hasSubcases = values.hasSubcases;
+    // With subcases the stages decide unit and duration, so the case type's own values are not sent.
+    const orgUnitType = hasSubcases ? null : values.orgUnitType || null;
+    const slaMinutes = hasSubcases ? null : this.toMinutes(values.durationValue, values.durationUnit);
     this.saving.set(true);
     try {
       if (editing) {
@@ -350,8 +395,11 @@ export class CaseTypesComponent implements OnInit {
           this.api.put(`/v1/admin/case-types/${editing.id}`, {
             name: values.name.trim(),
             code: values.code.trim().toUpperCase(),
-            prerequisites,
             customerObligations,
+            requiredFileIds,
+            hasSubcases,
+            orgUnitType,
+            slaMinutes,
             isActive: editing.isActive,
             rowVersion: editing.rowVersion,
           }),
@@ -362,8 +410,11 @@ export class CaseTypesComponent implements OnInit {
           this.api.post('/v1/admin/case-types', {
             name: values.name.trim(),
             code: values.code.trim().toUpperCase(),
-            prerequisites,
             customerObligations,
+            requiredFileIds,
+            hasSubcases,
+            orgUnitType,
+            slaMinutes,
             isActive: true,
           }),
         );
@@ -387,8 +438,10 @@ export class CaseTypesComponent implements OnInit {
         this.api.put(`/v1/admin/case-types/${item.id}`, {
           name: item.name,
           code: item.code,
-          prerequisites: item.prerequisites,
           customerObligations: item.customerObligations,
+          hasSubcases: item.hasSubcases,
+          orgUnitType: item.orgUnitType,
+          slaMinutes: item.slaMinutes,
           isActive: !item.isActive,
           rowVersion: item.rowVersion,
         }),
@@ -443,6 +496,19 @@ export class CaseTypesComponent implements OnInit {
       this.subError.set(this.errorMessage(e, 'Could not load subcases.'));
     } finally {
       this.loadingSubs.set(false);
+    }
+  }
+
+  private async loadRequiredFileOptions(): Promise<void> {
+    this.loadingRequiredFiles.set(true);
+    try {
+      this.requiredFileOptions.set(await firstValueFrom(this.api.get<RequiredFile[]>('/v1/admin/required-files')));
+    } catch (e) {
+      const message = this.errorMessage(e, 'Could not load required files.');
+      if (this.subFormOpen()) this.subError.set(message);
+      else this.dialogError.set(message);
+    } finally {
+      this.loadingRequiredFiles.set(false);
     }
   }
 

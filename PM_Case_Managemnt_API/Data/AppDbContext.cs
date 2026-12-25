@@ -24,6 +24,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
     public DbSet<CaseType> CaseTypes => Set<CaseType>();
     public DbSet<CaseNumberSequence> CaseNumberSequences => Set<CaseNumberSequence>();
     public DbSet<SubcaseDefinition> SubcaseDefinitions => Set<SubcaseDefinition>();
+    public DbSet<RequiredFile> RequiredFiles => Set<RequiredFile>();
+    public DbSet<CaseTypeRequiredFile> CaseTypeRequiredFiles => Set<CaseTypeRequiredFile>();
+    public DbSet<SubcaseDefinitionRequiredFile> SubcaseDefinitionRequiredFiles => Set<SubcaseDefinitionRequiredFile>();
     public DbSet<SmsTemplate> SmsTemplates => Set<SmsTemplate>();
     public DbSet<BudgetYear> BudgetYears => Set<BudgetYear>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
@@ -115,6 +118,24 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
         b.Entity<SmsTemplate>(e =>
         {
             e.HasIndex(x => new { x.TenantId, x.Key }).IsUnique();
+            e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
+        });
+
+        b.Entity<RequiredFile>(e =>
+        {
+            e.HasIndex(x => new { x.TenantId, x.Name }).IsUnique();
+            e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
+        });
+
+        b.Entity<CaseTypeRequiredFile>(e =>
+        {
+            e.HasIndex(x => new { x.CaseTypeId, x.RequiredFileId }).IsUnique();
+            e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
+        });
+
+        b.Entity<SubcaseDefinitionRequiredFile>(e =>
+        {
+            e.HasIndex(x => new { x.SubcaseDefinitionId, x.RequiredFileId }).IsUnique();
             e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
         });
 

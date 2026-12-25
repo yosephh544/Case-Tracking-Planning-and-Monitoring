@@ -61,6 +61,23 @@ export enum ExecutionMode {
   Parallel = 'Parallel',
 }
 
+export enum RequiredFileType {
+  Pdf = 'Pdf',
+  Image = 'Image',
+  Word = 'Word',
+  Excel = 'Excel',
+  Any = 'Any',
+}
+
+/** Label and accepted extensions shown for each file type (mirrors the API's RequiredFileType). */
+export const RequiredFileTypeOptions: readonly { value: RequiredFileType; label: string; extensions: string }[] = [
+  { value: RequiredFileType.Pdf, label: 'PDF', extensions: '.pdf' },
+  { value: RequiredFileType.Image, label: 'Image', extensions: '.jpg, .jpeg, .png' },
+  { value: RequiredFileType.Word, label: 'Word document', extensions: '.doc, .docx' },
+  { value: RequiredFileType.Excel, label: 'Excel spreadsheet', extensions: '.xls, .xlsx' },
+  { value: RequiredFileType.Any, label: 'Any file', extensions: 'Any file type' },
+];
+
 export enum SubcaseDecision {
   Approve = 'Approve',
   Reject = 'Reject',

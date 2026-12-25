@@ -1,0 +1,35 @@
+/* Layout, table, menu and dialog come from the shared .budget-page styles in src/styles.css.
+   This component uses ViewEncapsulation.None, so these rules load only while the page is on screen. */
+app-required-files {
+  display: block;
+}
+
+.budget-page .rf-type {
+  display: inline-flex;
+  min-height: 26px;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 0.6rem;
+  border-radius: var(--radius-pill);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.budget-page .rf-type app-icon {
+  font-size: 14px;
+}
+
+.budget-page .rf-type-pdf { background: var(--danger-soft); color: var(--danger); }
+.budget-page .rf-type-image { background: var(--violet-soft); color: var(--violet); }
+.budget-page .rf-type-word { background: var(--primary-soft); color: var(--primary); }
+.budget-page .rf-type-excel { background: var(--success-soft); color: var(--success); }
+.budget-page .rf-type-any { background: var(--warning-soft); color: var(--warning); }
+
+.budget-page .rf-extensions {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+}

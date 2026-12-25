@@ -18,3 +18,6 @@ public enum SubcaseStatus { Pending, Open, InProgress, Approved, Rejected, Retur
 public enum ExecutionMode { Sequential, Parallel }
 
 public enum SubcaseDecision { Approve, Reject, Return }
+
+// Kind of file a required document accepts. Upload validation maps each to extensions.
+public enum RequiredFileType { Pdf, Image, Word, Excel, Any }

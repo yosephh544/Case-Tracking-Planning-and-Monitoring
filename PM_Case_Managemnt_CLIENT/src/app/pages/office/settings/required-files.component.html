@@ -1,0 +1,178 @@
+<div class="page budget-page">
+  <header class="page-heading">
+    <div>
+      <h1>Required files</h1>
+    </div>
+    <app-button type="button" (click)="openCreate()">
+      <app-icon name="plus" aria-hidden="true" />
+      Add required file
+    </app-button>
+  </header>
+
+  <div aria-live="polite">
+    @if (error()) {
+      <app-alert type="error">{{ error() }}</app-alert>
+    }
+    @if (success()) {
+      <app-alert type="success">{{ success() }}</app-alert>
+    }
+  </div>
+
+  <section class="panel budget-list-panel" aria-labelledby="rf-list-title">
+    <div class="budget-toolbar">
+      <div class="budget-toolbar-left">
+        <h2 id="rf-list-title">Files</h2>
+        <span class="count-chip">{{ files().length }}</span>
+      </div>
+    </div>
+
+    <div class="table-wrap budget-table-wrap">
+      <table class="budget-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>File type</th>
+            <th>Accepted</th>
+            <th class="actions">Action</th>
+          </tr>
+        </thead>
+        <tbody [attr.aria-busy]="loading()">
+          @if (loading() && !files().length) {
+            @for (row of skeletonRows; track row) {
+              <tr aria-hidden="true">
+                <td><span class="skeleton skeleton-line budget-skel-lg"></span></td>
+                <td><span class="skeleton skeleton-line budget-skel-md"></span></td>
+                <td><span class="skeleton skeleton-line budget-skel-md"></span></td>
+                <td class="actions"><span class="skeleton skeleton-line budget-skel-sm"></span></td>
+              </tr>
+            }
+          } @else {
+            @for (file of files(); track file.id) {
+              <tr>
+                <td>
+                  <strong class="budget-name">{{ file.name }}</strong>
+                </td>
+                <td>
+                  <span [class]="'rf-type rf-type-' + file.fileType.toLowerCase()">
+                    <app-icon name="file-text" aria-hidden="true" />
+                    {{ typeLabel(file.fileType) }}
+                  </span>
+                </td>
+                <td class="rf-extensions">{{ typeExtensions(file.fileType) }}</td>
+                <td class="actions">
+                  <div class="budget-menu-wrap" (click)="$event.stopPropagation()">
+                    <button
+                      type="button"
+                      class="budget-kebab"
+                      [class.open]="openMenuId() === file.id"
+                      [attr.aria-label]="'Actions for ' + file.name"
+                      aria-haspopup="menu"
+                      [attr.aria-expanded]="openMenuId() === file.id"
+                      (click)="toggleMenu(file.id)"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <circle cx="12" cy="5" r="1.75" />
+                        <circle cx="12" cy="12" r="1.75" />
+                        <circle cx="12" cy="19" r="1.75" />
+                      </svg>
+                    </button>
+
+                    @if (openMenuId() === file.id) {
+                      <div class="budget-menu" role="menu">
+                        <button type="button" role="menuitem" class="budget-menu-item" (click)="openEdit(file)">
+                          <app-icon name="edit" aria-hidden="true" />
+                          Edit
+                        </button>
+                        <button type="button" role="menuitem" class="budget-menu-item is-danger" (click)="deleteFile(file)">
+                          <app-icon name="ban" aria-hidden="true" />
+                          Delete
+                        </button>
+                      </div>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="4" class="empty-row">
+                  <div class="empty-state">
+                    <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="file-text" /></span>
+                    <strong>No required files yet</strong>
+                    <app-button type="button" (click)="openCreate()">
+                      <app-icon name="plus" aria-hidden="true" />
+                      Add required file
+                    </app-button>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Create / Edit modal -->
+  <dialog #editorDialog class="budget-dialog" aria-labelledby="rf-dialog-title" (close)="dialogError.set(null)">
+    <div class="budget-dialog-head">
+      <div class="budget-dialog-title">
+        <span [class]="'icon-tile ' + (editing() ? 'tone-violet' : 'tone-teal')" aria-hidden="true">
+          <app-icon [name]="editing() ? 'edit' : 'file-text'" />
+        </span>
+        <h2 id="rf-dialog-title">{{ editing() ? 'Edit required file' : 'Add required file' }}</h2>
+      </div>
+      <button class="close-button" type="button" aria-label="Close" (click)="closeEditor()">
+        <app-icon name="close" />
+      </button>
+    </div>
+
+    @if (dialogError()) {
+      <div class="budget-dialog-alert">
+        <app-alert type="error">{{ dialogError() }}</app-alert>
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div class="budget-dialog-body">
+        <app-form-field
+          label="Name"
+          icon="file-text"
+          formControlName="name"
+          placeholder="e.g. Kebele ID, Site plan"
+          autocomplete="off"
+          [maxlength]="limits.name"
+        />
+
+        <label class="field">
+          <span class="field-label">File type</span>
+          <select
+            class="input"
+            formControlName="fileType"
+            [class.invalid]="form.controls.fileType.touched && form.controls.fileType.invalid"
+          >
+            <option value="" disabled>Select file type</option>
+            @for (t of fileTypes; track t.value) {
+              <option [value]="t.value">{{ t.label }}</option>
+            }
+          </select>
+          @if (form.controls.fileType.touched && form.controls.fileType.invalid) {
+            <p class="field-error" role="alert">
+              <app-icon name="alert-circle" aria-hidden="true" />
+              <span>Select a file type.</span>
+            </p>
+          } @else if (form.controls.fileType.value) {
+            <p class="field-hint">Accepted: {{ typeExtensions(form.controls.fileType.value) }}</p>
+          }
+        </label>
+      </div>
+
+      <div class="budget-dialog-foot">
+        <app-button variant="outline" (click)="closeEditor()">Cancel</app-button>
+        <app-button type="submit" [loading]="saving()">
+          <app-icon name="save" aria-hidden="true" />
+          {{ editing() ? 'Save' : 'Create' }}
+        </app-button>
+      </div>
+    </form>
+  </dialog>
+</div>
