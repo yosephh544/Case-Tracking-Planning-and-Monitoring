@@ -1,14 +1,72 @@
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.kpi {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1.1rem 1.2rem;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.kpi:hover {
+  border-color: var(--border-strong);
+}
+
+.kpi:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.kpi.active {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
+.kpi-text {
+  display: grid;
+  min-width: 0;
+  gap: 0.15rem;
+}
+
+.kpi-label {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.kpi strong {
+  color: var(--text);
+  font-size: 1.75rem;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.kpi small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.76rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 .primary-link {
   display: inline-flex;
-  min-height: 44px;
+  min-height: 40px;
   align-items: center;
   gap: 0.45rem;
   padding: 0 1rem;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--primary);
   color: #fff;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
@@ -19,51 +77,78 @@
   background: var(--primary-strong);
 }
 
-.summary-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.85rem;
-}
-
-.summary-card {
-  display: grid;
-  gap: 0.25rem;
-  padding: 1rem 1.15rem;
-}
-
-.summary-label {
-  color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 650;
-}
-
-.summary-card strong {
-  color: var(--text);
-  font-size: 1.7rem;
-  letter-spacing: -0.04em;
-}
-
-.filter-panel {
-  padding: 1rem 1.15rem;
-}
-
-.filter-grid {
-  display: grid;
-  grid-template-columns: minmax(12rem, 1.8fr) repeat(2, minmax(9rem, 1fr)) auto;
-  align-items: end;
-  gap: 0.75rem;
-}
-
-.filter-grid .input {
-  min-height: 44px;
-  font-size: 0.88rem;
-}
-
-.heading-with-icon {
+.toolbar {
   display: flex;
-  min-width: 0;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.8rem;
+  gap: 0.6rem;
+  margin-bottom: 0.9rem;
+}
+
+.toolbar-search {
+  flex: 1 1 16rem;
+  max-width: 26rem;
+}
+
+.toolbar .input {
+  min-height: 40px;
+  font-size: 0.86rem;
+}
+
+.toolbar-select {
+  width: auto;
+  min-width: 9.5rem;
+}
+
+.toolbar-count {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.icon-btn:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.icon-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.row-link {
+  cursor: pointer;
+}
+
+.row-link:hover td {
+  background: var(--surface-soft);
+}
+
+.row-link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.case-no {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--primary);
+  white-space: nowrap;
 }
 
 .title-cell {
@@ -72,33 +157,41 @@
   white-space: normal;
 }
 
+.muted {
+  color: var(--muted);
+}
+
+.date-cell {
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.chevron-cell {
+  width: 2rem;
+  color: var(--muted);
+  text-align: right;
+}
+
+.row-link:hover .chevron-cell {
+  color: var(--primary);
+}
+
 .w-sm { width: 4.5rem; }
 .w-md { width: 7rem; }
 .w-lg { width: 11rem; }
 
-@media (max-width: 960px) {
-  .summary-grid {
+@media (max-width: 1100px) {
+  .kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .filter-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .filter-search,
-  .filter-action {
-    grid-column: span 2;
   }
 }
 
-@media (max-width: 600px) {
-  .summary-grid,
-  .filter-grid {
-    grid-template-columns: 1fr;
+@media (max-width: 720px) {
+  .toolbar-search {
+    max-width: none;
   }
 
-  .filter-search,
-  .filter-action {
-    grid-column: auto;
+  .toolbar-count {
+    margin-left: 0;
   }
 }

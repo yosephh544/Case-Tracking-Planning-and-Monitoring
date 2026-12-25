@@ -1,102 +1,83 @@
 
 <div class="page">
-  <header class="page-heading">
-    <div>
-      <p class="eyebrow">Case management</p>
-      <h1>Cases</h1>
-      <p>Browse registered cases across your organization. Workflow actions and routing will be added module by module.</p>
-    </div>
-    @if (auth.hasPermission(permissions.CaseCreate)) {
-      <a class="primary-link" routerLink="/office/cases/new">
-        <app-icon name="plus" />
-        New case
-      </a>
-    }
-  </header>
-
   @if (error()) {
     <app-alert type="error">{{ error() }}</app-alert>
   }
 
-  <section class="summary-grid" aria-label="Case summary" [attr.aria-busy]="loading()">
-    <article class="panel summary-card">
-      <span class="summary-label">Total cases</span>
-      <strong>{{ summary()?.total ?? 0 }}</strong>
-    </article>
-    <article class="panel summary-card">
-      <span class="summary-label">Open</span>
-      <strong>{{ summary()?.open ?? 0 }}</strong>
-    </article>
-    <article class="panel summary-card">
-      <span class="summary-label">Pending client</span>
-      <strong>{{ summary()?.pendingClient ?? 0 }}</strong>
-    </article>
-    <article class="panel summary-card">
-      <span class="summary-label">Resolved</span>
-      <strong>{{ summary()?.resolved ?? 0 }}</strong>
-    </article>
-  </section>
-
-  <section class="panel filter-panel" aria-label="Case filters">
-    <form class="filter-grid" role="search" (submit)="$event.preventDefault(); apply({ search: term.value.trim() })">
-      <label class="field filter-search">
-        <span class="field-label">Search</span>
-        <div class="search-box">
-          <app-icon name="search" />
-          <input
-            #term
-            id="c-search"
-            class="input"
-            type="search"
-            placeholder="Case number, title, or applicant"
-            [attr.maxlength]="limits.search"
-          />
-        </div>
-      </label>
-      <label class="field">
-        <span class="field-label">Status</span>
-        <select id="c-status" class="input" (change)="apply({ status: $any($event.target).value })">
-          <option value="">All statuses</option>
-          @for (s of statuses; track s) {
-            <option [value]="s">{{ statusLabel[s] }}</option>
-          }
-        </select>
-      </label>
-      <label class="field">
-        <span class="field-label">Source</span>
-        <select id="c-source" class="input" (change)="apply({ source: $any($event.target).value })">
-          <option value="">All sources</option>
-          @for (src of sources; track src) {
-            <option [value]="src">{{ src }}</option>
-          }
-        </select>
-      </label>
-      <div class="filter-action">
-        <app-button variant="outline" type="submit" [block]="true">
-          <app-icon name="filter" />
-          Apply filters
-        </app-button>
-      </div>
-    </form>
+  <section class="kpis" aria-label="Filter by summary" [attr.aria-busy]="loading()">
+    <button type="button" class="panel kpi" [class.active]="activeCard() === ''" [attr.aria-pressed]="activeCard() === ''" (click)="pickGroup('')">
+      <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="file-text" /></span>
+      <span class="kpi-text">
+        <span class="kpi-label">Total cases</span>
+        <strong>{{ summary()?.total ?? 0 }}</strong>
+        <small>All registered</small>
+      </span>
+    </button>
+    <button type="button" class="panel kpi" [class.active]="activeCard() === 'Open'" [attr.aria-pressed]="activeCard() === 'Open'" (click)="pickGroup('Open')">
+      <span class="icon-tile tone-blue" aria-hidden="true"><app-icon name="clock" /></span>
+      <span class="kpi-text">
+        <span class="kpi-label">Open</span>
+        <strong>{{ summary()?.open ?? 0 }}</strong>
+        <small>Submitted or in progress</small>
+      </span>
+    </button>
+    <button type="button" class="panel kpi" [class.active]="activeCard() === 'PendingClient'" [attr.aria-pressed]="activeCard() === 'PendingClient'" (click)="pickGroup('PendingClient')">
+      <span class="icon-tile tone-amber" aria-hidden="true"><app-icon name="user" /></span>
+      <span class="kpi-text">
+        <span class="kpi-label">Pending client</span>
+        <strong>{{ summary()?.pendingClient ?? 0 }}</strong>
+        <small>Waiting on the applicant</small>
+      </span>
+    </button>
+    <button type="button" class="panel kpi" [class.active]="activeCard() === 'Resolved'" [attr.aria-pressed]="activeCard() === 'Resolved'" (click)="pickGroup('Resolved')">
+      <span class="icon-tile tone-success" aria-hidden="true"><app-icon name="check-circle" /></span>
+      <span class="kpi-text">
+        <span class="kpi-label">Resolved</span>
+        <strong>{{ summary()?.resolved ?? 0 }}</strong>
+        <small>Approved, rejected or closed</small>
+      </span>
+    </button>
   </section>
 
   <section class="panel">
-    <div class="list-heading">
-      <div class="heading-with-icon">
-        <span class="icon-tile tone-blue" aria-hidden="true"><app-icon name="file-text" /></span>
-        <div>
-          <h2>Case register</h2>
-          @if (result(); as r) {
-            <p>{{ r.totalCount }} {{ r.totalCount === 1 ? 'case' : 'cases' }} found</p>
-          } @else {
-            <p>Loading cases…</p>
-          }
-        </div>
+    <div class="toolbar" role="search">
+      <div class="search-box toolbar-search">
+        <app-icon name="search" />
+        <input
+          class="input"
+          type="search"
+          placeholder="Search case number, title or applicant"
+          aria-label="Search cases"
+          [attr.maxlength]="limits.search"
+          (input)="onSearch($any($event.target).value)"
+        />
       </div>
-      <app-button variant="outline" type="button" [loading]="loading()" (click)="refresh()">
+      <select class="input toolbar-select" aria-label="Status" (change)="apply({ status: $any($event.target).value, group: '' })">
+        <option value="" [selected]="!filter().status">All statuses</option>
+        @for (s of statuses; track s) {
+          <option [value]="s" [selected]="filter().status === s">{{ statusLabel[s] }}</option>
+        }
+      </select>
+      <select class="input toolbar-select" aria-label="Source" (change)="apply({ source: $any($event.target).value })">
+        <option value="">All sources</option>
+        @for (src of sources; track src) {
+          <option [value]="src">{{ src }}</option>
+        }
+      </select>
+      <span class="toolbar-count">
+        @if (result(); as r) {
+          {{ r.totalCount }} {{ r.totalCount === 1 ? 'case' : 'cases' }}
+        }
+      </span>
+      <button type="button" class="icon-btn" title="Refresh" aria-label="Refresh" [disabled]="loading()" (click)="refresh()">
         <app-icon name="refresh" />
-        Refresh
-      </app-button>
+      </button>
+      @if (auth.hasPermission(permissions.CaseCreate)) {
+        <a class="primary-link" routerLink="/office/cases/new">
+          <app-icon name="plus" />
+          New case
+        </a>
+      }
     </div>
 
     <div class="table-wrap" [attr.aria-busy]="loading()">
@@ -109,8 +90,7 @@
             <th scope="col">Source</th>
             <th scope="col">Status</th>
             <th scope="col">Submitted</th>
-            <th scope="col">Due</th>
-            <th scope="col">Action</th>
+            <th scope="col"><span class="sr-only">Open</span></th>
           </tr>
         </thead>
         <tbody>
@@ -124,34 +104,36 @@
                 <td><span class="skeleton skeleton-line w-sm"></span></td>
                 <td><span class="skeleton skeleton-line w-sm"></span></td>
                 <td><span class="skeleton skeleton-line w-sm"></span></td>
-                <td><span class="skeleton skeleton-line w-sm"></span></td>
               </tr>
             }
           } @else {
             @for (c of result()?.items; track c.id) {
-              <tr>
-                <td><code>{{ c.caseNumber }}</code></td>
+              <tr class="row-link" tabindex="0" (click)="open(c.id)" (keydown.enter)="open(c.id)">
+                <td><span class="case-no">{{ c.caseNumber }}</span></td>
                 <td class="title-cell">{{ c.title }}</td>
-                <td>{{ c.clientName ?? 'Internal' }}</td>
+                <td>
+                  @if (c.clientName) {
+                    {{ c.clientName }}
+                  } @else {
+                    <span class="muted">Internal</span>
+                  }
+                </td>
                 <td><span class="badge">{{ c.source }}</span></td>
                 <td>
                   <span [class]="'status ' + statusTone(c.status)">
                     <span class="status-dot"></span>{{ statusLabel[c.status] }}
                   </span>
                 </td>
-                <td>{{ c.createdAt | date: 'mediumDate' }}</td>
-                <td>{{ c.dueAt ? (c.dueAt | date: 'mediumDate') : '—' }}</td>
-                <td>
-                  <a class="table-action" [routerLink]="['/office/cases', c.id]">View</a>
-                </td>
+                <td class="date-cell">{{ c.createdAt | date: 'mediumDate' }}</td>
+                <td class="chevron-cell"><app-icon name="chevron-right" /></td>
               </tr>
             } @empty {
               <tr>
-                <td colspan="8">
+                <td colspan="7">
                   <div class="empty-state">
                     <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="inbox" /></span>
                     <strong>No cases found</strong>
-                    <p>Adjust your filters or register a case once case intake is configured.</p>
+                    <p>Try a different search or filter.</p>
                   </div>
                 </td>
               </tr>

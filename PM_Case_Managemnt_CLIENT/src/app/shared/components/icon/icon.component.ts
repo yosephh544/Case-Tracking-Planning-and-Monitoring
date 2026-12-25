@@ -28,6 +28,7 @@ export type IconName =
   | 'arrow-right'
   | 'arrow-left'
   | 'arrow-up-right'
+  | 'download'
   | 'clock'
   | 'calendar'
   | 'eye'

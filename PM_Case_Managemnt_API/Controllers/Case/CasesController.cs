@@ -53,6 +53,11 @@ public sealed class CasesController(CaseService cases, CaseQueueService queue, C
     public async Task<ActionResult<ApiResponse<CaseDetailDto>>> Get(Guid id, CancellationToken ct) =>
         ApiResponse<CaseDetailDto>.Ok(await cases.GetAsync(id, ct));
 
+    [HttpPut("{id:guid}/applicant")]
+    [HasPermission(Permissions.CaseCreate)]
+    public async Task<ActionResult<ApiResponse<CaseDetailDto>>> UpdateApplicant(Guid id, UpdateCaseApplicantRequest request, CancellationToken ct) =>
+        ApiResponse<CaseDetailDto>.Ok(await cases.UpdateApplicantAsync(id, request, ct), "Applicant updated.");
+
     // Permission (CaseCreate or CaseDecide) is checked in the service: either role may add documents.
     [HttpPost("{id:guid}/attachments")]
     [Consumes("multipart/form-data")]

@@ -3,7 +3,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { Examples, Limits, Patterns } from '../../shared/limits';
+import { Examples, Limits } from '../../shared/limits';
+import { ethiopianMobile, idNumber, normalizeEthiopianMobile, personName } from '../../shared/validators';
 import { ApiError } from '../../shared/models/api-response';
 import { RequiredFile } from '../../shared/models/admin.models';
 import { CaseSource, ExecutionMode, RequiredFileTypeOptions } from '../../shared/models/enums';
@@ -64,12 +65,17 @@ export class CaseNewComponent implements OnInit {
   readonly form = new FormGroup({
     caseTypeId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     source: new FormControl<CaseSource>(CaseSource.External, { nonNullable: true }),
-    nationalId: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(32)] }),
-    fullName: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(Limits.name)] }),
-    phoneNumber: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.maxLength(Limits.phoneNumber), Validators.pattern(Patterns.phoneNumber)],
-    }),
+    nationalId: new FormControl('', { nonNullable: true }),
+    fullName: new FormControl('', { nonNullable: true }),
+    phoneNumber: new FormControl('', { nonNullable: true }),
+  });
+
+  // Control state is not a signal; this makes templates re-check on every form event (zoneless app).
+  private readonly formEvents = toSignal(this.form.events);
+  readonly caseTypeError = computed(() => {
+    this.formEvents();
+    const c = this.form.controls.caseTypeId;
+    return c.invalid && (c.touched || c.dirty);
   });
 
   private readonly caseTypeId = toSignal(this.form.controls.caseTypeId.valueChanges, { initialValue: '' });
@@ -158,6 +164,19 @@ export class CaseNewComponent implements OnInit {
       this.fileErrors.set(new Map());
       this.submitted.set(false);
     });
+    // External cases need the applicant; applying it right away shows the * before submit.
+    effect(() => {
+      const external = this.source() === CaseSource.External;
+      const { nationalId, fullName, phoneNumber } = this.form.controls;
+      for (const c of [nationalId, fullName, phoneNumber]) {
+        c.setValidators(external ? [Validators.required, ...this.baseValidators(c)] : this.baseValidators(c));
+        c.updateValueAndValidity({ emitEvent: false });
+      }
+    });
+  }
+
+  cancel(): void {
+    void this.router.navigate(['/office/cases']);
   }
 
   ngOnInit(): void {
@@ -197,10 +216,13 @@ export class CaseNewComponent implements OnInit {
 
   async submit(): Promise<void> {
     const external = this.source() === CaseSource.External;
+    // An internal request may skip the applicant, but a partly filled applicant must be completed.
     const { nationalId, fullName, phoneNumber } = this.form.controls;
-    for (const c of [nationalId, fullName, phoneNumber]) {
-      c.setValidators(external ? [Validators.required, ...this.baseValidators(c)] : this.baseValidators(c));
-      c.updateValueAndValidity({ emitEvent: false });
+    const applicantControls = [nationalId, fullName, phoneNumber];
+    const partial = applicantControls.some((c) => c.value.trim());
+    for (const c of applicantControls) {
+      c.setValidators(external || partial ? [Validators.required, ...this.baseValidators(c)] : this.baseValidators(c));
+      c.updateValueAndValidity();
     }
     this.form.markAllAsTouched();
     this.submitted.set(true);
@@ -212,7 +234,7 @@ export class CaseNewComponent implements OnInit {
     body.append('source', v.source);
     body.append('nationalId', v.nationalId.trim());
     body.append('fullName', v.fullName.trim());
-    body.append('phoneNumber', v.phoneNumber.trim());
+    body.append('phoneNumber', normalizeEthiopianMobile(v.phoneNumber) ?? v.phoneNumber.trim());
     // The API matches each file to its prerequisite by the form field name.
     for (const [id, file] of this.attached()) body.append(id, file, file.name);
 
@@ -231,9 +253,9 @@ export class CaseNewComponent implements OnInit {
   }
 
   private baseValidators(control: FormControl<string>) {
-    if (control === this.form.controls.nationalId) return [Validators.maxLength(32)];
-    if (control === this.form.controls.fullName) return [Validators.maxLength(Limits.name)];
-    return [Validators.maxLength(Limits.phoneNumber), Validators.pattern(Patterns.phoneNumber)];
+    if (control === this.form.controls.nationalId) return [Validators.maxLength(Limits.nationalId), idNumber];
+    if (control === this.form.controls.fullName) return [Validators.maxLength(Limits.name), personName];
+    return [Validators.maxLength(Limits.phoneNumber), ethiopianMobile];
   }
 }
 

@@ -165,3 +165,22 @@ tr.row-overdue td:first-child {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+.due.not-started {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.due {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.due.paused {
+  color: var(--warning);
+}
+
+.due .target {
+  color: var(--muted);
+  font-weight: 500;
+}

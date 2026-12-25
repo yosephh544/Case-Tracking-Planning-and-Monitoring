@@ -1,11 +1,8 @@
-
-<div class="page">
-  <div class="back-row">
-    <a class="table-action" routerLink="/office/cases">
-      <app-icon name="arrow-left" />
-      Back to cases
-    </a>
-  </div>
+<div class="page cd-page">
+  <a class="cd-back" routerLink="/office/cases">
+    <app-icon name="chevron-left" aria-hidden="true" />
+    Back to cases
+  </a>
 
   @if (error()) {
     <app-alert type="error">{{ error() }}</app-alert>
@@ -13,218 +10,361 @@
 
   @if (loading()) {
     <section class="panel" aria-busy="true">
-      <span class="skeleton skeleton-line w-lg"></span>
       <span class="skeleton skeleton-line w-md"></span>
+      <span class="skeleton skeleton-line w-lg"></span>
     </section>
   } @else if (record(); as c) {
-    <header class="page-heading">
-      <div>
-        <p class="eyebrow">{{ c.caseNumber }}</p>
-        <h1>{{ c.title }}</h1>
-        <p>Submitted {{ c.createdAt | date: 'medium' }}</p>
+    <header class="cd-head">
+      <div class="cd-head-top">
+        <code class="cd-number">{{ c.caseNumber }}</code>
+        <span [class]="'status ' + statusTone(c.status)">
+          <span class="status-dot"></span>{{ statusLabel[c.status] }}
+        </span>
       </div>
-      <span [class]="'status ' + statusTone(c.status)">
-        <span class="status-dot"></span>{{ statusLabel[c.status] }}
-      </span>
+      <h1>{{ c.title }}</h1>
+      <p class="cd-sub">
+        <span><app-icon name="building" aria-hidden="true" />{{ c.orgUnitName ?? '—' }}</span>
+        <span><app-icon name="calendar" aria-hidden="true" />{{ c.createdAt | date: 'medium' }}</span>
+        <span><app-icon [name]="c.source === 'External' ? 'globe' : 'building'" aria-hidden="true" />{{ c.source }}</span>
+      </p>
     </header>
 
-    <section class="panel detail-grid" aria-label="Case metadata">
-      <div>
-        <span class="meta-label">Case</span>
-        <strong>{{ c.caseTypeName ?? '—' }}</strong>
-      </div>
-      <div>
-        <span class="meta-label">Registered at</span>
-        <strong>{{ c.orgUnitName ?? '—' }}</strong>
-      </div>
-      <div>
-        <span class="meta-label">Source</span>
-        <strong>{{ c.source }}</strong>
-      </div>
-      <div>
-        <span class="meta-label">Applicant</span>
-        <strong>{{ c.clientName ?? 'Internal' }}</strong>
-      </div>
-      <div>
-        <span class="meta-label">Due date</span>
-        <strong>{{ c.dueAt ? (c.dueAt | date: 'mediumDate') : 'Not set' }}</strong>
-      </div>
-      <div>
-        <span class="meta-label">Last updated</span>
-        <strong>{{ c.updatedAt ? (c.updatedAt | date: 'medium') : '—' }}</strong>
-      </div>
-    </section>
+    <div class="cd-layout">
+      <div class="cd-main">
+        <section class="panel cd-card" aria-labelledby="cd-sub-title">
+          <div class="cd-card-head">
+            <h2 id="cd-sub-title">Subcases</h2>
+            @if (progress().total) {
+              <div class="cd-progress" [attr.aria-label]="progress().done + ' of ' + progress().total + ' approved'">
+                <span class="cd-progress-bar"><span [style.width.%]="progress().percent"></span></span>
+                <span>{{ progress().done }}/{{ progress().total }}</span>
+              </div>
+            }
+          </div>
 
-    <section class="panel" aria-label="Documents">
-      <div class="cd-title-row">
-        <h2 class="cd-title">Documents</h2>
-        @if (c.documents.length) {
-          <span class="cd-count">{{ uploadedCount() }} of {{ c.documents.length }} uploaded</span>
-        }
-      </div>
-
-      @if (c.documents.length || otherAttachments().length) {
-        <ul class="cd-docs">
-          @for (d of c.documents; track d.requiredFileId) {
-            <li [class.missing]="!d.attachment">
-              <span class="cd-doc-icon" [class.done]="d.attachment" aria-hidden="true">
-                <app-icon [name]="d.attachment ? 'check-circle' : 'file-text'" />
-              </span>
-              <div class="cd-stage-main">
-                <strong>
-                  {{ d.name }}
-                  @if (!d.isRequired) {
-                    <span class="optional">(optional)</span>
-                  }
-                </strong>
-                @if (d.attachment; as a) {
-                  <span>{{ a.fileName }} · {{ formatBytes(a.sizeBytes) }} · {{ a.createdAt | date: 'medium' }}</span>
-                } @else {
-                  <span>
-                    Not uploaded
-                    @if (d.stages.length) {
-                      · needed for {{ d.stages.join(', ') }}
+          @if (c.subcases.length) {
+            <ol class="cd-steps">
+              @for (s of c.subcases; track s.id) {
+                @let t = phaseTime(s, now());
+                <li [class]="'cd-step is-' + s.status.toLowerCase()" [class.actionable]="s.allowedActions.length">
+                  <span class="cd-step-dot" aria-hidden="true">
+                    @if (s.status === 'Approved') {
+                      <app-icon name="check" />
+                    } @else if (s.status === 'Rejected' || s.status === 'Cancelled') {
+                      <app-icon name="close" />
+                    } @else {
+                      {{ s.order }}
                     }
-                    @if (accept[d.fileType]) {
-                      · {{ accept[d.fileType].replaceAll(',', ', ') }}
-                    }
-                    · up to {{ d.maxSizeMb }} MB
                   </span>
-                }
-                @if (uploadErrors().get(d.requiredFileId); as problem) {
-                  <span class="cd-doc-error" role="alert">{{ problem }}</span>
-                }
-              </div>
-              <div class="cd-doc-actions">
-                @if (d.attachment; as a) {
-                  <app-button type="button" variant="ghost" size="sm" [loading]="downloading() === a.id" (click)="download(c.id, a)">
-                    Download
-                  </app-button>
-                }
-                @if (c.canUploadDocuments && canUpload) {
-                  <input
-                    #picker
-                    type="file"
-                    class="cd-file-input"
-                    [attr.accept]="accept[d.fileType] || null"
-                    [attr.aria-label]="'Upload ' + d.name"
-                    (change)="upload(c, d, picker)"
-                  />
-                  <app-button
-                    type="button"
-                    [variant]="d.attachment ? 'ghost' : 'outline'"
-                    size="sm"
-                    [loading]="uploading() === d.requiredFileId"
-                    [disabled]="!!uploading()"
-                    (click)="picker.click()"
-                  >
-                    @if (!d.attachment) {
-                      <app-icon name="plus" />
+                  <div class="cd-step-body">
+                    <div class="cd-step-row">
+                      <strong class="cd-step-name">{{ s.name }}</strong>
+                      <span [class]="'status ' + subcaseTone(s.status)">
+                        <span class="status-dot"></span>{{ subcaseLabel[s.status] }}
+                      </span>
+                    </div>
+                    <p class="cd-step-meta">
+                      <span>{{ s.orgUnitName ?? s.orgUnitType + ' · unassigned' }}</span>
+                      @if (s.assignedUserName) {
+                        <span>{{ s.assignedUserName }}</span>
+                      }
+                      @if (t) {
+                        <span class="cd-timer" [class.over]="t.over" [class.running]="t.running" [class.paused]="t.paused">
+                          @if (t.running) {
+                            <span class="cd-pulse" aria-hidden="true"></span>
+                          }
+                          {{ t.paused ? 'Paused · ' : t.running ? '' : 'Took ' }}{{ formatSpent(t.minutes) }}
+                          @if (s.slaMinutes) {
+                            <span class="cd-target">/ {{ formatMinutes(s.slaMinutes) }}</span>
+                          }
+                        </span>
+                      } @else if (s.slaMinutes) {
+                        <span>{{ formatMinutes(s.slaMinutes) }} target</span>
+                      }
+                    </p>
+                    @if (s.allowedActions.length) {
+                      <div class="cd-step-actions">
+                        @for (a of s.allowedActions; track a) {
+                          <app-button
+                            type="button"
+                            size="sm"
+                            [variant]="actions.variant(a)"
+                            [loading]="acting() === s.id + a"
+                            [disabled]="!!acting()"
+                            (click)="act(c, s, a)"
+                          >
+                            <app-icon [name]="actions.icon(a)" />
+                            {{ actions.label(a) }}
+                          </app-button>
+                        }
+                      </div>
                     }
-                    {{ d.attachment ? 'Replace' : 'Upload' }}
-                  </app-button>
-                }
-              </div>
-            </li>
-          }
-          @for (a of otherAttachments(); track a.id) {
-            <li>
-              <span class="cd-doc-icon" aria-hidden="true"><app-icon name="file-text" /></span>
-              <div class="cd-stage-main">
-                <strong>{{ a.requiredFileName ?? 'Other document' }}</strong>
-                <span>{{ a.fileName }} · {{ formatBytes(a.sizeBytes) }}</span>
-              </div>
-              <div class="cd-doc-actions">
-                <app-button type="button" variant="ghost" size="sm" [loading]="downloading() === a.id" (click)="download(c.id, a)">
-                  Download
-                </app-button>
-              </div>
-            </li>
-          }
-        </ul>
-        @if (c.canUploadDocuments && canUpload) {
-          <p class="cd-hint">Replacing a document removes the earlier file. Subcases cannot be approved while their required documents are missing.</p>
-        }
-      } @else {
-        <p class="cd-empty">This case needs no documents.</p>
-      }
-    </section>
-
-    <section class="panel" aria-label="Subcases">
-      <h2 class="cd-title">Subcases</h2>
-      @if (c.subcases.length) {
-        <ol class="cd-stages">
-          @for (s of c.subcases; track s.id) {
-            <li [class.actionable]="s.allowedActions.length">
-              <span class="cd-order">{{ s.order }}</span>
-              <div class="cd-stage-main">
-                <strong>{{ s.name }}</strong>
-                <span>
-                  {{ s.orgUnitName ?? (s.orgUnitType + ' · unassigned') }}
-                  @if (s.assignedUserName) {
-                    · {{ s.assignedUserName }}
-                  }
-                </span>
-              </div>
-              <div class="cd-stage-meta">
-                <span>{{ formatMinutes(s.slaMinutes) }}</span>
-                @if (s.completedAt) {
-                  <span>Done {{ s.completedAt | date: 'medium' }}</span>
-                } @else if (s.dueAt) {
-                  <span>Due {{ s.dueAt | date: 'medium' }}</span>
-                }
-              </div>
-              <span [class]="'status ' + subcaseTone(s.status)">
-                <span class="status-dot"></span>{{ subcaseLabel[s.status] }}
-              </span>
-
-              @if (s.allowedActions.length) {
-                <div class="cd-stage-actions">
-                  @for (a of s.allowedActions; track a) {
-                    <app-button
-                      type="button"
-                      size="sm"
-                      [variant]="actions.variant(a)"
-                      [loading]="acting() === s.id + a"
-                      [disabled]="!!acting()"
-                      (click)="act(c, s, a)"
-                    >
-                      <app-icon [name]="actions.icon(a)" />
-                      {{ actions.label(a) }}
-                    </app-button>
-                  }
-                </div>
+                  </div>
+                </li>
               }
-            </li>
+            </ol>
+          } @else {
+            <p class="cd-empty">This case was registered before subcases were tracked.</p>
           }
-        </ol>
-      } @else {
-        <p class="cd-empty">This case was registered before subcases were tracked.</p>
-      }
-    </section>
+        </section>
 
-    @if (c.history.length) {
-      <section class="panel" aria-label="History">
-        <h2 class="cd-title">History</h2>
-        <ol class="cd-history">
-          @for (h of c.history; track h.id) {
-            <li>
-              <span [class]="'cd-history-dot ' + subcaseTone(h.toStatus)" aria-hidden="true"></span>
+        @if (c.history.length) {
+          <section class="panel cd-card" aria-labelledby="cd-history-title">
+            <div class="cd-card-head">
+              <h2 id="cd-history-title">History</h2>
+            </div>
+            <ol class="cd-history">
+              @for (h of c.history; track h.id) {
+                <li>
+                  <span [class]="'cd-history-dot ' + subcaseTone(h.toStatus)" aria-hidden="true"></span>
+                  <div>
+                    <p>
+                      <strong>{{ h.userName ?? 'Someone' }}</strong>
+                      {{ actions.verb(h.action) }}
+                      <strong>{{ h.subcaseName }}</strong>
+                    </p>
+                    @if (h.note) {
+                      <blockquote>{{ h.note }}</blockquote>
+                    }
+                    <time [attr.datetime]="h.at">{{ h.at | date: 'medium' }}</time>
+                  </div>
+                </li>
+              }
+            </ol>
+          </section>
+        }
+      </div>
+
+      <aside class="cd-side">
+        <section class="panel cd-card" aria-labelledby="cd-details-title">
+          <div class="cd-card-head">
+            <h2 id="cd-details-title">Details</h2>
+            @if (c.canEditApplicant) {
+              <button type="button" class="cd-edit" (click)="openEditor(c)">
+                <app-icon name="edit" aria-hidden="true" />
+                Edit
+              </button>
+            }
+          </div>
+          <dl class="cd-facts">
+            <div>
+              <dt>Applicant</dt>
+              <dd>{{ c.clientName ?? 'Internal request' }}</dd>
+            </div>
+            @if (c.clientNationalId) {
               <div>
-                <p>
-                  <strong>{{ h.userName ?? 'Someone' }}</strong>
-                  {{ actions.verb(h.action) }}
-                  <strong>{{ h.subcaseName }}</strong>
-                </p>
-                @if (h.note) {
-                  <blockquote>{{ h.note }}</blockquote>
-                }
-                <time [attr.datetime]="h.at">{{ h.at | date: 'medium' }}</time>
+                <dt>National ID</dt>
+                <dd>{{ c.clientNationalId }}</dd>
               </div>
-            </li>
+            }
+            @if (c.clientPhoneNumber) {
+              <div>
+                <dt>Phone</dt>
+                <dd><a class="cd-tel" [href]="'tel:' + c.clientPhoneNumber">{{ c.clientPhoneNumber }}</a></dd>
+              </div>
+            }
+            <div>
+              <dt>Time spent</dt>
+              <dd>
+                @if (totals().started) {
+                  <span [class.overdue]="totals().target && totals().spent > totals().target">
+                    {{ formatSpent(totals().spent) }}
+                    @if (totals().target) {
+                      <span class="cd-target">/ {{ formatMinutes(totals().target) }} target</span>
+                    }
+                  </span>
+                  @if (totals().running) {
+                    <small>Running · updates every 30 seconds</small>
+                  }
+                } @else {
+                  <span class="cd-muted">Not started</span>
+                  <small>Each phase is timed from when an employee takes it until it is completed.</small>
+                }
+              </dd>
+            </div>
+            @if (c.updatedAt) {
+              <div>
+                <dt>Last updated</dt>
+                <dd>{{ c.updatedAt | date: 'medium' }}</dd>
+              </div>
+            }
+          </dl>
+        </section>
+
+        <section class="panel cd-card" aria-labelledby="cd-docs-title">
+          <div class="cd-card-head">
+            <h2 id="cd-docs-title">Documents</h2>
+            @if (c.documents.length) {
+              <span class="cd-count">{{ uploadedCount() }}/{{ c.documents.length }}</span>
+            }
+          </div>
+
+          @if (c.documents.length || otherAttachments().length) {
+            <ul class="cd-docs">
+              @for (d of c.documents; track d.requiredFileId) {
+                <li [class.missing]="!d.attachment">
+                  <span class="cd-doc-icon" [class.done]="d.attachment" aria-hidden="true">
+                    <app-icon [name]="d.attachment ? 'check-circle' : 'file-text'" />
+                  </span>
+                  <div class="cd-doc-main">
+                    <strong>
+                      {{ d.name }}
+                      @if (!d.isRequired) {
+                        <span class="optional">(optional)</span>
+                      }
+                    </strong>
+                    @if (d.attachment; as a) {
+                      <span class="cd-doc-file" [title]="a.fileName + ' · ' + (a.createdAt | date: 'medium')">
+                        {{ a.fileName }} · {{ formatBytes(a.sizeBytes) }}
+                      </span>
+                    } @else {
+                      <span>
+                        {{ d.stages.length ? 'Needed for ' + d.stages.join(', ') : 'Not uploaded' }} · up to {{ d.maxSizeMb }} MB
+                      </span>
+                    }
+                    @if (uploadErrors().get(d.requiredFileId); as problem) {
+                      <span class="cd-doc-error" role="alert">{{ problem }}</span>
+                    }
+                  </div>
+                  <div class="cd-doc-actions">
+                    @if (d.attachment; as a) {
+                      <button
+                        type="button"
+                        class="cd-icon-btn"
+                        [attr.aria-label]="'Download ' + d.name"
+                        title="Download"
+                        [disabled]="downloading() === a.id"
+                        (click)="download(c.id, a)"
+                      >
+                        <app-icon name="download" />
+                      </button>
+                    }
+                    @if (c.canUploadDocuments && canUpload) {
+                      <input
+                        #picker
+                        type="file"
+                        class="cd-file-input"
+                        [attr.accept]="accept[d.fileType] || null"
+                        [attr.aria-label]="'Upload ' + d.name"
+                        (change)="upload(c, d, picker)"
+                      />
+                      @if (d.attachment) {
+                        <button
+                          type="button"
+                          class="cd-icon-btn"
+                          [attr.aria-label]="'Replace ' + d.name"
+                          title="Replace (removes the earlier file)"
+                          [disabled]="!!uploading()"
+                          (click)="picker.click()"
+                        >
+                          <app-icon name="refresh" />
+                        </button>
+                      } @else {
+                        <app-button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          [loading]="uploading() === d.requiredFileId"
+                          [disabled]="!!uploading()"
+                          (click)="picker.click()"
+                        >
+                          Upload
+                        </app-button>
+                      }
+                    }
+                  </div>
+                </li>
+              }
+              @for (a of otherAttachments(); track a.id) {
+                <li>
+                  <span class="cd-doc-icon" aria-hidden="true"><app-icon name="file-text" /></span>
+                  <div class="cd-doc-main">
+                    <strong>{{ a.requiredFileName ?? 'Other document' }}</strong>
+                    <span class="cd-doc-file">{{ a.fileName }} · {{ formatBytes(a.sizeBytes) }}</span>
+                  </div>
+                  <div class="cd-doc-actions">
+                    <button
+                      type="button"
+                      class="cd-icon-btn"
+                      [attr.aria-label]="'Download ' + a.fileName"
+                      title="Download"
+                      [disabled]="downloading() === a.id"
+                      (click)="download(c.id, a)"
+                    >
+                      <app-icon name="download" />
+                    </button>
+                  </div>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="cd-empty">No documents needed.</p>
           }
-        </ol>
-      </section>
-    }
+        </section>
+      </aside>
+    </div>
   }
+  <div class="budget-page">
+    <dialog #editorDialog class="budget-dialog cd-dialog" aria-labelledby="cd-edit-title" (close)="editError.set(null)">
+      <div class="budget-dialog-head">
+        <div class="budget-dialog-title">
+          <span class="icon-tile tone-violet" aria-hidden="true"><app-icon name="user" /></span>
+          <h2 id="cd-edit-title">Edit applicant</h2>
+        </div>
+        <button class="close-button" type="button" aria-label="Close" (click)="closeEditor()">
+          <app-icon name="close" />
+        </button>
+      </div>
+
+      @if (editError()) {
+        <div class="budget-dialog-alert">
+          <app-alert type="error">{{ editError() }}</app-alert>
+        </div>
+      }
+
+      <form [formGroup]="applicantForm" (ngSubmit)="saveApplicant()" novalidate>
+        <div class="budget-dialog-body">
+          <app-form-field
+            label="Full name"
+            icon="user"
+            formControlName="fullName"
+            allow="name"
+            autocomplete="off"
+            placeholder="Given name and father's name"
+            [maxlength]="limits.name"
+          />
+          <app-form-field
+            label="National ID"
+            icon="id-card"
+            formControlName="nationalId"
+            allow="id"
+            autocomplete="off"
+            placeholder="Fayda or kebele ID"
+            [maxlength]="limits.nationalId"
+          />
+          <app-form-field
+            label="Phone number"
+            icon="phone"
+            type="tel"
+            formControlName="phoneNumber"
+            allow="phone"
+            autocomplete="off"
+            [placeholder]="examples.phoneNumber"
+            [maxlength]="limits.mobileInput"
+          />
+          @if (!applicantRequired()) {
+            <p class="cd-hint">Internal request: leave all three empty to remove the applicant.</p>
+          }
+        </div>
+
+        <div class="budget-dialog-foot">
+          <app-button variant="outline" (click)="closeEditor()">Cancel</app-button>
+          <app-button type="submit" [loading]="savingApplicant()">
+            <app-icon name="save" aria-hidden="true" />
+            Save
+          </app-button>
+        </div>
+      </form>
+    </dialog>
+  </div>
 </div>

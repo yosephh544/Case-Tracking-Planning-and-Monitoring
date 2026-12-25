@@ -28,6 +28,11 @@ public sealed class CaseService(
             cases = cases.Where(c => c.Status == status);
         if (query.Source is { } source)
             cases = cases.Where(c => c.Source == source);
+        if (query.Group is { } group)
+        {
+            var inGroup = StatusesOf(group);
+            cases = cases.Where(c => inGroup.Contains(c.Status));
+        }
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
             var term = query.Search.Trim();
@@ -63,11 +68,18 @@ public sealed class CaseService(
             counts.Where(x => statuses.Contains(x.Status)).Sum(x => x.Count);
 
         var total = counts.Sum(x => x.Count);
-        var open = CountOf(CaseStatus.Submitted, CaseStatus.InProgress);
-        var pendingClient = CountOf(CaseStatus.PendingClient);
-        var resolved = CountOf(CaseStatus.Approved, CaseStatus.Rejected, CaseStatus.Completed, CaseStatus.Closed);
+        var open = CountOf(StatusesOf(CaseStatusGroup.Open));
+        var pendingClient = CountOf(StatusesOf(CaseStatusGroup.PendingClient));
+        var resolved = CountOf(StatusesOf(CaseStatusGroup.Resolved));
         return new CaseSummaryDto(total, open, pendingClient, resolved);
     }
+
+    private static CaseStatus[] StatusesOf(CaseStatusGroup group) => group switch
+    {
+        CaseStatusGroup.Open => [CaseStatus.Submitted, CaseStatus.InProgress],
+        CaseStatusGroup.PendingClient => [CaseStatus.PendingClient],
+        _ => [CaseStatus.Approved, CaseStatus.Rejected, CaseStatus.Completed, CaseStatus.Closed],
+    };
 
     public async Task<CaseDetailDto> GetAsync(Guid id, CancellationToken ct)
     {
@@ -77,6 +89,8 @@ public sealed class CaseService(
             {
                 c.Id, c.CaseNumber, c.Title, c.Source, c.Status,
                 ClientName = c.Client != null ? c.Client.FullName : null,
+                ClientNationalId = c.Client != null ? c.Client.NationalId : null,
+                ClientPhoneNumber = c.Client != null ? c.Client.PhoneNumber : null,
                 c.CreatedAt, c.UpdatedAt, c.DueAt,
                 CaseTypeName = c.CaseType != null ? c.CaseType.Name : null,
                 OrgUnitName = c.OrgUnit != null ? c.OrgUnit.Name : null,
@@ -96,12 +110,12 @@ public sealed class CaseService(
             {
                 s.Id, s.Name, s.Order, s.ExecutionMode, s.OrgUnitType,
                 OrgUnitName = s.OrgUnit != null ? s.OrgUnit.Name : null,
-                s.Status, s.SlaMinutes, s.StartedAt, s.DueAt, s.CompletedAt, s.AssignedUserName, s.RowVersion,
+                s.Status, s.SlaMinutes, s.StartedAt, s.CompletedAt, s.WaitingMinutes, s.WaitingSince, s.AssignedUserName, s.RowVersion,
             })
             .ToListAsync(ct);
         var subcases = subcaseRows.Select(s => new CaseSubcaseDto(
                 s.Id, s.Name, s.Order, s.ExecutionMode, s.OrgUnitType, s.OrgUnitName, s.Status, s.SlaMinutes,
-                s.StartedAt, s.DueAt, s.CompletedAt, s.AssignedUserName,
+                s.StartedAt, s.CompletedAt, s.WaitingMinutes, s.WaitingSince, s.AssignedUserName,
                 actionable.Contains(s.Id) ? CaseWorkflowService.AllowedActions(s.Status) : [],
                 s.RowVersion))
             .ToList();
@@ -129,10 +143,43 @@ public sealed class CaseService(
             .ToList();
 
         return new CaseDetailDto(
-            detail.Id, detail.CaseNumber, detail.Title, detail.Source, detail.Status, detail.ClientName,
+            detail.Id, detail.CaseNumber, detail.Title, detail.Source, detail.Status,
+            detail.ClientName, detail.ClientNationalId, detail.ClientPhoneNumber,
             detail.CreatedAt, detail.UpdatedAt, detail.DueAt, detail.CaseTypeName, detail.OrgUnitName,
-            subcases, attachments, documents, history, CanUploadDocuments(detail.Status), storage.MaxFileBytes, detail.RowVersion);
+            subcases, attachments, documents, history, CanUploadDocuments(detail.Status),
+            currentUser.HasPermission(Permissions.CaseCreate) && CanEditApplicant(detail.Status),
+            storage.MaxFileBytes, detail.RowVersion);
     }
+
+    // Fixes a mistyped applicant. The applicant is keyed by national ID, so a changed ID links the case
+    // to that person (creating them if new) rather than renaming the old record's ID.
+    public async Task<CaseDetailDto> UpdateApplicantAsync(Guid id, UpdateCaseApplicantRequest request, CancellationToken ct)
+    {
+        var record = await db.Cases.FirstOrDefaultAsync(c => c.Id == id, ct)
+            ?? throw new AppException("Case not found.", StatusCodes.Status404NotFound);
+        db.ExpectVersion(record, request.RowVersion);
+        if (!CanEditApplicant(record.Status))
+            throw new AppException("The applicant can only be changed while the case is active.", StatusCodes.Status409Conflict);
+
+        var applicant = ReadApplicant(request.NationalId, request.FullName, request.PhoneNumber);
+        if (applicant is { } a)
+        {
+            record.Client = await UpsertClientAsync(a.NationalId, a.FullName, a.PhoneNumber, ct);
+        }
+        else
+        {
+            if (record.Source == CaseSource.External)
+                throw new AppException("Applicant details are required for an external case.");
+            record.ClientId = null;
+            record.Client = null;
+        }
+        record.UpdatedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync(ct);
+        return await GetAsync(id, ct);
+    }
+
+    private static bool CanEditApplicant(CaseStatus status) =>
+        status is CaseStatus.Submitted or CaseStatus.InProgress or CaseStatus.PendingClient;
 
     // Uploads (or replaces) the file for one prerequisite of an existing case, typically a document
     // a later subcase needs that the applicant did not bring at registration.
@@ -345,15 +392,26 @@ public sealed class CaseService(
         return result;
     }
 
-    private static (string NationalId, string FullName, string PhoneNumber)? ReadApplicant(CreateCaseForm form)
+    private static (string NationalId, string FullName, string PhoneNumber)? ReadApplicant(CreateCaseForm form) =>
+        ReadApplicant(form.NationalId, form.FullName, form.PhoneNumber);
+
+    private static (string NationalId, string FullName, string PhoneNumber)? ReadApplicant(
+        string? rawNationalId, string? rawFullName, string? rawPhone)
     {
-        var nationalId = form.NationalId?.Trim() ?? "";
-        var fullName = form.FullName?.Trim() ?? "";
-        var phone = form.PhoneNumber?.Trim() ?? "";
+        var nationalId = rawNationalId?.Trim() ?? "";
+        var fullName = rawFullName?.Trim() ?? "";
+        var phone = rawPhone?.Trim() ?? "";
         if (nationalId.Length == 0 && fullName.Length == 0 && phone.Length == 0) return null;
         if (nationalId.Length == 0 || fullName.Length == 0 || phone.Length == 0)
             throw new AppException("Enter the applicant's full name, national ID and phone number.");
-        return (nationalId, fullName, phone);
+        fullName = string.Join(' ', fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        if (!ApplicantRules.IsPersonName(fullName))
+            throw new AppException("Enter the applicant's full name: at least a given name and father's name, letters only.");
+        if (!ApplicantRules.IsIdNumber(nationalId))
+            throw new AppException($"National ID must be 4 to {ApplicantRules.IdMaxLength} letters or digits (\"/\" and \"-\" allowed).");
+        var mobile = ApplicantRules.NormalizeMobile(phone)
+            ?? throw new AppException("Enter an Ethiopian mobile number, e.g. 0911000000.");
+        return (nationalId, fullName, mobile);
     }
 
     private static string SafeFileName(string raw)
@@ -387,8 +445,6 @@ public sealed class CaseService(
         var units = await db.OrgUnits.AsNoTracking().ToListAsync(ct);
 
         var caseNumber = await caseTypes.ReserveCaseNumberAsync(caseType, ct);
-        var now = DateTime.UtcNow;
-
         var record = new CaseRecord
         {
             CaseNumber = caseNumber,
@@ -428,15 +484,11 @@ public sealed class CaseService(
         foreach (var stage in stages)
         {
             stage.OrgUnitId = ResolveUnit(stage.OrgUnitType, homeUnit, units)?.Id;
-            if (stage.Order != firstOrder) continue;
-            stage.Status = SubcaseStatus.Open;
-            stage.StartedAt = now;
-            stage.DueAt = stage.SlaMinutes is { } sla ? now.AddMinutes(sla) : null;
+            // The first step opens for its unit; its clock starts only when an employee takes it (Start).
+            if (stage.Order == firstOrder) stage.Status = SubcaseStatus.Open;
         }
         record.Subcases = stages;
-
-        var totalSla = CaseTypeAdministrationService.ComputeTotalSlaMinutes(stages.Select(s => (s.Order, s.ExecutionMode, s.SlaMinutes)));
-        record.DueAt = totalSla > 0 ? now.AddMinutes(totalSla) : null;
+        // No due date yet: it is projected once work is assigned (see CaseWorkflowService).
 
         db.Cases.Add(record);
         return (new CreatedCaseDto(record.Id, record.CaseNumber), record);

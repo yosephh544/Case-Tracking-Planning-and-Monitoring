@@ -8,6 +8,10 @@ export const Limits = {
   budgetYearName: 50,
   search: 100,
   phoneNumber: 20,
+  // Typed length of an Ethiopian mobile, e.g. "+251 911 000 000"; digits are capped separately.
+  mobileInput: 16,
+  // Longest common ID: a Fayda FAN has 16 digits; kebele IDs are shorter.
+  nationalId: 16,
   caseNumber: 30,
   caseCode: 6,
   smsBody: 480,

@@ -22,10 +22,7 @@ public sealed class CaseQueueService(AppDbContext db, ICurrentUser currentUser)
         if (query.Status is { } status)
             items = items.Where(s => s.Status == status);
         if (query.OverdueOnly)
-        {
-            var now = DateTime.UtcNow;
-            items = items.Where(s => s.DueAt != null && s.DueAt < now);
-        }
+            items = items.Where(OverTime(DateTime.UtcNow));
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
             var term = query.Search.Trim();
@@ -36,10 +33,10 @@ public sealed class CaseQueueService(AppDbContext db, ICurrentUser currentUser)
                 (s.CaseRecord.Client != null && s.CaseRecord.Client.FullName.Contains(term)));
         }
 
-        // Most urgent first; stages without a deadline go last.
+        // Running phases first, longest running at the top; phases nobody has taken yet after them, oldest first.
         var page = await items
-            .OrderBy(s => s.DueAt == null)
-            .ThenBy(s => s.DueAt)
+            .OrderBy(s => s.StartedAt == null)
+            .ThenBy(s => s.StartedAt)
             .ThenBy(s => s.CreatedAt)
             .Select(s => new CaseQueueItemDto(
                 s.Id,
@@ -52,8 +49,10 @@ public sealed class CaseQueueService(AppDbContext db, ICurrentUser currentUser)
                 s.OrgUnitType,
                 s.OrgUnit != null ? s.OrgUnit.Name : null,
                 s.CaseRecord.Client != null ? s.CaseRecord.Client.FullName : null,
+                s.SlaMinutes,
                 s.StartedAt,
-                s.DueAt,
+                s.WaitingMinutes,
+                s.WaitingSince,
                 db.SubcaseDefinitionRequiredFiles.Count(l =>
                     l.SubcaseDefinitionId == s.SubcaseDefinitionId && l.RequiredFile.IsRequired &&
                     !db.CaseAttachments.Any(a => a.CaseRecordId == s.CaseRecordId && a.RequiredFileId == l.RequiredFileId)),
@@ -68,20 +67,28 @@ public sealed class CaseQueueService(AppDbContext db, ICurrentUser currentUser)
 
     public async Task<CaseQueueSummaryDto> GetSummaryAsync(CancellationToken ct)
     {
-        var now = DateTime.UtcNow;
-        var endOfDay = now.Date.AddDays(1);
-        var rows = await (await ScopeAsync(ct))
-            .Select(s => new { s.Status, s.DueAt })
+        var scope = await ScopeAsync(ct);
+        var counts = await scope
+            .GroupBy(s => s.Status)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToListAsync(ct);
+        var overTime = await scope.CountAsync(OverTime(DateTime.UtcNow), ct);
 
+        int Count(SubcaseStatus status) => counts.FirstOrDefault(c => c.Status == status)?.Count ?? 0;
         return new CaseQueueSummaryDto(
-            rows.Count,
-            rows.Count(r => r.Status == SubcaseStatus.Open),
-            rows.Count(r => r.Status == SubcaseStatus.InProgress),
-            rows.Count(r => r.Status == SubcaseStatus.Returned),
-            rows.Count(r => r.DueAt < now),
-            rows.Count(r => r.DueAt >= now && r.DueAt < endOfDay));
+            counts.Sum(c => c.Count),
+            Count(SubcaseStatus.Open),
+            Count(SubcaseStatus.InProgress),
+            Count(SubcaseStatus.Returned),
+            overTime);
     }
+
+    // A running phase whose active time (started to now, minus applicant waiting) exceeds its target duration.
+    private static System.Linq.Expressions.Expression<Func<CaseSubcase, bool>> OverTime(DateTime now) => s =>
+        s.Status == SubcaseStatus.InProgress &&
+        s.StartedAt != null &&
+        s.SlaMinutes != null &&
+        EF.Functions.DateDiffMinute(s.StartedAt.Value, now) - s.WaitingMinutes > s.SlaMinutes.Value;
 
     // Active stages the signed-in handler may act on.
     public async Task<IQueryable<CaseSubcase>> ScopeAsync(CancellationToken ct)

@@ -21,7 +21,8 @@
       [attr.readonly]="readonly() ? '' : null"
       [attr.aria-invalid]="!!error()"
       [attr.aria-required]="required() || null"
-      [attr.aria-describedby]="error() ? id + '-error' : hint() ? id + '-hint' : null"
+      [attr.inputmode]="inputMode()"
+      [attr.aria-describedby]="error() ? id + '-error' : blockedNote() || hint() ? id + '-hint' : null"
       [disabled]="disabled()"
       (input)="onInput($event)"
       (blur)="onBlur()"
@@ -43,6 +44,8 @@
       <app-icon name="alert-circle" />
       <span>{{ error() }}</span>
     </p>
+  } @else if (blockedNote()) {
+    <p class="field-hint field-blocked" [id]="id + '-hint'" role="status">{{ blockedNote() }}</p>
   } @else if (hint()) {
     <p class="field-hint" [id]="id + '-hint'">{{ hint() }}</p>
   }

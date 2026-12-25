@@ -1,10 +1,13 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom, map, distinctUntilChanged } from 'rxjs';
 import { ApiError } from '../../shared/models/api-response';
+import { Examples, Limits } from '../../shared/limits';
+import { ethiopianMobile, idNumber, normalizeEthiopianMobile, personName } from '../../shared/validators';
 import { AuthService } from '../../auth/auth.service';
-import { CaseStatusLabel, Permissions, SubcaseAction } from '../../shared/models/enums';
+import { CaseSource, CaseStatusLabel, Permissions, SubcaseAction, SubcaseStatus } from '../../shared/models/enums';
 import { ApiService } from '../../shared/services/api.service';
 import {
   CaseAttachment,
@@ -18,6 +21,8 @@ import {
   documentLimitBytes,
   formatBytes,
   formatMinutes,
+  formatSpent,
+  phaseTime,
   subcaseStatusTone,
 } from './case.models';
 import { SubcaseActionsService } from './subcase-actions.service';
@@ -57,11 +62,51 @@ export class CaseDetailComponent {
     const shown = new Set(c.documents.map((d) => d.attachment?.id).filter(Boolean));
     return c.attachments.filter((a) => !shown.has(a.id));
   });
+  readonly phaseTime = phaseTime;
+  readonly formatSpent = formatSpent;
   readonly record = signal<CaseDetail | null>(null);
+  // Ticks so running phase timers move while the page is open.
+  readonly now = signal(Date.now());
+
+  // Active time across every phase so far, and the configured target for the phases that count.
+  readonly totals = computed(() => {
+    const now = this.now();
+    const subs = this.record()?.subcases.filter((s) => s.status !== SubcaseStatus.Cancelled) ?? [];
+    const spent = subs.reduce((sum, s) => sum + (phaseTime(s, now)?.minutes ?? 0), 0);
+    const target = subs.reduce((sum, s) => sum + (s.slaMinutes ?? 0), 0);
+    const started = subs.some((s) => s.startedAt);
+    return { spent, target, started, running: subs.some((s) => phaseTime(s, now)?.running) };
+  });
+
+  // Approved stages out of those that count (cancelled ones never will).
+  readonly progress = computed(() => {
+    const subs = this.record()?.subcases.filter((s) => s.status !== SubcaseStatus.Cancelled) ?? [];
+    const done = subs.filter((s) => s.status === SubcaseStatus.Approved).length;
+    return { done, total: subs.length, percent: subs.length ? Math.round((done / subs.length) * 100) : 0 };
+  });
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
 
+  readonly limits = Limits;
+  readonly examples = Examples;
+  private readonly editorDialog = viewChild<ElementRef<HTMLDialogElement>>('editorDialog');
+  readonly editError = signal<string | null>(null);
+  readonly savingApplicant = signal(false);
+  // External cases must keep an applicant; internal ones may clear all three fields.
+  readonly applicantRequired = computed(() => this.record()?.source === CaseSource.External);
+  readonly applicantForm = new FormGroup({
+    fullName: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(Limits.name), personName] }),
+    nationalId: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(Limits.nationalId), idNumber] }),
+    phoneNumber: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(Limits.phoneNumber), ethiopianMobile],
+    }),
+  });
+
   constructor() {
+    const tick = setInterval(() => this.now.set(Date.now()), 30_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(tick));
+
     this.route.paramMap
       .pipe(
         map((params) => params.get('id')),
@@ -145,6 +190,62 @@ export class CaseDetailComponent {
       else if (outcome.error) this.error.set(outcome.error);
     } finally {
       this.acting.set(null);
+    }
+  }
+
+  openEditor(c: CaseDetail): void {
+    this.applicantForm.reset({
+      fullName: c.clientName ?? '',
+      nationalId: c.clientNationalId ?? '',
+      phoneNumber: c.clientPhoneNumber ?? '',
+    });
+    this.editError.set(null);
+    this.syncRequired();
+    const dialog = this.editorDialog()?.nativeElement;
+    if (dialog && !dialog.open) dialog.showModal();
+    setTimeout(() => dialog?.querySelector<HTMLInputElement>('app-form-field input')?.focus({ preventScroll: true }));
+  }
+
+  closeEditor(): void {
+    this.editorDialog()?.nativeElement.close();
+  }
+
+  async saveApplicant(): Promise<void> {
+    const c = this.record();
+    if (!c) return;
+    this.syncRequired();
+    this.applicantForm.markAllAsTouched();
+    if (this.applicantForm.invalid) return;
+
+    const v = this.applicantForm.getRawValue();
+    this.savingApplicant.set(true);
+    this.editError.set(null);
+    try {
+      const updated = await firstValueFrom(
+        this.api.put<CaseDetail>(`/v1/cases/${encodeURIComponent(c.id)}/applicant`, {
+          fullName: v.fullName.trim(),
+          nationalId: v.nationalId.trim(),
+          phoneNumber: normalizeEthiopianMobile(v.phoneNumber) ?? v.phoneNumber.trim(),
+          rowVersion: c.rowVersion,
+        }),
+      );
+      this.record.set(updated);
+      this.closeEditor();
+    } catch (e) {
+      this.editError.set(e instanceof ApiError ? e.message : 'Could not update the applicant.');
+    } finally {
+      this.savingApplicant.set(false);
+    }
+  }
+
+  // All three are required for an external case, or once any one is filled on an internal case.
+  private syncRequired(): void {
+    const controls = Object.values(this.applicantForm.controls);
+    const needed = this.applicantRequired() || controls.some((x) => x.value.trim());
+    for (const control of controls) {
+      if (needed) control.addValidators(Validators.required);
+      else control.removeValidators(Validators.required);
+      control.updateValueAndValidity({ emitEvent: false });
     }
   }
 

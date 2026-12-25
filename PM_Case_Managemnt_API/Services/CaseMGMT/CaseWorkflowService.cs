@@ -9,7 +9,7 @@ using PM_Case_Managemnt_API.Models.Common;
 namespace PM_Case_Managemnt_API.Services.CaseMGMT;
 
 // Moves a case's stages forward:
-//   Start    Open/Returned -> InProgress       (the handler takes the stage)
+//   Start    Open/Returned -> InProgress       (the handler takes the stage; its phase timer starts here)
 //   Approve  InProgress    -> Approved         (needs the stage's documents; opens the next step when this step is done)
 //   Return   InProgress    -> Returned         (back to the applicant with a reason; case waits on the client)
 //   Reject   InProgress/Returned -> Rejected   (with a reason; ends the case and cancels the other stages)
@@ -54,6 +54,10 @@ public sealed class CaseWorkflowService(AppDbContext db, ICurrentUser currentUse
         switch (request.Action)
         {
             case SubcaseAction.Start:
+                if (from == SubcaseStatus.Returned)
+                    ResumeTimer(stage, now);   // waiting on the applicant does not count
+                else
+                    stage.StartedAt = now;     // the phase timer starts when someone takes it
                 stage.Status = SubcaseStatus.InProgress;
                 stage.AssignedUserId = currentUser.UserId;
                 stage.AssignedUserName = userName;
@@ -71,10 +75,12 @@ public sealed class CaseWorkflowService(AppDbContext db, ICurrentUser currentUse
 
             case SubcaseAction.Return:
                 stage.Status = SubcaseStatus.Returned;
+                stage.WaitingSince = now;
                 record.Status = CaseStatus.PendingClient;
                 break;
 
             case SubcaseAction.Reject:
+                ResumeTimer(stage, now);
                 stage.Status = SubcaseStatus.Rejected;
                 stage.CompletedAt = now;
                 var others = await db.CaseSubcases
@@ -120,13 +126,18 @@ public sealed class CaseWorkflowService(AppDbContext db, ICurrentUser currentUse
         }
 
         var nextOrder = next.Min(s => s.Order);
+        // The next step opens for its unit; each stage's clock starts when someone takes it.
         foreach (var s in next.Where(s => s.Order == nextOrder))
-        {
             s.Status = SubcaseStatus.Open;
-            s.StartedAt = now;
-            s.DueAt = s.SlaMinutes is { } sla ? now.AddMinutes(sla) : null;
-        }
         approved.CaseRecord.Status = CaseStatus.InProgress;
+    }
+
+    // Closes an applicant wait, if one is open, adding it to the time the phase timer skips.
+    private static void ResumeTimer(CaseSubcase stage, DateTime now)
+    {
+        if (stage.WaitingSince is not { } since) return;
+        stage.WaitingMinutes += (int)Math.Max(0, (now - since).TotalMinutes);
+        stage.WaitingSince = null;
     }
 
     private async Task EnsureDocumentsAsync(CaseSubcase stage, CancellationToken ct)

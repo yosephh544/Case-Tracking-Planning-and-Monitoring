@@ -481,9 +481,6 @@ namespace PM_Case_Managemnt_API.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<DateTime?>("DueAt")
-                        .HasColumnType("datetime2");
-
                     b.Property<string>("ExecutionMode")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -537,6 +534,12 @@ namespace PM_Case_Managemnt_API.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("WaitingMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("WaitingSince")
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");

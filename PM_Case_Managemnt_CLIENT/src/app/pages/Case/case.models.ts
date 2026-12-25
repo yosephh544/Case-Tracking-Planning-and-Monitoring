@@ -21,6 +21,8 @@ export interface CaseListItem {
 }
 
 export interface CaseDetail extends CaseListItem {
+  clientNationalId: string | null;
+  clientPhoneNumber: string | null;
   updatedAt: string | null;
   caseTypeName: string | null;
   orgUnitName: string | null;
@@ -29,6 +31,7 @@ export interface CaseDetail extends CaseListItem {
   documents: CaseDocumentSlot[];
   history: CaseHistoryItem[];
   canUploadDocuments: boolean;
+  canEditApplicant: boolean;
   maxFileBytes: number;
   rowVersion: string;
 }
@@ -95,8 +98,9 @@ export interface CaseSubcase {
   status: SubcaseStatus;
   slaMinutes: number | null;
   startedAt: string | null;
-  dueAt: string | null;
   completedAt: string | null;
+  waitingMinutes: number;
+  waitingSince: string | null;
   assignedUserName: string | null;
   allowedActions: SubcaseAction[];
   rowVersion: string;
@@ -192,8 +196,10 @@ export interface CaseQueueItem {
   orgUnitType: OrgUnitType;
   orgUnitName: string | null;
   clientName: string | null;
+  slaMinutes: number | null;
   startedAt: string | null;
-  dueAt: string | null;
+  waitingMinutes: number;
+  waitingSince: string | null;
   missingDocuments: number;
   assignedUserName: string | null;
   allowedActions: SubcaseAction[];
@@ -205,8 +211,7 @@ export interface CaseQueueSummary {
   open: number;
   inProgress: number;
   returned: number;
-  overdue: number;
-  dueToday: number;
+  overTime: number;
 }
 
 export function subcaseStatusTone(status: SubcaseStatus): string {
@@ -235,11 +240,39 @@ export const SubcaseStatusLabel: Record<SubcaseStatus, string> = {
   [SubcaseStatus.Cancelled]: 'Cancelled',
 };
 
-// "3d 4h overdue" / "due in 5h" relative to now.
-export function dueIn(dueAt: string | null, now = Date.now()): { text: string; overdue: boolean } | null {
-  if (!dueAt) return null;
-  const diffMinutes = Math.round((new Date(dueAt).getTime() - now) / 60000);
-  const span = formatMinutes(Math.abs(diffMinutes)) === '—' ? 'now' : formatMinutes(Math.abs(diffMinutes));
-  return diffMinutes < 0 ? { text: `${span} overdue`, overdue: true } : { text: `due in ${span}`, overdue: false };
+export interface PhaseTimed {
+  startedAt: string | null;
+  completedAt?: string | null;
+  waitingMinutes: number;
+  waitingSince: string | null;
+  slaMinutes: number | null;
+}
+
+export interface PhaseTime {
+  minutes: number;
+  running: boolean;
+  paused: boolean;
+  over: boolean;
+}
+
+// Active time of one phase: from when someone took it to completion (or now), minus applicant waiting.
+// Null until the phase is taken.
+export function phaseTime(p: PhaseTimed, now = Date.now()): PhaseTime | null {
+  if (!p.startedAt) return null;
+  const done = !!p.completedAt;
+  const end = done ? new Date(p.completedAt!).getTime() : now;
+  let waiting = p.waitingMinutes;
+  if (p.waitingSince && !done) waiting += Math.max(0, (now - new Date(p.waitingSince).getTime()) / 60000);
+  const minutes = Math.max(0, Math.floor((end - new Date(p.startedAt).getTime()) / 60000 - waiting));
+  return {
+    minutes,
+    running: !done && !p.waitingSince,
+    paused: !done && !!p.waitingSince,
+    over: !!p.slaMinutes && minutes > p.slaMinutes,
+  };
+}
+
+export function formatSpent(minutes: number): string {
+  return minutes < 1 ? '<1m' : formatMinutes(minutes);
 }
 

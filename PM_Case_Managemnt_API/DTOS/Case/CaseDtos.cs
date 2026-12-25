@@ -9,7 +9,11 @@ public sealed class CaseQuery : PagedRequest
 {
     public CaseStatus? Status { get; set; }
     public CaseSource? Source { get; set; }
+    public CaseStatusGroup? Group { get; set; }
 }
+
+// The buckets the summary cards count, so a card click lists exactly what it counted.
+public enum CaseStatusGroup { Open, PendingClient, Resolved }
 
 public sealed record CaseListItemDto(
     Guid Id,
@@ -28,6 +32,8 @@ public sealed record CaseDetailDto(
     CaseSource Source,
     CaseStatus Status,
     string? ClientName,
+    string? ClientNationalId,
+    string? ClientPhoneNumber,
     DateTime CreatedAt,
     DateTime? UpdatedAt,
     DateTime? DueAt,
@@ -38,6 +44,7 @@ public sealed record CaseDetailDto(
     IReadOnlyList<CaseDocumentSlotDto> Documents,
     IReadOnlyList<CaseHistoryItemDto> History,
     bool CanUploadDocuments,
+    bool CanEditApplicant,
     long MaxFileBytes,
     byte[] RowVersion);
 
@@ -62,8 +69,9 @@ public sealed record CaseSubcaseDto(
     SubcaseStatus Status,
     int? SlaMinutes,
     DateTime? StartedAt,
-    DateTime? DueAt,
     DateTime? CompletedAt,
+    int WaitingMinutes,
+    DateTime? WaitingSince,
     string? AssignedUserName,
     IReadOnlyList<SubcaseAction> AllowedActions,
     byte[] RowVersion);
@@ -117,8 +125,17 @@ public sealed class CreateCaseForm
     [EnumDataType(typeof(CaseSource))] public CaseSource Source { get; set; }
     [MaxLength(FieldLimits.NationalId)] public string? NationalId { get; set; }
     [MaxLength(FieldLimits.Name)] public string? FullName { get; set; }
-    [MaxLength(FieldLimits.PhoneNumber), RegularExpression(InputPatterns.PhoneNumber, ErrorMessage = "Enter a valid phone number.")]
-    public string? PhoneNumber { get; set; }
+    // Format checked in CaseService (ApplicantRules), which also normalizes it.
+    [MaxLength(FieldLimits.PhoneNumber)] public string? PhoneNumber { get; set; }
+}
+
+// Corrects the applicant on an active case. All blank removes the applicant (internal cases only).
+public sealed class UpdateCaseApplicantRequest
+{
+    [MaxLength(FieldLimits.NationalId)] public string? NationalId { get; set; }
+    [MaxLength(FieldLimits.Name)] public string? FullName { get; set; }
+    [MaxLength(FieldLimits.PhoneNumber)] public string? PhoneNumber { get; set; }
+    [Required] public byte[] RowVersion { get; set; } = [];
 }
 
 public sealed record CaseAttachmentDto(
@@ -151,11 +168,13 @@ public sealed record CaseQueueItemDto(
     OrgUnitType OrgUnitType,
     string? OrgUnitName,
     string? ClientName,
+    int? SlaMinutes,
     DateTime? StartedAt,
-    DateTime? DueAt,
+    int WaitingMinutes,
+    DateTime? WaitingSince,
     int MissingDocuments,
     string? AssignedUserName,
     IReadOnlyList<SubcaseAction> AllowedActions,
     byte[] RowVersion);
 
-public sealed record CaseQueueSummaryDto(int Total, int Open, int InProgress, int Returned, int Overdue, int DueToday);
+public sealed record CaseQueueSummaryDto(int Total, int Open, int InProgress, int Returned, int OverTime);

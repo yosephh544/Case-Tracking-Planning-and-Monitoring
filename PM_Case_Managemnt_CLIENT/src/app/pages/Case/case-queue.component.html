@@ -26,11 +26,8 @@
       [class.active]="quick() === 'overdue'"
       (click)="setQuick('overdue')"
     >
-      <span class="summary-label">Overdue</span>
-      <strong>{{ summary()?.overdue ?? 0 }}</strong>
-      @if (summary()?.dueToday) {
-        <small>{{ summary()!.dueToday }} more due today</small>
-      }
+      <span class="summary-label">Over time</span>
+      <strong>{{ summary()?.overTime ?? 0 }}</strong>
     </button>
   </section>
 
@@ -64,7 +61,7 @@
             <th scope="col">Applicant</th>
             <th scope="col">Unit</th>
             <th scope="col">Status</th>
-            <th scope="col">Due</th>
+            <th scope="col">Time</th>
             <th scope="col"><span class="sr-only">Action</span></th>
           </tr>
         </thead>
@@ -83,8 +80,8 @@
             }
           } @else {
             @for (q of result()?.items; track q.subcaseId) {
-              @let due = dueIn(q.dueAt);
-              <tr [class.row-overdue]="due?.overdue">
+              @let t = phaseTime(q, now());
+              <tr [class.row-overdue]="t?.over">
                 <td><code>{{ q.caseNumber }}</code></td>
                 <td class="title-cell">
                   <strong>{{ q.subcaseName }}</strong>
@@ -114,10 +111,17 @@
                   }
                 </td>
                 <td>
-                  @if (due) {
-                    <span class="due" [class.overdue]="due.overdue" [title]="q.dueAt | date: 'medium'">{{ due.text }}</span>
+                  @if (t) {
+                    <span class="due" [class.overdue]="t.over" [class.paused]="t.paused" [title]="'Started ' + (q.startedAt | date: 'medium')">
+                      {{ t.paused ? 'Paused · ' : '' }}{{ formatSpent(t.minutes) }}
+                      @if (q.slaMinutes) {
+                        <span class="target">/ {{ formatMinutes(q.slaMinutes) }}</span>
+                      }
+                    </span>
                   } @else {
-                    —
+                    <span class="due not-started" title="Timed from when someone takes this subcase">
+                      Not started{{ q.slaMinutes ? ' · ' + formatMinutes(q.slaMinutes) : '' }}
+                    </span>
                   }
                 </td>
                 <td>

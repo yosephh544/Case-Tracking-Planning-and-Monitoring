@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Limits, PageSizes } from '../../shared/limits';
 import { ApiError, PagedResult } from '../../shared/models/api-response';
@@ -8,7 +8,9 @@ import {
   CaseQueueItem,
   CaseQueueSummary,
   SubcaseStatusLabel,
-  dueIn,
+  formatMinutes,
+  formatSpent,
+  phaseTime,
   subcaseStatusTone,
 } from './case.models';
 import { SubcaseActionsService } from './subcase-actions.service';
@@ -27,7 +29,16 @@ export class CaseQueueComponent implements OnInit {
   readonly limits = Limits;
   readonly statusLabel = SubcaseStatusLabel;
   readonly statusTone = subcaseStatusTone;
-  readonly dueIn = dueIn;
+  readonly phaseTime = phaseTime;
+  readonly formatSpent = formatSpent;
+  readonly formatMinutes = formatMinutes;
+  // Ticks so running phase timers move while the queue is open.
+  readonly now = signal(Date.now());
+
+  constructor() {
+    const tick = setInterval(() => this.now.set(Date.now()), 30_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(tick));
+  }
   readonly statuses = [SubcaseStatus.Open, SubcaseStatus.InProgress, SubcaseStatus.Returned];
   readonly skeletonRows = [1, 2, 3, 4, 5];
 

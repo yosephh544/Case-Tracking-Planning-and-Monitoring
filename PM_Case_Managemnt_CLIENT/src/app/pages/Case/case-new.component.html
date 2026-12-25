@@ -1,93 +1,95 @@
-<div class="page">
-  <div class="back-row">
-    <a class="table-action" routerLink="/office/cases">
-      <app-icon name="arrow-left" />
-      Back to cases
-    </a>
-  </div>
-
+<div class="page cn-page">
   @if (error()) {
     <app-alert type="error">{{ error() }}</app-alert>
   }
 
   <form class="cn-layout" [formGroup]="form" (ngSubmit)="submit()" novalidate>
     <section class="panel cn-form" aria-label="Case details">
-      <label class="field">
-        <span class="field-label">Case</span>
-        <select
-          class="input"
-          formControlName="caseTypeId"
-          [attr.aria-busy]="loading()"
-          [class.invalid]="form.controls.caseTypeId.touched && form.controls.caseTypeId.invalid"
-        >
-          <option value="" disabled>{{ loading() ? 'Loading case types…' : 'Select a case' }}</option>
-          @for (t of catalog()?.items ?? []; track t.id) {
-            <option [value]="t.id">{{ t.name }} ({{ t.code }})</option>
-          }
-        </select>
-        @if (form.controls.caseTypeId.touched && form.controls.caseTypeId.invalid) {
-          <p class="field-error" role="alert">
-            <app-icon name="alert-circle" aria-hidden="true" />
-            <span>Select the case to register.</span>
-          </p>
-        }
-        @if (!loading() && catalog() && catalog()!.items.length === 0) {
-          <p class="field-hint">No active case types yet. Add them under Configuration › Case types.</p>
-        }
-      </label>
+      <div class="cn-section">
+        <h2 class="cn-section-title"><span class="cn-num" aria-hidden="true">1</span>Case</h2>
+        <div class="cn-case-row">
+          <label class="field">
+            <span class="field-label">Case</span>
+            <select
+              class="input"
+              formControlName="caseTypeId"
+              [attr.aria-busy]="loading()"
+              [class.invalid]="caseTypeError()"
+              [attr.aria-invalid]="caseTypeError()"
+            >
+              <option value="" disabled>{{ loading() ? 'Loading case types…' : 'Select a case' }}</option>
+              @for (t of catalog()?.items ?? []; track t.id) {
+                <option [value]="t.id">{{ t.name }} ({{ t.code }})</option>
+              }
+            </select>
+            @if (caseTypeError()) {
+              <p class="field-error" role="alert">
+                <app-icon name="alert-circle" aria-hidden="true" />
+                <span>Select the case to register.</span>
+              </p>
+            }
+            @if (!loading() && catalog() && catalog()!.items.length === 0) {
+              <p class="field-hint">No active case types yet. Add them under Configuration › Case types.</p>
+            }
+          </label>
 
-      <div class="field">
-        <span class="field-label">Source</span>
-        <div class="cn-segmented" role="radiogroup" aria-label="Case source">
-          @for (s of sources; track s) {
-            <label class="cn-segment" [class.active]="source() === s">
-              <input type="radio" formControlName="source" [value]="s" />
-              <app-icon [name]="s === 'External' ? 'globe' : 'building'" aria-hidden="true" />
-              {{ s === 'External' ? 'External applicant' : 'Internal request' }}
-            </label>
-          }
+          <div class="field">
+            <span class="field-label">Source</span>
+            <div class="cn-segmented" role="radiogroup" aria-label="Case source">
+              @for (s of sources; track s) {
+                <label class="cn-segment" [class.active]="source() === s">
+                  <input type="radio" formControlName="source" [value]="s" />
+                  <app-icon [name]="s === 'External' ? 'globe' : 'building'" aria-hidden="true" />
+                  {{ s === 'External' ? 'External' : 'Internal' }}
+                </label>
+              }
+            </div>
+          </div>
         </div>
       </div>
 
-      <fieldset class="cn-applicant">
-        <legend>
-          Applicant
+      <div class="cn-section">
+        <h2 class="cn-section-title">
+          <span class="cn-num" aria-hidden="true">2</span>Applicant
           @if (source() === 'Internal') {
             <span class="optional">(optional)</span>
           }
-        </legend>
+        </h2>
         <div class="cn-grid">
           <app-form-field
             label="Full name"
             icon="user"
             formControlName="fullName"
+            allow="name"
             autocomplete="off"
+            placeholder="Given name and father's name"
             [maxlength]="limits.name"
           />
           <app-form-field
             label="National ID"
             icon="id-card"
             formControlName="nationalId"
+            allow="id"
             autocomplete="off"
-            [maxlength]="32"
+            placeholder="Fayda or kebele ID"
+            [maxlength]="limits.nationalId"
           />
           <app-form-field
             label="Phone number"
             icon="phone"
             type="tel"
             formControlName="phoneNumber"
+            allow="phone"
             autocomplete="off"
             [placeholder]="examples.phoneNumber"
-            [maxlength]="limits.phoneNumber"
-            patternMessage="Enter a valid phone number."
+            [maxlength]="limits.mobileInput"
           />
         </div>
-        <p class="field-hint">The applicant follows the case with its case number and this phone number.</p>
-      </fieldset>
+      </div>
 
       @if (documents().length) {
-        <fieldset class="cn-docs">
-          <legend>Documents</legend>
+        <div class="cn-section">
+          <h2 class="cn-section-title"><span class="cn-num" aria-hidden="true">3</span>Documents</h2>
           <ul class="cn-doc-list">
             @for (d of documents(); track d.file.id) {
               @let chosen = attached().get(d.file.id);
@@ -144,7 +146,7 @@
               </li>
             }
           </ul>
-        </fieldset>
+        </div>
       }
 
       @if (blockedReason(); as reason) {
@@ -152,7 +154,7 @@
       }
 
       <div class="cn-actions">
-        <a class="table-action" routerLink="/office/cases">Cancel</a>
+        <app-button type="button" variant="outline" (click)="cancel()">Cancel</app-button>
         <app-button type="submit" [loading]="saving()" [disabled]="!!blockedReason()">
           <app-icon name="check" />
           Register case
@@ -237,10 +239,10 @@
           </ol>
         </div>
       } @else {
-        <div class="empty-state">
+        <div class="cn-preview-empty">
           <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="layers" /></span>
           <strong>Select a case</strong>
-          <p>Its case number, prerequisites and subcases appear here. Subcases are created automatically.</p>
+          <p>The case number, documents and subcases appear here.</p>
         </div>
       }
     </aside>

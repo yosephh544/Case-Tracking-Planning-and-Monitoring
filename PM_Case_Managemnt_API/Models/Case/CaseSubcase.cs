@@ -24,9 +24,12 @@ public class CaseSubcase : TenantEntity
     public decimal FeeAmount { get; set; }
 
     public SubcaseStatus Status { get; set; } = SubcaseStatus.Pending;
+    // The phase timer: runs from StartedAt (someone took it) to CompletedAt, minus time spent
+    // waiting on the applicant after a Return. SlaMinutes is the target it is measured against.
     public DateTime? StartedAt { get; set; }
-    public DateTime? DueAt { get; set; }
     public DateTime? CompletedAt { get; set; }
+    public int WaitingMinutes { get; set; }
+    public DateTime? WaitingSince { get; set; }
 
     // Who took the stage (Start); a name snapshot keeps history readable if the user is renamed or removed.
     public Guid? AssignedUserId { get; set; }

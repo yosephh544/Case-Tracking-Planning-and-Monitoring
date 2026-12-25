@@ -65,9 +65,10 @@
             icon="phone"
             type="tel"
             formControlName="phoneNumber"
+            allow="phone"
             [placeholder]="'e.g. ' + examples.phoneNumber"
             autocomplete="off"
-            [maxlength]="limits.phoneNumber"
+            [maxlength]="limits.mobileInput"
             patternMessage="Enter the phone number associated with your case."
           />
           <app-form-field
