@@ -1,119 +1,288 @@
-
-<div class="page">
+<div class="page sms-page">
   @if (error()) {
     <app-alert type="error">{{ error() }}</app-alert>
   }
 
-  @if (loading()) {
-    <section class="panel" aria-busy="true" aria-label="Loading SMS templates">
-      @for (row of [1, 2, 3]; track row) {
-        <div class="template-card" aria-hidden="true">
-          <div class="card-head">
-            <span class="skeleton skel-tile"></span>
-            <div class="skeleton-lines">
-              <span class="skeleton skeleton-line line-title"></span>
-              <span class="skeleton skeleton-line line-sub"></span>
-            </div>
+  @if (overview(); as o) {
+    <div class="sms-bar">
+      <span [class]="'sms-gateway ' + (o.isLive ? 'live' : 'test')" [title]="o.isLive ? '' : 'Set Sms:Provider in the API settings to send real messages.'">
+        <span class="sms-dot" aria-hidden="true"></span>
+        {{ o.isLive ? 'Live · ' + o.provider : 'Test mode · messages are logged, not sent' }}
+      </span>
+      <span class="sms-sender">
+        Sender
+        @if (o.senderId) {
+          <strong>{{ o.senderId }}</strong>
+        } @else {
+          <a routerLink="/office/config/settings">Set sender ID</a>
+        }
+      </span>
+      <span class="sms-active">{{ activeCount() }}/{{ rows().length }} on</span>
+
+      <div class="sms-tabs" role="tablist" aria-label="SMS sections">
+        <button type="button" role="tab" [attr.aria-selected]="tab() === 'templates'" [class.active]="tab() === 'templates'" (click)="setTab('templates')">
+          <app-icon name="message" aria-hidden="true" />Templates
+        </button>
+        <button type="button" role="tab" [attr.aria-selected]="tab() === 'messages'" [class.active]="tab() === 'messages'" (click)="setTab('messages')">
+          <app-icon name="inbox" aria-hidden="true" />Sent messages
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (flash()) {
+    <app-alert type="success">{{ flash() }}</app-alert>
+  }
+
+  @if (tab() === 'templates') {
+    <section class="panel sms-list" aria-label="SMS templates" [attr.aria-busy]="loading()">
+      @if (loading()) {
+        @for (row of [1, 2, 3, 4]; track row) {
+          <div class="sms-row" aria-hidden="true">
+            <span class="skeleton skeleton-line w-lg"></span>
+            <span class="skeleton skeleton-line w-xl"></span>
           </div>
-          <span class="skeleton skel-body"></span>
-        </div>
+        }
+      } @else {
+        @for (r of rows(); track r.saved.key) {
+          @let seg = segments(preview(r.editing ? r.draft : r.saved.body));
+          <article class="sms-row" [class.editing]="r.editing" [class.off]="!r.saved.isActive">
+            <div class="sms-row-head">
+              <label class="sms-switch" [title]="r.saved.isActive ? 'On' : 'Off'">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  [checked]="r.saved.isActive"
+                  [disabled]="r.toggling"
+                  [attr.aria-label]="'Send ' + r.saved.description"
+                  (change)="toggle(r, $any($event.target).checked)"
+                />
+                <span class="sms-switch-track" aria-hidden="true"><span></span></span>
+              </label>
+
+              <div class="sms-row-title">
+                <strong [title]="r.saved.trigger">{{ r.saved.description }}</strong>
+                @if (r.saved.isCustomized && r.saved.body !== r.saved.defaultBody) {
+                  <span class="badge badge-info">Edited</span>
+                }
+              </div>
+
+              @if (!r.editing) {
+                <p class="sms-row-body" [title]="r.saved.body">{{ r.saved.body }}</p>
+                <span class="sms-row-meta">{{ seg.parts }} SMS</span>
+                <button type="button" class="sms-icon-btn" [attr.aria-label]="'Edit ' + r.saved.description" title="Edit" (click)="edit(r.saved.key)">
+                  <app-icon name="edit" />
+                </button>
+              } @else {
+                <span class="sms-trigger">{{ r.saved.trigger }}</span>
+              }
+            </div>
+
+            @if (r.editing) {
+              <div class="sms-editor">
+                <div class="sms-compose">
+                  <textarea
+                    #box
+                    class="input sms-text"
+                    rows="4"
+                    [attr.maxlength]="limits.smsBody"
+                    [value]="r.draft"
+                    [attr.aria-label]="r.saved.description + ' text'"
+                    [disabled]="r.saving"
+                    (input)="setDraft(r.saved.key, $any($event.target).value)"
+                  ></textarea>
+
+                  <div class="sms-compose-foot">
+                    <div class="sms-chips">
+                      @for (p of r.saved.placeholders; track p) {
+                        <button type="button" class="sms-chip" [disabled]="r.saving" [title]="'Insert ' + p" (click)="insertPlaceholder(r.saved.key, p, box)">
+                          {{ p }}
+                        </button>
+                      }
+                    </div>
+                    <span class="sms-count" [class.over]="r.draft.length >= limits.smsBody">
+                      {{ r.draft.length }}/{{ limits.smsBody }} · {{ seg.parts }} SMS{{ seg.unicode ? ' · Unicode' : '' }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="sms-preview" aria-label="Preview">
+                  <span class="sms-preview-from">{{ overview()?.senderId || 'SMS' }}</span>
+                  <p class="sms-bubble">{{ preview(r.draft) || '…' }}</p>
+                </div>
+              </div>
+
+              @if (r.error) {
+                <app-alert type="error">{{ r.error }}</app-alert>
+              }
+
+              @if (r.testOpen) {
+                <div class="sms-test">
+                  <app-form-field
+                    class="sms-test-phone"
+                    label="Test phone"
+                    icon="phone"
+                    type="tel"
+                    allow="phone"
+                    autocomplete="off"
+                    [formControl]="testPhone"
+                    [placeholder]="examples.phoneNumber"
+                    [maxlength]="limits.mobileInput"
+                  />
+                  <app-button type="button" variant="outline" [loading]="r.testing" (click)="sendTest(r)">
+                    <app-icon name="send" aria-hidden="true" />
+                    Send test
+                  </app-button>
+                  @if (r.testResult; as t) {
+                    <span [class]="'sms-test-result ' + (t.sent ? 'ok' : 'bad')">
+                      <app-icon [name]="t.sent ? 'check-circle' : 'alert-circle'" aria-hidden="true" />
+                      @if (t.sent) {
+                        {{ t.isLive ? 'Sent to ' + localPhone(t.phoneNumber) : 'Logged (test mode)' }}
+                      } @else {
+                        {{ t.error ?? 'Not sent' }}
+                      }
+                    </span>
+                  }
+                </div>
+              }
+
+              <div class="sms-actions">
+                @if (r.draft.trim() !== r.saved.defaultBody) {
+                  <button type="button" class="sms-link" [disabled]="r.saving" (click)="resetToDefault(r.saved.key)">
+                    <app-icon name="refresh" aria-hidden="true" />Default text
+                  </button>
+                }
+                <button type="button" class="sms-link" [class.active]="r.testOpen" (click)="openTest(r.saved.key)">
+                  <app-icon name="send" aria-hidden="true" />Test
+                </button>
+                <span class="sms-actions-spacer"></span>
+                <app-button type="button" variant="outline" size="sm" [disabled]="r.saving" (click)="cancel(r.saved.key)">Cancel</app-button>
+                <app-button type="button" size="sm" [loading]="r.saving" [disabled]="r.draft.trim() === r.saved.body" (click)="save(r)">
+                  <app-icon name="save" aria-hidden="true" />Save
+                </app-button>
+              </div>
+            } @else if (r.error) {
+              <app-alert type="error">{{ r.error }}</app-alert>
+            }
+          </article>
+        } @empty {
+          <div class="empty-state">
+            <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="inbox" /></span>
+            <strong>No SMS templates</strong>
+          </div>
+        }
       }
     </section>
   } @else {
-    @for (t of drafts(); track t.key; let i = $index) {
-      <section class="panel template-card" [attr.aria-labelledby]="'sms-' + i" [style.animation-delay.ms]="i * 45">
-        <div class="panel-heading card-head">
-          <div class="title-group">
-            <span class="icon-tile tone-amber" aria-hidden="true"><app-icon name="message" /></span>
-            <div>
-              <h2 [id]="'sms-' + i">{{ t.description }}</h2>
-              <p class="meta">
-                <code>{{ t.key }}</code>
-                <span [class]="'badge ' + (t.isCustomized ? 'badge-info' : 'badge')">
-                  {{ t.isCustomized ? 'Customized' : 'Default text' }}
-                </span>
-              </p>
-            </div>
-          </div>
-          <label class="switch">
-            <span class="switch-label">Send this SMS</span>
-            <input
-              type="checkbox"
-              role="switch"
-              [checked]="t.isActive"
-              [disabled]="t.saving"
-              (change)="patch(t.key, { isActive: $any($event.target).checked, message: null })"
-            />
-            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
-          </label>
+    <section class="panel">
+      <div class="sms-toolbar" role="search">
+        <div class="search-box sms-search">
+          <app-icon name="search" />
+          <input
+            class="input"
+            type="search"
+            placeholder="Search phone, case number or text"
+            aria-label="Search sent messages"
+            [attr.maxlength]="limits.search"
+            (input)="onSearch($any($event.target).value)"
+          />
         </div>
-
-        <div class="editor-wrap">
-          <label class="field-label" [for]="'body-' + i">Message text</label>
-          <textarea
-            class="input body"
-            rows="3"
-            [attr.maxlength]="limits.smsBody"
-            [id]="'body-' + i"
-            [value]="t.body"
-            [disabled]="t.saving"
-            (input)="patch(t.key, { body: $any($event.target).value, message: null })"
-          ></textarea>
-
-          <div class="meter-row">
-            <div class="meter" aria-hidden="true">
-              <span
-                class="meter-fill"
-                [class.warn]="t.body.length >= limits.smsBody * 0.85"
-                [class.full]="t.body.length >= limits.smsBody"
-                [style.width.%]="Math.min(100, (t.body.length / limits.smsBody) * 100)"
-              ></span>
-            </div>
-            <span class="field-hint counter" [class.over]="t.body.length >= limits.smsBody">
-              {{ t.body.length }} / {{ limits.smsBody }} characters · about {{ segments(t.body) }} SMS
-            </span>
-          </div>
-
-          @if (t.placeholders.length) {
-            <div class="placeholders">
-              <span class="field-hint">Placeholders:</span>
-              @for (p of t.placeholders; track p) {
-                <button
-                  class="placeholder-chip"
-                  type="button"
-                  [disabled]="t.saving"
-                  [attr.aria-label]="'Insert placeholder ' + p"
-                  (click)="insertPlaceholder(t, p)"
-                >
-                  <app-icon name="plus" />{{ p }}
-                </button>
-              }
-            </div>
+        <select class="input sms-select" aria-label="Status" (change)="applyMessages({ status: $any($event.target).value })">
+          <option value="">All statuses</option>
+          @for (s of statuses; track s) {
+            <option [value]="s">{{ s === 'Pending' ? 'Queued' : s }}</option>
           }
-        </div>
+        </select>
+        <span class="sms-toolbar-count">
+          @if (messages(); as m) {
+            {{ m.totalCount }} {{ m.totalCount === 1 ? 'message' : 'messages' }}
+          }
+        </span>
+        <button type="button" class="sms-icon-btn bordered" title="Refresh" aria-label="Refresh" [disabled]="messagesLoading()" (click)="loadMessages()">
+          <app-icon name="refresh" />
+        </button>
+      </div>
 
-        <div class="foot">
-          <span class="field-hint">
-            <app-icon name="shield-check" />
-            Placeholders are filled automatically when the SMS is sent.
-          </span>
-          <app-button type="button" [loading]="t.saving" (click)="save(t)">
-            <app-icon name="save" />
-            Save template
-          </app-button>
-        </div>
+      <div class="table-wrap" [attr.aria-busy]="messagesLoading()">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Time</th>
+              <th scope="col">Event</th>
+              <th scope="col">Case</th>
+              <th scope="col">Phone</th>
+              <th scope="col">Message</th>
+              <th scope="col">Status</th>
+              <th scope="col"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (messagesLoading() && !messages()) {
+              @for (row of [1, 2, 3, 4, 5]; track row) {
+                <tr aria-hidden="true">
+                  @for (c of [1, 2, 3, 4, 5, 6, 7]; track c) {
+                    <td><span class="skeleton skeleton-line w-md"></span></td>
+                  }
+                </tr>
+              }
+            } @else {
+              @for (m of messages()?.items; track m.id) {
+                <tr>
+                  <td class="sms-time">{{ m.createdAt | date: 'MMM d, HH:mm' }}</td>
+                  <td>
+                    {{ m.eventName ?? m.eventKey }}
+                    @if (m.isTest) {
+                      <span class="badge">Test</span>
+                    }
+                  </td>
+                  <td>
+                    @if (m.caseRecordId) {
+                      <a class="sms-case" [routerLink]="['/office/cases', m.caseRecordId]">{{ m.caseNumber }}</a>
+                    } @else {
+                      <span class="sms-muted">—</span>
+                    }
+                  </td>
+                  <td class="sms-phone">{{ localPhone(m.phoneNumber) }}</td>
+                  <td class="sms-msg">
+                    <button type="button" class="sms-msg-text" [class.open]="expanded() === m.id" [title]="m.body" (click)="toggleExpanded(m.id)">
+                      {{ m.body }}
+                    </button>
+                    @if (m.lastError) {
+                      <span class="sms-error">{{ m.lastError }}</span>
+                    }
+                  </td>
+                  <td>
+                    <span
+                      [class]="'status ' + statusTone(m)"
+                      [title]="m.status === 'Pending' && m.nextAttemptAt ? 'Next try ' + (m.nextAttemptAt | date: 'MMM d, HH:mm') : m.attempts > 1 ? m.attempts + ' attempts' : ''"
+                    >
+                      <span class="status-dot"></span>{{ statusLabel(m) }}
+                    </span>
+                  </td>
+                  <td class="sms-row-actions">
+                    @if (m.status === 'Failed' && !m.isTest) {
+                      <app-button type="button" variant="outline" size="sm" [loading]="retrying() === m.id" (click)="retry(m)">Retry</app-button>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="7">
+                    <div class="empty-state">
+                      <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="inbox" /></span>
+                      <strong>No messages</strong>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
 
-        @if (t.message) {
-          <app-alert [type]="t.failed ? 'error' : 'success'">{{ t.message }}</app-alert>
-        }
-      </section>
-    } @empty {
-      <section class="panel">
-        <div class="empty-state">
-          <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="inbox" /></span>
-          <strong>No SMS templates</strong>
-        </div>
-      </section>
-    }
+      @if (messages(); as m) {
+        <app-pagination [page]="m.page" [pageSize]="m.pageSize" [totalCount]="m.totalCount" (pageChange)="applyMessages({ page: $event })" />
+      }
+    </section>
   }
 </div>

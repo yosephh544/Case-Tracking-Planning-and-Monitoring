@@ -5,6 +5,7 @@ using PM_Case_Managemnt_API.Helpers;
 using PM_Case_Managemnt_API.Helpers.Security;
 using PM_Case_Managemnt_API.Models.Case;
 using PM_Case_Managemnt_API.Models.Common;
+using PM_Case_Managemnt_API.Services.Sms;
 
 namespace PM_Case_Managemnt_API.Services.CaseMGMT;
 
@@ -13,7 +14,8 @@ namespace PM_Case_Managemnt_API.Services.CaseMGMT;
 //   Approve  InProgress    -> Approved         (needs the stage's documents; opens the next step when this step is done)
 //   Return   InProgress    -> Returned         (back to the applicant with a reason; case waits on the client)
 //   Reject   InProgress/Returned -> Rejected   (with a reason; ends the case and cancels the other stages)
-public sealed class CaseWorkflowService(AppDbContext db, ICurrentUser currentUser, CaseQueueService queue, CaseService cases)
+public sealed class CaseWorkflowService(
+    AppDbContext db, ICurrentUser currentUser, CaseQueueService queue, CaseService cases, SmsNotifier sms)
 {
     private static readonly SubcaseStatus[] Unfinished =
         [SubcaseStatus.Pending, SubcaseStatus.Open, SubcaseStatus.InProgress, SubcaseStatus.Returned];
@@ -50,6 +52,7 @@ public sealed class CaseWorkflowService(AppDbContext db, ICurrentUser currentUse
         var now = DateTime.UtcNow;
         var record = stage.CaseRecord;
         var from = stage.Status;
+        var caseBefore = record.Status;
 
         switch (request.Action)
         {
@@ -94,6 +97,18 @@ public sealed class CaseWorkflowService(AppDbContext db, ICurrentUser currentUse
                 record.Status = CaseStatus.Rejected;
                 break;
         }
+
+        // The applicant hears about the steps that concern them; the outbox row commits with this change.
+        var smsEvent = request.Action switch
+        {
+            SubcaseAction.Start when caseBefore == CaseStatus.Submitted && record.Status == CaseStatus.InProgress => SmsCatalog.Accepted,
+            SubcaseAction.Return => SmsCatalog.InfoRequested,
+            SubcaseAction.Reject => SmsCatalog.Rejected,
+            SubcaseAction.Approve when caseBefore != CaseStatus.Approved && record.Status == CaseStatus.Approved => SmsCatalog.Approved,
+            _ => null,
+        };
+        if (smsEvent is not null)
+            await sms.QueueAsync(record, smsEvent, note, ct);
 
         db.CaseSubcaseActions.Add(new CaseSubcaseAction
         {

@@ -9,8 +9,31 @@ namespace PM_Case_Managemnt_API.DTOS.Auth;
 
 
 public sealed record SmsTemplateDto(
-    string Key, string Description, string Body, bool IsActive, bool IsCustomized,
+    string Key, string Description, string Trigger, string Body, string DefaultBody, bool IsActive, bool IsCustomized,
     IReadOnlyList<string> Placeholders, byte[]? RowVersion);
+
+// The configured gateway, the sender name, and sample values the editor uses for its preview.
+public sealed record SmsOverviewDto(
+    string Provider, bool IsLive, string? SenderId, IReadOnlyDictionary<string, string> SampleValues,
+    IReadOnlyList<SmsTemplateDto> Templates);
+
+public sealed class SmsTestRequest
+{
+    [Required, MaxLength(FieldLimits.PhoneNumber)] public string PhoneNumber { get; set; } = "";
+    [Required, MaxLength(FieldLimits.SmsBody)] public string Body { get; set; } = "";
+}
+
+public sealed record SmsTestResultDto(bool Sent, bool IsLive, string Provider, string PhoneNumber, string Body, string? Error);
+
+public sealed class SmsMessageQuery : PagedRequest
+{
+    public SmsStatus? Status { get; set; }
+}
+
+public sealed record SmsMessageDto(
+    Guid Id, string EventKey, string? EventName, Guid? CaseRecordId, string? CaseNumber, string PhoneNumber, string Body,
+    SmsStatus Status, int Attempts, string? Provider, string? LastError, bool IsTest, DateTime CreatedAt, DateTime? SentAt,
+    DateTime? NextAttemptAt);
 
 public sealed class SmsTemplateRequest
 {

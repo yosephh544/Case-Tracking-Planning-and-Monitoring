@@ -9,6 +9,7 @@ import { ethiopianMobile, idNumber, normalizeEthiopianMobile, personName } from 
 import { AuthService } from '../../auth/auth.service';
 import { CaseSource, CaseStatusLabel, Permissions, SubcaseAction, SubcaseStatus } from '../../shared/models/enums';
 import { ApiService } from '../../shared/services/api.service';
+import { ConfirmService } from '../../shared/services/confirm.service';
 import {
   CaseAttachment,
   CaseDetail,
@@ -38,6 +39,7 @@ import { FileViewerComponent } from './file-viewer.component';
 export class CaseDetailComponent {
   private readonly api = inject(ApiService);
   private readonly route = inject(ActivatedRoute);
+  private readonly confirm = inject(ConfirmService);
 
   readonly statusLabel = CaseStatusLabel;
   readonly statusTone = caseStatusTone;
@@ -219,6 +221,22 @@ export class CaseDetailComponent {
     } finally {
       this.acting.set(null);
     }
+  }
+
+  async closeCase(c: CaseDetail): Promise<void> {
+    await this.confirm.confirmAction({
+      title: `Close ${c.caseNumber}?`,
+      text: c.clientName ? 'The applicant gets the "Request completed" SMS.' : undefined,
+      confirmText: 'Close case',
+      tone: 'primary',
+      action: async () =>
+        this.record.set(
+          await firstValueFrom(
+            this.api.post<CaseDetail>(`/v1/cases/${encodeURIComponent(c.id)}/close`, { rowVersion: c.rowVersion }),
+          ),
+        ),
+      errorMessage: (e) => (e instanceof ApiError ? e.message : 'Could not close the case.'),
+    });
   }
 
   openEditor(c: CaseDetail): void {

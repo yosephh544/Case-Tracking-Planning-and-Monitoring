@@ -67,11 +67,52 @@ export interface OrganizationPerformanceReport {
 export interface SmsTemplate {
   key: string;
   description: string;
+  /** When the system sends it, e.g. "When a subcase is returned to the applicant". */
+  trigger: string;
   body: string;
+  defaultBody: string;
   isActive: boolean;
   isCustomized: boolean;
   placeholders: string[];
   rowVersion: string | null;
+}
+
+export interface SmsOverview {
+  provider: string;
+  /** False when the API only writes messages to its log (no gateway configured). */
+  isLive: boolean;
+  senderId: string | null;
+  sampleValues: Record<string, string>;
+  templates: SmsTemplate[];
+}
+
+export interface SmsTestResult {
+  sent: boolean;
+  isLive: boolean;
+  provider: string;
+  phoneNumber: string;
+  body: string;
+  error: string | null;
+}
+
+export type SmsStatus = 'Pending' | 'Sent' | 'Failed';
+
+export interface SmsMessage {
+  id: string;
+  eventKey: string;
+  eventName: string | null;
+  caseRecordId: string | null;
+  caseNumber: string | null;
+  phoneNumber: string;
+  body: string;
+  status: SmsStatus;
+  attempts: number;
+  provider: string | null;
+  lastError: string | null;
+  isTest: boolean;
+  createdAt: string;
+  sentAt: string | null;
+  nextAttemptAt: string | null;
 }
 
 export interface TenantSettings {

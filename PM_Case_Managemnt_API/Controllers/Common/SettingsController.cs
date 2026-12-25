@@ -10,16 +10,6 @@ namespace PM_Case_Managemnt_API.Controllers.Common;
 [Route("api/v1/admin")]
 public sealed class SettingsController(SettingsAdministrationService settings) : ControllerBase
 {
-    [HasPermission(Permissions.SmsTemplateManage)]
-    [HttpGet("sms-templates")]
-    public async Task<ActionResult<ApiResponse<List<SmsTemplateDto>>>> SmsTemplates(CancellationToken ct) =>
-        ApiResponse<List<SmsTemplateDto>>.Ok(await settings.ListSmsTemplatesAsync(ct));
-
-    [HasPermission(Permissions.SmsTemplateManage)]
-    [HttpPut("sms-templates/{key}")]
-    public async Task<ActionResult<ApiResponse<SmsTemplateDto>>> SaveSmsTemplate(string key, SmsTemplateRequest request, CancellationToken ct) =>
-        ApiResponse<SmsTemplateDto>.Ok(await settings.SaveSmsTemplateAsync(key, request, ct), "Template saved.");
-
     [HasPermission(Permissions.TenantManage)]
     [HttpGet("tenant")]
     public async Task<ActionResult<ApiResponse<TenantSettingsDto>>> Tenant(CancellationToken ct) =>

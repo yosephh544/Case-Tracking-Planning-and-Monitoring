@@ -31,6 +31,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
     public DbSet<CaseTypeRequiredFile> CaseTypeRequiredFiles => Set<CaseTypeRequiredFile>();
     public DbSet<SubcaseDefinitionRequiredFile> SubcaseDefinitionRequiredFiles => Set<SubcaseDefinitionRequiredFile>();
     public DbSet<SmsTemplate> SmsTemplates => Set<SmsTemplate>();
+    public DbSet<SmsMessage> SmsMessages => Set<SmsMessage>();
     public DbSet<BudgetYear> BudgetYears => Set<BudgetYear>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
@@ -141,6 +142,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
             e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
         });
 
+        b.Entity<SmsMessage>(e =>
+        {
+            e.HasIndex(x => new { x.Status, x.NextAttemptAt });
+            e.HasIndex(x => new { x.TenantId, x.CreatedAt });
+            e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
+        });
+
         b.Entity<SmsTemplate>(e =>
         {
             e.HasIndex(x => new { x.TenantId, x.Key }).IsUnique();
@@ -215,7 +223,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
     ];
     private static readonly HashSet<string> Masked = [nameof(User.PasswordHash), nameof(Client.NationalId), nameof(Client.PhoneNumber)];
 
-    public static bool IsAudited(Type type) => type != typeof(AuditLog) && type != typeof(RefreshToken);
+    // SmsMessage is its own delivery log, and holds phone numbers the audit trail would otherwise copy.
+    public static bool IsAudited(Type type) =>
+        type != typeof(AuditLog) && type != typeof(RefreshToken) && type != typeof(SmsMessage);
 
     private AuditLog? BuildAudit(EntityEntry entry)
     {

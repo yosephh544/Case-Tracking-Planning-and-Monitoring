@@ -53,6 +53,11 @@ public sealed class CasesController(CaseService cases, CaseQueueService queue, C
     public async Task<ActionResult<ApiResponse<CaseDetailDto>>> Get(Guid id, CancellationToken ct) =>
         ApiResponse<CaseDetailDto>.Ok(await cases.GetAsync(id, ct));
 
+    // Permission (CaseCreate or CaseDecide) is checked in the service.
+    [HttpPost("{id:guid}/close")]
+    public async Task<ActionResult<ApiResponse<CaseDetailDto>>> Close(Guid id, CloseCaseRequest request, CancellationToken ct) =>
+        ApiResponse<CaseDetailDto>.Ok(await cases.CloseAsync(id, request, ct), "Case closed.");
+
     [HttpPut("{id:guid}/applicant")]
     [HasPermission(Permissions.CaseCreate)]
     public async Task<ActionResult<ApiResponse<CaseDetailDto>>> UpdateApplicant(Guid id, UpdateCaseApplicantRequest request, CancellationToken ct) =>

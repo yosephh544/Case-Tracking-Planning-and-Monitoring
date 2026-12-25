@@ -45,6 +45,9 @@ public sealed record CaseDetailDto(
     IReadOnlyList<CaseHistoryItemDto> History,
     bool CanUploadDocuments,
     bool CanEditApplicant,
+    bool CanClose,
+    DateTime? ClosedAt,
+    string? ClosedByUserName,
     long MaxFileBytes,
     byte[] RowVersion);
 
@@ -127,6 +130,11 @@ public sealed class CreateCaseForm
     [MaxLength(FieldLimits.Name)] public string? FullName { get; set; }
     // Format checked in CaseService (ApplicantRules), which also normalizes it.
     [MaxLength(FieldLimits.PhoneNumber)] public string? PhoneNumber { get; set; }
+}
+
+public sealed class CloseCaseRequest
+{
+    [Required] public byte[] RowVersion { get; set; } = [];
 }
 
 // Corrects the applicant on an active case. All blank removes the applicant (internal cases only).

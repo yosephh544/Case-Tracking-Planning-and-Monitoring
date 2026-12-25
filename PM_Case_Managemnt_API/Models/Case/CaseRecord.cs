@@ -32,6 +32,9 @@ public class CaseRecord : TenantEntity
     public Guid? OrgUnitId { get; set; }
     public OrgUnit? OrgUnit { get; set; }
     public Guid? RegisteredByUserId { get; set; }
+    // Set when staff close an approved case (status Completed), e.g. after the service is delivered.
+    public DateTime? ClosedAt { get; set; }
+    [MaxLength(FieldLimits.Name)] public string? ClosedByUserName { get; set; }
     public List<CaseSubcase> Subcases { get; set; } = [];
     public List<CaseAttachment> Attachments { get; set; } = [];
 }

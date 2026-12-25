@@ -22,3 +22,6 @@ public enum SubcaseAction { Start, Approve, Reject, Return }
 
 // Kind of file a required document accepts. Upload validation maps each to extensions.
 public enum RequiredFileType { Pdf, Image, Word, Excel, Any }
+
+// Outbox state of one SMS: queued, accepted by the gateway, or given up after the last retry.
+public enum SmsStatus { Pending, Sent, Failed }

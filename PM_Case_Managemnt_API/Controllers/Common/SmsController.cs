@@ -1,0 +1,33 @@
+using Microsoft.AspNetCore.Mvc;
+using PM_Case_Managemnt_API.DTOS.Auth;
+using PM_Case_Managemnt_API.DTOS.Common;
+using PM_Case_Managemnt_API.Helpers.Security;
+using PM_Case_Managemnt_API.Services.Sms;
+
+namespace PM_Case_Managemnt_API.Controllers.Common;
+
+[ApiController]
+[Route("api/v1/admin")]
+[HasPermission(Permissions.SmsTemplateManage)]
+public sealed class SmsController(SmsAdministrationService sms) : ControllerBase
+{
+    [HttpGet("sms-templates")]
+    public async Task<ActionResult<ApiResponse<SmsOverviewDto>>> Overview(CancellationToken ct) =>
+        ApiResponse<SmsOverviewDto>.Ok(await sms.GetOverviewAsync(ct));
+
+    [HttpPut("sms-templates/{key}")]
+    public async Task<ActionResult<ApiResponse<SmsTemplateDto>>> Save(string key, SmsTemplateRequest request, CancellationToken ct) =>
+        ApiResponse<SmsTemplateDto>.Ok(await sms.SaveTemplateAsync(key, request, ct), "Template saved.");
+
+    [HttpPost("sms-templates/{key}/test")]
+    public async Task<ActionResult<ApiResponse<SmsTestResultDto>>> Test(string key, SmsTestRequest request, CancellationToken ct) =>
+        ApiResponse<SmsTestResultDto>.Ok(await sms.SendTestAsync(key, request, ct));
+
+    [HttpGet("sms-messages")]
+    public async Task<ActionResult<ApiResponse<PagedResult<SmsMessageDto>>>> Messages([FromQuery] SmsMessageQuery query, CancellationToken ct) =>
+        ApiResponse<PagedResult<SmsMessageDto>>.Ok(await sms.ListMessagesAsync(query, ct));
+
+    [HttpPost("sms-messages/{id:guid}/retry")]
+    public async Task<ActionResult<ApiResponse<SmsMessageDto>>> Retry(Guid id, CancellationToken ct) =>
+        ApiResponse<SmsMessageDto>.Ok(await sms.RetryAsync(id, ct), "Message queued again.");
+}

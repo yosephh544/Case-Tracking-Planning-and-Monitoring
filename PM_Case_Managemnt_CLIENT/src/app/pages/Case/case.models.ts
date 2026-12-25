@@ -32,6 +32,9 @@ export interface CaseDetail extends CaseListItem {
   history: CaseHistoryItem[];
   canUploadDocuments: boolean;
   canEditApplicant: boolean;
+  canClose: boolean;
+  closedAt: string | null;
+  closedByUserName: string | null;
   maxFileBytes: number;
   rowVersion: string;
 }

@@ -1,3 +1,4 @@
+using PM_Case_Managemnt_API.Services.Sms;
 using Microsoft.EntityFrameworkCore;
 using PM_Case_Managemnt_API.Data;
 using PM_Case_Managemnt_API.DTOS.Case;
@@ -17,7 +18,8 @@ public sealed class CaseService(
     ICurrentUser currentUser,
     CaseTypeAdministrationService caseTypes,
     CaseQueueService queue,
-    FileStorage storage)
+    FileStorage storage,
+    SmsNotifier sms)
 {
     // shortcut: CaseRecord has no OrgUnitId yet; add org-subtree scope filtering once routing/assignment is modeled.
     public Task<PagedResult<CaseListItemDto>> ListAsync(CaseQuery query, CancellationToken ct)
@@ -95,6 +97,8 @@ public sealed class CaseService(
                 CaseTypeName = c.CaseType != null ? c.CaseType.Name : null,
                 OrgUnitName = c.OrgUnit != null ? c.OrgUnit.Name : null,
                 c.CaseTypeId,
+                c.ClosedAt,
+                c.ClosedByUserName,
                 c.RowVersion,
             })
             .FirstOrDefaultAsync(ct)
@@ -148,6 +152,8 @@ public sealed class CaseService(
             detail.CreatedAt, detail.UpdatedAt, detail.DueAt, detail.CaseTypeName, detail.OrgUnitName,
             subcases, attachments, documents, history, CanUploadDocuments(detail.Status),
             currentUser.HasPermission(Permissions.CaseCreate) && CanEditApplicant(detail.Status),
+            CanCloseCase() && detail.Status == CaseStatus.Approved,
+            detail.ClosedAt, detail.ClosedByUserName,
             storage.MaxFileBytes, detail.RowVersion);
     }
 
@@ -177,6 +183,31 @@ public sealed class CaseService(
         await db.SaveChangesAsync(ct);
         return await GetAsync(id, ct);
     }
+
+    // Closes an approved case once the service is delivered: status Completed, and the applicant is told.
+    public async Task<CaseDetailDto> CloseAsync(Guid id, CloseCaseRequest request, CancellationToken ct)
+    {
+        if (!CanCloseCase())
+            throw new AppException("You do not have permission to close cases.", StatusCodes.Status403Forbidden);
+        var record = await db.Cases.FirstOrDefaultAsync(c => c.Id == id, ct)
+            ?? throw new AppException("Case not found.", StatusCodes.Status404NotFound);
+        db.ExpectVersion(record, request.RowVersion);
+        if (record.Status != CaseStatus.Approved)
+            throw new AppException("Only an approved case can be closed. Reload the case.", StatusCodes.Status409Conflict);
+
+        record.Status = CaseStatus.Completed;
+        record.ClosedAt = DateTime.UtcNow;
+        record.ClosedByUserName = currentUser.UserId is { } userId
+            ? await db.Users.AsNoTracking().Where(u => u.Id == userId).Select(u => u.FullName).FirstOrDefaultAsync(ct)
+            : null;
+        await sms.QueueAsync(record, SmsCatalog.Completed, null, ct);
+        await db.SaveChangesAsync(ct);
+        return await GetAsync(id, ct);
+    }
+
+    // The front desk (registrars) or the handlers who worked the case may close it.
+    private bool CanCloseCase() =>
+        currentUser.HasPermission(Permissions.CaseCreate) || currentUser.HasPermission(Permissions.CaseDecide);
 
     private static bool CanEditApplicant(CaseStatus status) =>
         status is CaseStatus.Submitted or CaseStatus.InProgress or CaseStatus.PendingClient;
@@ -328,6 +359,7 @@ public sealed class CaseService(
                 {
                     await using var tx = await db.Database.BeginTransactionAsync(ct);
                     var (created, record) = await RegisterAsync(form, applicant, ct);
+                    await sms.QueueAsync(record, SmsCatalog.Submitted, null, ct);
                     foreach (var (requiredFileId, file, contentType) in uploads)
                     {
                         var key = await storage.SaveAsync(file, tenantId, record.Id, ct);

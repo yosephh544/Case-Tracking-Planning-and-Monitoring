@@ -1,3 +1,4 @@
+using PM_Case_Managemnt_API.Services.Sms;
 using PM_Case_Managemnt_API.Services.Storage;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
@@ -66,6 +67,20 @@ builder.Services.AddScoped<RequiredFileAdministrationService>();
 builder.Services.AddScoped<CaseService>();
 builder.Services.AddScoped<CaseQueueService>();
 builder.Services.AddScoped<CaseWorkflowService>();
+
+builder.Services.AddOptions<SmsOptions>()
+    .Bind(builder.Configuration.GetSection(SmsOptions.Section))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddHttpClient<AfroMessageSmsGateway>(c => c.Timeout = TimeSpan.FromSeconds(20));
+builder.Services.AddScoped<LogSmsGateway>();
+builder.Services.AddScoped<ISmsGateway>(sp =>
+    string.Equals(sp.GetRequiredService<IOptions<SmsOptions>>().Value.Provider, SmsProviders.AfroMessage, StringComparison.OrdinalIgnoreCase)
+        ? sp.GetRequiredService<AfroMessageSmsGateway>()
+        : sp.GetRequiredService<LogSmsGateway>());
+builder.Services.AddScoped<SmsNotifier>();
+builder.Services.AddScoped<SmsAdministrationService>();
+builder.Services.AddHostedService<SmsDispatcher>();
 
 var jwt = builder.Configuration.GetSection(JwtOptions.Section).Get<JwtOptions>() ?? new JwtOptions();
 var security = builder.Configuration.GetSection(SecurityOptions.Section).Get<SecurityOptions>() ?? new SecurityOptions();
