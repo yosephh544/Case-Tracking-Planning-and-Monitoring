@@ -1,25 +1,4 @@
 
-.readonly-chip {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.4rem 0.8rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--text-secondary);
-  font-size: 0.76rem;
-  font-weight: 700;
-  white-space: nowrap;
-  box-shadow: var(--shadow-xs);
-}
-
-.readonly-chip app-icon {
-  color: var(--accent);
-  font-size: 15px;
-}
-
 .filter-panel {
   padding: 1rem 1.15rem;
 }

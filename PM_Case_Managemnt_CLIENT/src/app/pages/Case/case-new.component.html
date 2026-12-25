@@ -164,10 +164,9 @@
 
     <aside class="panel cn-preview" aria-label="What will be registered" aria-live="polite">
       @if (selected(); as t) {
-        <div class="cn-number">
+        <div class="cn-number" title="Issued when you register; may change if someone registers first.">
           <span class="meta-label">Case number</span>
           <strong>{{ t.nextCaseNumber ?? 'Not available' }}</strong>
-          <small>Issued automatically when you register. Shown number may change if someone registers first.</small>
         </div>
 
         <div class="cn-facts">
@@ -183,9 +182,9 @@
           }
         </div>
 
-        <div class="cn-section">
-          <h2>Prerequisites</h2>
-          @if (documents().length) {
+        @if (documents().length) {
+          <div class="cn-section">
+            <h2>Prerequisites</h2>
             <p class="cn-doc-count">
               <strong>{{ attachedCount() }} of {{ documents().length }}</strong> attached
               @if (missingRequired().length) {
@@ -201,10 +200,8 @@
                 </li>
               }
             </ul>
-          } @else {
-            <p class="cn-empty">No documents required.</p>
-          }
-        </div>
+          </div>
+        }
 
         @if (t.customerObligations.length) {
           <div class="cn-section">
@@ -230,9 +227,9 @@
                       <span>{{ s.orgUnitType }} · {{ formatMinutes(s.slaMinutes) }}</span>
                     </div>
                   }
-                  <small>
-                    {{ first ? 'Opens on registration' : 'Opens after the previous step' }}{{ g.parallel ? ' · runs in parallel' : '' }}
-                  </small>
+                  @if (g.parallel) {
+                    <small>Runs in parallel</small>
+                  }
                 </div>
               </li>
             }
@@ -242,7 +239,6 @@
         <div class="cn-preview-empty">
           <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="layers" /></span>
           <strong>Select a case</strong>
-          <p>The case number, documents and subcases appear here.</p>
         </div>
       }
     </aside>

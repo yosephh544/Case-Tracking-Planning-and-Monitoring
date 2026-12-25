@@ -5,7 +5,6 @@
     <div class="hero-copy">
       <span class="hero-pill"><span class="pill-dot" aria-hidden="true"></span>Staff workspace</span>
       <h1 id="welcome-title">Welcome back, <span>{{ auth.user()?.fullName }}</span></h1>
-      <p>Keep your organization, people, and access in sync from one calm workspace.</p>
       <div class="hero-meta">
         <span class="meta-chip">
           <app-icon name="building" />
@@ -110,7 +109,6 @@
         <p class="eyebrow">Your tools</p>
         <h2 id="shortcuts-title">Administration</h2>
       </div>
-      <p class="section-note">Choose a workspace to continue.</p>
     </div>
     <div class="shortcut-grid">
       @for (item of shortcuts(); track item.route; let i = $index) {
@@ -122,13 +120,11 @@
             <span class="shortcut-arrow" aria-hidden="true"><app-icon name="arrow-up-right" /></span>
           </span>
           <h3>{{ item.title }}</h3>
-          <p>{{ item.description }}</p>
         </a>
       } @empty {
         <div class="empty-state">
           <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="inbox" /></span>
           <strong>Your workspace is ready</strong>
-          <p>There are no administration tools assigned to your account yet.</p>
         </div>
       }
     </div>

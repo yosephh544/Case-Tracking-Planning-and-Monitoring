@@ -1,11 +1,5 @@
-
 <div class="page report-page">
-  <header class="page-heading">
-    <div>
-      <p class="eyebrow">Reports</p>
-      <h1>Organization performance</h1>
-      <p>See how every team is performing across the organogram. Performance reflects active staff availability per unit and its sub-units.</p>
-    </div>
+  <header class="page-heading page-heading-actions">
     <app-button type="button" variant="outline" [loading]="loading()" (click)="load()">
       <app-icon name="refresh" />
       Refresh
@@ -90,7 +84,6 @@
           <div>
             <p class="eyebrow">Organogram</p>
             <h2 id="organogram-title">Unit performance map</h2>
-            <p>Each card is colour coded by the performance of that unit, including every sub-unit beneath it.</p>
           </div>
         </div>
       </div>
@@ -100,7 +93,6 @@
         <div class="empty-state">
           <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="inbox" /></span>
           <strong>No organization units yet</strong>
-          <p>Add organization units to start tracking performance.</p>
         </div>
       }
     </section>

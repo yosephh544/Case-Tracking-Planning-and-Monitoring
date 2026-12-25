@@ -31,6 +31,7 @@
 
     <div class="cd-layout">
       <div class="cd-main">
+        @if (c.subcases.length) {
         <section class="panel cd-card" aria-labelledby="cd-sub-title">
           <div class="cd-card-head">
             <h2 id="cd-sub-title">Subcases</h2>
@@ -42,7 +43,6 @@
             }
           </div>
 
-          @if (c.subcases.length) {
             <ol class="cd-steps">
               @for (s of c.subcases; track s.id) {
                 @let t = phaseTime(s, now());
@@ -103,10 +103,8 @@
                 </li>
               }
             </ol>
-          } @else {
-            <p class="cd-empty">This case was registered before subcases were tracked.</p>
-          }
         </section>
+        }
 
         @if (c.history.length) {
           <section class="panel cd-card" aria-labelledby="cd-history-title">
@@ -173,12 +171,8 @@
                       <span class="cd-target">/ {{ formatMinutes(totals().target) }} target</span>
                     }
                   </span>
-                  @if (totals().running) {
-                    <small>Running · updates every 30 seconds</small>
-                  }
                 } @else {
                   <span class="cd-muted">Not started</span>
-                  <small>Each phase is timed from when an employee takes it until it is completed.</small>
                 }
               </dd>
             </div>
@@ -191,6 +185,7 @@
           </dl>
         </section>
 
+        @if (c.documents.length || otherAttachments().length) {
         <section class="panel cd-card" aria-labelledby="cd-docs-title">
           <div class="cd-card-head">
             <h2 id="cd-docs-title">Documents</h2>
@@ -199,7 +194,6 @@
             }
           </div>
 
-          @if (c.documents.length || otherAttachments().length) {
             <ul class="cd-docs">
               @for (d of c.documents; track d.requiredFileId) {
                 <li [class.missing]="!d.attachment">
@@ -297,10 +291,8 @@
                 </li>
               }
             </ul>
-          } @else {
-            <p class="cd-empty">No documents needed.</p>
-          }
         </section>
+        }
       </aside>
     </div>
   }
@@ -352,9 +344,6 @@
             [placeholder]="examples.phoneNumber"
             [maxlength]="limits.mobileInput"
           />
-          @if (!applicantRequired()) {
-            <p class="cd-hint">Internal request: leave all three empty to remove the applicant.</p>
-          }
         </div>
 
         <div class="budget-dialog-foot">

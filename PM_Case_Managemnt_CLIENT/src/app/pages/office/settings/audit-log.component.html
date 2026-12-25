@@ -1,14 +1,4 @@
-
 <div class="page">
-  <header class="page-heading">
-    <div>
-      <p class="eyebrow">Configuration</p>
-      <h1>Audit log</h1>
-      <p>Every change to employees, roles, units and settings. Entries can't be edited or deleted.</p>
-    </div>
-    <span class="readonly-chip"><app-icon name="lock" />Read-only trail</span>
-  </header>
-
   @if (error()) {
     <app-alert type="error">{{ error() }}</app-alert>
   }
@@ -172,7 +162,6 @@
                   <div class="empty-state">
                     <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="inbox" /></span>
                     <strong>No entries found</strong>
-                    <p>Try a different search term, record type, or date range.</p>
                   </div>
                 </td>
               </tr>

@@ -162,13 +162,6 @@
                   <div class="empty-state">
                     <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="inbox" /></span>
                     <strong>{{ quick() === 'all' && !filter().search ? 'Your queue is clear' : 'Nothing matches' }}</strong>
-                    <p>
-                      {{
-                        quick() === 'all' && !filter().search
-                          ? 'Subcases routed to your unit appear here as soon as a case reaches them.'
-                          : 'Try another filter or search term.'
-                      }}
-                    </p>
                   </div>
                 </td>
               </tr>
