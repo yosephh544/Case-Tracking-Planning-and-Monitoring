@@ -142,6 +142,8 @@ public sealed partial class CaseTypeAdministrationService(AppDbContext db)
             throw new AppException("This case type already issued case numbers. Deactivate it instead.", StatusCodes.Status409Conflict);
         if (await db.SmsTemplates.AnyAsync(t => t.CaseTypeId == id, ct))
             throw new AppException("SMS templates use this case type. Change or delete them first.", StatusCodes.Status409Conflict);
+        if (await db.CaseRoutingRules.AnyAsync(r => r.CaseTypeId == id, ct))
+            throw new AppException("Case routing rules use this case type. Delete them first.", StatusCodes.Status409Conflict);
 
         db.CaseTypeRequiredFiles.RemoveRange(await db.CaseTypeRequiredFiles.Where(l => l.CaseTypeId == id).ToListAsync(ct));
         db.CaseTypes.Remove(entity);
@@ -248,6 +250,8 @@ public sealed partial class CaseTypeAdministrationService(AppDbContext db)
             ?? throw new AppException("Subcase not found.", StatusCodes.Status404NotFound);
         if (await db.CaseSubcases.AnyAsync(c => c.SubcaseDefinitionId == id, ct))
             throw new AppException("Registered cases already use this subcase. Deactivate it instead of deleting it.", StatusCodes.Status409Conflict);
+        if (await db.CaseRoutingRules.AnyAsync(r => r.SubcaseDefinitionId == id, ct))
+            throw new AppException("A case routing rule uses this subcase. Delete it first.", StatusCodes.Status409Conflict);
 
         db.SubcaseDefinitionRequiredFiles.RemoveRange(
             await db.SubcaseDefinitionRequiredFiles.Where(l => l.SubcaseDefinitionId == id).ToListAsync(ct));

@@ -608,3 +608,73 @@
   width: min(94vw, 460px);
 }
 
+
+/* Assignment */
+.cd-assignee {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.cd-assignee app-icon {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.cd-unassigned {
+  color: var(--warning, #b7791f);
+  font-weight: 600;
+}
+
+.cd-assign-list {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.cd-assign-option {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.6rem 0.75rem;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.cd-assign-option:hover {
+  border-color: var(--border-strong);
+}
+
+.cd-assign-option.selected {
+  border-color: var(--primary);
+  background: var(--surface-soft);
+}
+
+.cd-assign-option input {
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+.cd-assign-option app-icon {
+  color: var(--muted);
+}
+
+.cd-assign-name {
+  flex: 1;
+  font-weight: 600;
+}
+
+.cd-assign-load {
+  color: var(--muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.cd-assign-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+}

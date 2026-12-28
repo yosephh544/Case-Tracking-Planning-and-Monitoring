@@ -1,0 +1,225 @@
+<div class="page budget-page cr-page">
+  <header class="page-heading page-heading-actions">
+    <app-button type="button" (click)="openCreate()">
+      <app-icon name="plus" aria-hidden="true" />
+      Add routing rule
+    </app-button>
+  </header>
+
+  <div aria-live="polite">
+    @if (error()) {
+      <app-alert type="error">{{ error() }}</app-alert>
+    }
+    @if (success()) {
+      <app-alert type="success">{{ success() }}</app-alert>
+    }
+  </div>
+
+  <section class="panel budget-list-panel" aria-labelledby="cr-list-title">
+    <div class="budget-toolbar">
+      <div class="budget-toolbar-left">
+        <h2 id="cr-list-title">Routing rules</h2>
+        <span class="count-chip">{{ rules().length }}</span>
+      </div>
+    </div>
+
+    <div class="table-wrap budget-table-wrap">
+      <table class="budget-table">
+        <thead>
+          <tr>
+            <th>Case type</th>
+            <th>Subcase</th>
+            <th>Unit</th>
+            <th>Unit type</th>
+            <th>Active</th>
+            <th class="actions">Action</th>
+          </tr>
+        </thead>
+        <tbody [attr.aria-busy]="loading()">
+          @if (loading() && !overview()) {
+            @for (row of skeletonRows; track row) {
+              <tr aria-hidden="true">
+                <td><span class="skeleton skeleton-line budget-skel-lg"></span></td>
+                <td><span class="skeleton skeleton-line budget-skel-md"></span></td>
+                <td><span class="skeleton skeleton-line budget-skel-md"></span></td>
+                <td><span class="skeleton skeleton-line budget-skel-sm"></span></td>
+                <td><span class="skeleton skeleton-line budget-skel-sm"></span></td>
+                <td class="actions"><span class="skeleton skeleton-line budget-skel-sm"></span></td>
+              </tr>
+            }
+          } @else {
+            @for (rule of rules(); track rule.id) {
+              <tr [class.cr-inactive]="!rule.isActive">
+                <td><strong class="budget-name">{{ rule.caseTypeName }}</strong></td>
+                <td>
+                  @if (rule.subcaseName) {
+                    {{ rule.subcaseName }}
+                  } @else {
+                    <span class="cr-muted">All subcases</span>
+                  }
+                </td>
+                <td>
+                  <span class="cr-unit"><app-icon name="building" aria-hidden="true" />{{ rule.orgUnitName }}</span>
+                </td>
+                <td><span class="badge">{{ rule.orgUnitType }}</span></td>
+                <td>
+                  <label class="cr-switch" [title]="rule.isActive ? 'Active' : 'Inactive'">
+                    <input
+                      #activeBox
+                      type="checkbox"
+                      role="switch"
+                      [checked]="rule.isActive"
+                      [disabled]="toggling() === rule.id"
+                      [attr.aria-label]="'Active: ' + (rule.subcaseName ?? rule.caseTypeName)"
+                      (change)="toggle(rule, activeBox)"
+                    />
+                    <span class="cr-switch-track" aria-hidden="true"><span></span></span>
+                  </label>
+                </td>
+                <td class="actions">
+                  <div class="budget-menu-wrap" (click)="$event.stopPropagation()">
+                    <button
+                      type="button"
+                      class="budget-kebab"
+                      [class.open]="openMenuId() === rule.id"
+                      [attr.aria-label]="'Actions for ' + (rule.subcaseName ?? rule.caseTypeName)"
+                      aria-haspopup="menu"
+                      [attr.aria-expanded]="openMenuId() === rule.id"
+                      (click)="toggleMenu(rule.id)"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <circle cx="12" cy="5" r="1.75" />
+                        <circle cx="12" cy="12" r="1.75" />
+                        <circle cx="12" cy="19" r="1.75" />
+                      </svg>
+                    </button>
+
+                    @if (openMenuId() === rule.id) {
+                      <div class="budget-menu" role="menu">
+                        <button type="button" role="menuitem" class="budget-menu-item" (click)="openEdit(rule)">
+                          <app-icon name="edit" aria-hidden="true" />
+                          Edit
+                        </button>
+                        <button type="button" role="menuitem" class="budget-menu-item is-danger" (click)="deleteRule(rule)">
+                          <app-icon name="ban" aria-hidden="true" />
+                          Delete
+                        </button>
+                      </div>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="empty-row">
+                  <div class="empty-state">
+                    <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="send" /></span>
+                    <strong>No routing rules yet</strong>
+                    <app-button type="button" (click)="openCreate()">
+                      <app-icon name="plus" aria-hidden="true" />
+                      Add routing rule
+                    </app-button>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Create / Edit modal -->
+  <dialog #editorDialog class="budget-dialog cr-dialog" aria-labelledby="cr-dialog-title" (close)="dialogError.set(null)">
+    <div class="budget-dialog-head">
+      <div class="budget-dialog-title">
+        <span [class]="'icon-tile ' + (editing() ? 'tone-violet' : 'tone-teal')" aria-hidden="true">
+          <app-icon [name]="editing() ? 'edit' : 'send'" />
+        </span>
+        <h2 id="cr-dialog-title">{{ editing() ? 'Edit routing rule' : 'Add routing rule' }}</h2>
+      </div>
+      <button class="close-button" type="button" aria-label="Close" (click)="closeEditor()">
+        <app-icon name="close" />
+      </button>
+    </div>
+
+    @if (dialogError()) {
+      <div class="budget-dialog-alert">
+        <app-alert type="error">{{ dialogError() }}</app-alert>
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div class="budget-dialog-body">
+        <label class="field">
+          <span class="field-label">Case type</span>
+          <select class="input" formControlName="caseTypeId" [class.invalid]="caseTypeError()" (change)="onCaseTypeChange()">
+            <option value="" disabled>Select case type</option>
+            @for (t of overview()?.caseTypes ?? []; track t.id) {
+              <option [value]="t.id">{{ t.name }}</option>
+            }
+          </select>
+          @if (caseTypeError()) {
+            <p class="field-error" role="alert">
+              <app-icon name="alert-circle" aria-hidden="true" />
+              <span>Select a case type.</span>
+            </p>
+          }
+        </label>
+
+        @if (caseType()?.hasSubcases) {
+          <label class="field">
+            <span class="field-label">Subcase</span>
+            <select class="input" formControlName="subcaseDefinitionId" (change)="dropUnfitUnit()">
+              <option value="">All subcases</option>
+              @for (s of caseType()?.subcases ?? []; track s.id) {
+                <option [value]="s.id">{{ s.name }} · {{ s.orgUnitType }}</option>
+              }
+            </select>
+          </label>
+        }
+
+        <label class="field">
+          <span class="field-label">Unit</span>
+          <select class="input" formControlName="orgUnitId" [class.invalid]="unitError()">
+            <option value="" disabled>{{ caseType() ? 'Select unit' : 'Select a case type first' }}</option>
+            @for (type of allowedTypes(); track type) {
+              <optgroup [label]="type">
+                @for (u of unitOptions(); track u.id) {
+                  @if (u.unitType === type) {
+                    <option [value]="u.id">{{ unitLabel(u) }}</option>
+                  }
+                }
+              </optgroup>
+            }
+          </select>
+          @if (unitError()) {
+            <p class="field-error" role="alert">
+              <app-icon name="alert-circle" aria-hidden="true" />
+              <span>Select a unit.</span>
+            </p>
+          } @else if (caseType() && !unitOptions().length) {
+            <p class="field-error" role="alert">
+              <app-icon name="alert-circle" aria-hidden="true" />
+              <span>No {{ allowedTypes().join(' / ') || 'matching' }} units exist yet.</span>
+            </p>
+          }
+        </label>
+
+        <label class="cr-switch cr-switch-labeled">
+          <input type="checkbox" role="switch" formControlName="isActive" />
+          <span class="cr-switch-track" aria-hidden="true"><span></span></span>
+          <span>{{ isActive() ? 'Active' : 'Inactive' }}</span>
+        </label>
+      </div>
+
+      <div class="budget-dialog-foot">
+        <app-button variant="outline" (click)="closeEditor()">Cancel</app-button>
+        <app-button type="submit" [loading]="saving()">
+          <app-icon name="save" aria-hidden="true" />
+          {{ editing() ? 'Save' : 'Create' }}
+        </app-button>
+      </div>
+    </form>
+  </dialog>
+</div>

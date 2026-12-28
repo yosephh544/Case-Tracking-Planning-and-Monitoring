@@ -12,6 +12,7 @@ namespace PM_Case_Managemnt_API.Services.CaseMGMT;
 // The subcases waiting on the signed-in handler: active stages routed to a unit they belong to
 // (home unit or a unit where they hold a role), limited to the stage's role when it names one.
 // Stages that could not be routed to a unit show to handlers whose unit has the required type.
+// A stage assigned to someone shows to that person only.
 public sealed class CaseQueueService(AppDbContext db, ICurrentUser currentUser)
 {
     private static readonly SubcaseStatus[] Active = [SubcaseStatus.Open, SubcaseStatus.InProgress, SubcaseStatus.Returned];
@@ -110,11 +111,12 @@ public sealed class CaseQueueService(AppDbContext db, ICurrentUser currentUser)
 
         return db.CaseSubcases.AsNoTracking()
             .Where(s => Active.Contains(s.Status))
-            .Where(s =>
+            // An assigned stage belongs to its assignee alone; unassigned ones are shared by the unit.
+            .Where(s => s.AssignedUserId == userId || (s.AssignedUserId == null && (
                 (s.OrgUnitId != null && unitIds.Contains(s.OrgUnitId.Value) &&
                     // The role must be held in that same unit, not just anywhere.
                     (s.RoleId == null || db.UserRoles.Any(r => r.UserId == userId && r.RoleId == s.RoleId && r.OrgUnitId == s.OrgUnitId))) ||
                 (s.OrgUnitId == null && unitTypes.Contains(s.OrgUnitType) &&
-                    (s.RoleId == null || roleIds.Contains(s.RoleId.Value))));
+                    (s.RoleId == null || roleIds.Contains(s.RoleId.Value))))));
     }
 }

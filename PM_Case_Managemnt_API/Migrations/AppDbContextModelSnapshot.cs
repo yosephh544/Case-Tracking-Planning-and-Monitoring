@@ -466,11 +466,62 @@ namespace PM_Case_Managemnt_API.Migrations
                     b.ToTable("Cases", (string)null);
                 });
 
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.CaseRoutingRule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CaseTypeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("OrgUnitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid?>("SubcaseDefinitionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CaseTypeId");
+
+                    b.HasIndex("OrgUnitId");
+
+                    b.HasIndex("SubcaseDefinitionId");
+
+                    b.HasIndex("TenantId", "CaseTypeId", "SubcaseDefinitionId")
+                        .IsUnique()
+                        .HasFilter("[SubcaseDefinitionId] IS NOT NULL");
+
+                    b.ToTable("CaseRoutingRules");
+                });
+
             modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.CaseSubcase", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("AssignedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<Guid?>("AssignedUserId")
                         .HasColumnType("uniqueidentifier");
@@ -1404,6 +1455,32 @@ namespace PM_Case_Managemnt_API.Migrations
                     b.Navigation("Client");
 
                     b.Navigation("OrgUnit");
+                });
+
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.CaseRoutingRule", b =>
+                {
+                    b.HasOne("PM_Case_Managemnt_API.Models.Case.CaseType", "CaseType")
+                        .WithMany()
+                        .HasForeignKey("CaseTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PM_Case_Managemnt_API.Models.Common.OrgUnit", "OrgUnit")
+                        .WithMany()
+                        .HasForeignKey("OrgUnitId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PM_Case_Managemnt_API.Models.Case.SubcaseDefinition", "SubcaseDefinition")
+                        .WithMany()
+                        .HasForeignKey("SubcaseDefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CaseType");
+
+                    b.Navigation("OrgUnit");
+
+                    b.Navigation("SubcaseDefinition");
                 });
 
             modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.CaseSubcase", b =>

@@ -19,7 +19,8 @@ public sealed class CaseService(
     CaseTypeAdministrationService caseTypes,
     CaseQueueService queue,
     FileStorage storage,
-    SmsNotifier sms)
+    SmsNotifier sms,
+    CaseAssignmentService assignment)
 {
     // shortcut: CaseRecord has no OrgUnitId yet; add org-subtree scope filtering once routing/assignment is modeled.
     public Task<PagedResult<CaseListItemDto>> ListAsync(CaseQuery query, CancellationToken ct)
@@ -115,12 +116,15 @@ public sealed class CaseService(
             {
                 s.Id, s.Name, s.Order, s.ExecutionMode, s.OrgUnitType,
                 OrgUnitName = s.OrgUnit != null ? s.OrgUnit.Name : null,
-                s.Status, s.SlaMinutes, s.StartedAt, s.CompletedAt, s.WaitingMinutes, s.WaitingSince, s.AssignedUserName, s.RowVersion,
+                s.Status, s.SlaMinutes, s.StartedAt, s.CompletedAt, s.WaitingMinutes, s.WaitingSince, s.AssignedUserName, s.AssignedUserId, s.AssignedAt, s.RowVersion,
             })
             .ToListAsync(ct);
+        var canReassign = currentUser.HasPermission(Permissions.CaseReassign);
         var subcases = subcaseRows.Select(s => new CaseSubcaseDto(
                 s.Id, s.Name, s.Order, s.ExecutionMode, s.OrgUnitType, s.OrgUnitName, s.Status, s.SlaMinutes,
                 s.StartedAt, s.CompletedAt, s.WaitingMinutes, s.WaitingSince, s.AssignedUserName,
+                s.AssignedUserId, s.AssignedAt,
+                canReassign && s.Status is SubcaseStatus.Open or SubcaseStatus.InProgress or SubcaseStatus.Returned,
                 actionable.Contains(s.Id) ? CaseWorkflowService.AllowedActions(s.Status) : [],
                 s.RowVersion))
             .ToList();
@@ -513,10 +517,25 @@ public sealed class CaseService(
                 SlaMinutes = caseType.SlaMinutes,
             }];
 
+        // Routing rules name the exact unit; without one the unit is found from the org tree.
+        var rules = await db.CaseRoutingRules.AsNoTracking()
+            .Where(r => r.CaseTypeId == caseType.Id && r.IsActive)
+            .Select(r => new { r.SubcaseDefinitionId, r.OrgUnitId })
+            .ToListAsync(ct);
+        var unitsById = units.ToDictionary(u => u.Id);
+        OrgUnit? RoutedUnit(CaseSubcase stage)
+        {
+            var own = rules.FirstOrDefault(r => r.SubcaseDefinitionId != null && r.SubcaseDefinitionId == stage.SubcaseDefinitionId);
+            if (own is not null && unitsById.TryGetValue(own.OrgUnitId, out var exact) && exact.UnitType == stage.OrgUnitType) return exact;
+            return rules.Where(r => r.SubcaseDefinitionId == null)
+                .Select(r => unitsById.GetValueOrDefault(r.OrgUnitId))
+                .FirstOrDefault(u => u is not null && u.UnitType == stage.OrgUnitType);
+        }
+
         var firstOrder = stages.Min(s => s.Order);
         foreach (var stage in stages)
         {
-            stage.OrgUnitId = ResolveUnit(stage.OrgUnitType, homeUnit, units)?.Id;
+            stage.OrgUnitId = (RoutedUnit(stage) ?? ResolveUnit(stage.OrgUnitType, homeUnit, units))?.Id;
             // The first step opens for its unit; its clock starts only when an employee takes it (Start).
             if (stage.Order == firstOrder) stage.Status = SubcaseStatus.Open;
         }
@@ -524,6 +543,8 @@ public sealed class CaseService(
         // No due date yet: it is projected once work is assigned (see CaseWorkflowService).
 
         db.Cases.Add(record);
+        // The first step goes straight to the least busy employee of its unit.
+        await assignment.AssignAsync(stages.Where(st => st.Status == SubcaseStatus.Open), ct);
         return (new CreatedCaseDto(record.Id, record.CaseNumber), record);
     }
 

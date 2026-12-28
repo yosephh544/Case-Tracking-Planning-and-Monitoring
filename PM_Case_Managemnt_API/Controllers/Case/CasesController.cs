@@ -10,7 +10,8 @@ namespace PM_Case_Managemnt_API.Controllers.Case;
 [ApiController]
 [Route("api/v1/cases")]
 [HasPermission(Permissions.CaseView)]
-public sealed class CasesController(CaseService cases, CaseQueueService queue, CaseWorkflowService workflow) : ControllerBase
+public sealed class CasesController(
+    CaseService cases, CaseQueueService queue, CaseWorkflowService workflow, CaseAssignmentService assignment) : ControllerBase
 {
     // All documents of one registration together.
     private const long MaxUploadBytes = 100L * 1024 * 1024;
@@ -82,6 +83,19 @@ public sealed class CasesController(CaseService cases, CaseQueueService queue, C
             SubcaseAction.Return => "Returned to the applicant.",
             _ => "Case rejected.",
         });
+
+    [HttpGet("{id:guid}/subcases/{subcaseId:guid}/assignees")]
+    [HasPermission(Permissions.CaseReassign)]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<SubcaseAssigneeDto>>>> Assignees(Guid id, Guid subcaseId, CancellationToken ct) =>
+        ApiResponse<IReadOnlyList<SubcaseAssigneeDto>>.Ok(await assignment.ListAssigneesAsync(id, subcaseId, ct));
+
+    [HttpPost("{id:guid}/subcases/{subcaseId:guid}/assign")]
+    [HasPermission(Permissions.CaseReassign)]
+    public async Task<ActionResult<ApiResponse<CaseDetailDto>>> Assign(Guid id, Guid subcaseId, AssignSubcaseRequest request, CancellationToken ct)
+    {
+        await assignment.ReassignAsync(id, subcaseId, request, ct);
+        return ApiResponse<CaseDetailDto>.Ok(await cases.GetAsync(id, ct), request.UserId is null ? "Returned to the unit queue." : "Subcase reassigned.");
+    }
 
     [HttpGet("{id:guid}/attachments/{attachmentId:guid}")]
     public async Task<IActionResult> Download(Guid id, Guid attachmentId, CancellationToken ct)

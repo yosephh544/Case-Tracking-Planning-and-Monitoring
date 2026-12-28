@@ -77,6 +77,9 @@ public sealed record CaseSubcaseDto(
     int WaitingMinutes,
     DateTime? WaitingSince,
     string? AssignedUserName,
+    Guid? AssignedUserId,
+    DateTime? AssignedAt,
+    bool CanReassign,
     IReadOnlyList<SubcaseAction> AllowedActions,
     byte[] RowVersion);
 
@@ -88,6 +91,12 @@ public sealed record CaseHistoryItemDto(
     string? Note,
     string? UserName,
     DateTime At);
+
+// Null UserId sends the stage back to its unit's queue.
+public sealed record AssignSubcaseRequest(Guid? UserId, [Required] byte[] RowVersion);
+
+// An employee who may take a stage, with how many active stages they already hold.
+public sealed record SubcaseAssigneeDto(Guid Id, string FullName, int OpenStages, bool IsCurrent);
 
 public sealed record SubcaseActionRequest(
     [EnumDataType(typeof(SubcaseAction))] SubcaseAction Action,

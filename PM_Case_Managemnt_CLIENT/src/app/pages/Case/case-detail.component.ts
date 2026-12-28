@@ -15,6 +15,7 @@ import {
   CaseDetail,
   CaseDocumentSlot,
   CaseSubcase,
+  SubcaseAssignee,
   SubcaseStatusLabel,
   RequiredFileAccept,
   caseStatusTone,
@@ -111,6 +112,14 @@ export class CaseDetailComponent {
     language: new FormControl<Language>(Language.Amharic, { nonNullable: true }),
   });
   readonly languages = [Language.Amharic, Language.English];
+
+  // Reassign: '' is the unit queue (unassigned).
+  private readonly assignDialog = viewChild<ElementRef<HTMLDialogElement>>('assignDialog');
+  readonly assigning = signal<CaseSubcase | null>(null);
+  readonly assignees = signal<SubcaseAssignee[] | null>(null);
+  readonly assignChoice = signal<string>('');
+  readonly assignError = signal<string | null>(null);
+  readonly savingAssign = signal(false);
   readonly languageLabel = LanguageLabel;
 
   constructor() {
@@ -240,6 +249,51 @@ export class CaseDetailComponent {
         ),
       errorMessage: (e) => (e instanceof ApiError ? e.message : 'Could not close the case.'),
     });
+  }
+
+  async openReassign(c: CaseDetail, s: CaseSubcase): Promise<void> {
+    this.assigning.set(s);
+    this.assignees.set(null);
+    this.assignChoice.set(s.assignedUserId ?? '');
+    this.assignError.set(null);
+    const dialog = this.assignDialog()?.nativeElement;
+    if (dialog && !dialog.open) dialog.showModal();
+    try {
+      this.assignees.set(
+        await firstValueFrom(
+          this.api.get<SubcaseAssignee[]>(`/v1/cases/${encodeURIComponent(c.id)}/subcases/${encodeURIComponent(s.id)}/assignees`),
+        ),
+      );
+    } catch (e) {
+      this.assignees.set([]);
+      this.assignError.set(e instanceof ApiError ? e.message : 'Could not load the employees.');
+    }
+  }
+
+  closeReassign(): void {
+    this.assignDialog()?.nativeElement.close();
+  }
+
+  async saveReassign(): Promise<void> {
+    const c = this.record();
+    const s = this.assigning();
+    if (!c || !s) return;
+    this.savingAssign.set(true);
+    this.assignError.set(null);
+    try {
+      const updated = await firstValueFrom(
+        this.api.post<CaseDetail>(`/v1/cases/${encodeURIComponent(c.id)}/subcases/${encodeURIComponent(s.id)}/assign`, {
+          userId: this.assignChoice() || null,
+          rowVersion: s.rowVersion,
+        }),
+      );
+      this.record.set(updated);
+      this.closeReassign();
+    } catch (e) {
+      this.assignError.set(e instanceof ApiError ? e.message : 'Could not reassign this subcase.');
+    } finally {
+      this.savingAssign.set(false);
+    }
   }
 
   openEditor(c: CaseDetail): void {

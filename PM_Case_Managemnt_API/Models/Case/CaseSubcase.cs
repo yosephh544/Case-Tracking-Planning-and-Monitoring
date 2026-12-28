@@ -34,6 +34,8 @@ public class CaseSubcase : TenantEntity
     // Who took the stage (Start); a name snapshot keeps history readable if the user is renamed or removed.
     public Guid? AssignedUserId { get; set; }
     [MaxLength(FieldLimits.Name)] public string? AssignedUserName { get; set; }
+    // When the stage was last given to someone (automatically, by Start or by a reassign).
+    public DateTime? AssignedAt { get; set; }
 }
 
 // Audit trail of what a handler did to a stage, with the reason given.

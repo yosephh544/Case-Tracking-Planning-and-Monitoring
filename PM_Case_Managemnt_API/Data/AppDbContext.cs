@@ -31,6 +31,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
     public DbSet<CaseTypeRequiredFile> CaseTypeRequiredFiles => Set<CaseTypeRequiredFile>();
     public DbSet<SubcaseDefinitionRequiredFile> SubcaseDefinitionRequiredFiles => Set<SubcaseDefinitionRequiredFile>();
     public DbSet<SmsTemplate> SmsTemplates => Set<SmsTemplate>();
+    public DbSet<CaseRoutingRule> CaseRoutingRules => Set<CaseRoutingRule>();
     public DbSet<SmsMessage> SmsMessages => Set<SmsMessage>();
     public DbSet<BudgetYear> BudgetYears => Set<BudgetYear>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
@@ -146,6 +147,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
         {
             e.HasIndex(x => new { x.Status, x.NextAttemptAt });
             e.HasIndex(x => new { x.TenantId, x.CreatedAt });
+            e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
+        });
+
+        b.Entity<CaseRoutingRule>(e =>
+        {
+            e.HasIndex(x => new { x.TenantId, x.CaseTypeId, x.SubcaseDefinitionId }).IsUnique();
+            e.HasIndex(x => x.OrgUnitId);
             e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
         });
 

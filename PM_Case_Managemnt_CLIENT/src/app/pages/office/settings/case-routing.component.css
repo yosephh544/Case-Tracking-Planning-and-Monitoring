@@ -1,0 +1,81 @@
+app-case-routing .cr-dialog {
+  width: min(96vw, 520px);
+}
+
+app-case-routing .cr-muted {
+  color: var(--muted);
+}
+
+app-case-routing .cr-inactive td:not(.actions) {
+  opacity: 0.6;
+}
+
+app-case-routing .cr-unit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+app-case-routing .cr-unit app-icon {
+  color: var(--muted);
+}
+
+/* Small switch */
+app-case-routing .cr-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+app-case-routing .cr-switch input {
+  position: absolute;
+  width: 2.1rem;
+  height: 1.2rem;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+app-case-routing .cr-switch-track {
+  display: inline-flex;
+  flex: none;
+  width: 2.1rem;
+  height: 1.2rem;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  transition: background 0.15s;
+}
+
+app-case-routing .cr-switch-track span {
+  width: calc(1.2rem - 4px);
+  height: calc(1.2rem - 4px);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
+  transition: transform 0.15s;
+}
+
+app-case-routing .cr-switch input:checked + .cr-switch-track {
+  background: var(--success);
+}
+
+app-case-routing .cr-switch input:checked + .cr-switch-track span {
+  transform: translateX(0.9rem);
+}
+
+app-case-routing .cr-switch input:focus-visible + .cr-switch-track {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+app-case-routing .cr-switch input:disabled + .cr-switch-track {
+  opacity: 0.6;
+}
+
+app-case-routing .cr-switch-labeled {
+  font-size: 0.86rem;
+  font-weight: 650;
+}

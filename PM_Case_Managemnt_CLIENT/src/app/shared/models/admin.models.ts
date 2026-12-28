@@ -223,3 +223,40 @@ export interface DashboardSummary {
   inactiveUsers: number;
   lockedUsers: number;
 }
+
+/** Sends a case type (or one of its subcases) to an exact org unit when a case is registered. */
+export interface CaseRoutingRule {
+  id: string;
+  caseTypeId: string;
+  caseTypeName: string;
+  /** Null: every stage of the case type whose unit type matches the unit's. */
+  subcaseDefinitionId: string | null;
+  subcaseName: string | null;
+  orgUnitId: string;
+  orgUnitName: string;
+  orgUnitType: OrgUnitType;
+  isActive: boolean;
+  createdAt: string;
+  rowVersion: string;
+}
+
+export interface RoutingCaseTypeOption {
+  id: string;
+  name: string;
+  hasSubcases: boolean;
+  orgUnitType: OrgUnitType | null;
+  subcases: { id: string; name: string; orgUnitType: OrgUnitType }[];
+}
+
+export interface RoutingUnitOption {
+  id: string;
+  name: string;
+  unitType: OrgUnitType;
+  parentName: string | null;
+}
+
+export interface CaseRoutingOverview {
+  rules: CaseRoutingRule[];
+  caseTypes: RoutingCaseTypeOption[];
+  units: RoutingUnitOption[];
+}

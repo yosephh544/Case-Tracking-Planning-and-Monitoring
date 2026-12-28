@@ -66,6 +66,8 @@ builder.Services.AddScoped<CaseTypeAdministrationService>();
 builder.Services.AddScoped<RequiredFileAdministrationService>();
 builder.Services.AddScoped<CaseService>();
 builder.Services.AddScoped<CaseQueueService>();
+builder.Services.AddScoped<CaseAssignmentService>();
+builder.Services.AddScoped<CaseRoutingAdministrationService>();
 builder.Services.AddScoped<CaseWorkflowService>();
 
 builder.Services.AddOptions<SmsOptions>()

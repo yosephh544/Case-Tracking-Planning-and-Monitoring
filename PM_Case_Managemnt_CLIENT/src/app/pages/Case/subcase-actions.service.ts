@@ -24,11 +24,11 @@ export class SubcaseActionsService {
   private readonly confirm = inject(ConfirmService);
 
   label(a: SubcaseAction): string {
-    return { Start: 'Start', Approve: 'Approve', Return: 'Return to applicant', Reject: 'Reject' }[a];
+    return { Start: 'Start', Approve: 'Approve', Return: 'Return to applicant', Reject: 'Reject', Reassign: 'Reassign' }[a];
   }
 
   icon(a: SubcaseAction): IconName {
-    return ({ Start: 'arrow-right', Approve: 'check', Return: 'arrow-left', Reject: 'ban' } as const)[a];
+    return ({ Start: 'arrow-right', Approve: 'check', Return: 'arrow-left', Reject: 'ban', Reassign: 'user-check' } as const)[a];
   }
 
   variant(a: SubcaseAction): 'primary' | 'outline' | 'danger' {
@@ -36,7 +36,7 @@ export class SubcaseActionsService {
   }
 
   verb(a: SubcaseAction): string {
-    return { Start: 'started', Approve: 'approved', Return: 'returned to the applicant', Reject: 'rejected' }[a];
+    return { Start: 'started', Approve: 'approved', Return: 'returned to the applicant', Reject: 'rejected', Reassign: 'assigned' }[a];
   }
 
   /**

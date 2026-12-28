@@ -107,8 +107,20 @@ export interface CaseSubcase {
   waitingMinutes: number;
   waitingSince: string | null;
   assignedUserName: string | null;
+  assignedUserId: string | null;
+  assignedAt: string | null;
+  /** The caller may move this stage to another employee or back to the unit queue. */
+  canReassign: boolean;
   allowedActions: SubcaseAction[];
   rowVersion: string;
+}
+
+/** An employee who may take a stage, with how many active stages they already hold. */
+export interface SubcaseAssignee {
+  id: string;
+  fullName: string;
+  openStages: number;
+  isCurrent: boolean;
 }
 
 export interface CaseHistoryItem {
