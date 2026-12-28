@@ -58,6 +58,8 @@ export type IconName =
   | 'save'
   | 'copy'
   | 'inbox'
+  | 'map-pin'
+  | 'briefcase'
   | 'sun'
   | 'moon';
 

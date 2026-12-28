@@ -37,6 +37,8 @@ export interface UserListItem {
   username: string;
   fullName: string;
   email: string | null;
+  phoneNumber: string | null;
+  positionName: string | null;
   status: UserStatus;
   orgUnitName: string;
   lastLoginAt: string | null;

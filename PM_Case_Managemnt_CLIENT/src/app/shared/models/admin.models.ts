@@ -3,7 +3,18 @@ import { UserListItem } from './auth.models';
 
 export interface AdminUser extends UserListItem {
   orgUnitId: string;
+  positionId: string | null;
   roles: { id: string; name: string; orgUnitType: OrgUnitType }[];
+}
+
+/** A job title for one unit type, e.g. "Branch Manager" for branches. */
+export interface Position {
+  id: string;
+  name: string;
+  unitType: OrgUnitType;
+  isActive: boolean;
+  employeeCount: number;
+  rowVersion: string;
 }
 
 export interface AdminRole {
@@ -168,6 +179,9 @@ export interface CaseType {
   isActive: boolean;
   hasSubcases: boolean;
   orgUnitType: OrgUnitType | null;
+  /** Exact unit of orgUnitType that handles the case (no subcases only); null = any unit of the type. */
+  orgUnitId: string | null;
+  orgUnitName: string | null;
   slaMinutes: number | null;
   nextNumber: number;
   sampleCaseNumber: string | null;
@@ -184,6 +198,26 @@ export interface SubcaseRoleOption {
   orgUnitType: OrgUnitType;
 }
 
+/** An org unit a case type, subcase or service area can be linked to. */
+export interface UnitOption {
+  id: string;
+  name: string;
+  unitType: OrgUnitType;
+  parentName: string | null;
+}
+
+/** A place applicants are served in (sub-city, woreda…). Cases for it go to the unit serving it. */
+export interface ServiceArea {
+  id: string;
+  name: string;
+  parentId: string | null;
+  /** The area's own unit; null = served by its parent's unit. */
+  orgUnitId: string | null;
+  orgUnitName: string | null;
+  isActive: boolean;
+  rowVersion: string;
+}
+
 export interface SubcaseDefinition {
   id: string;
   caseTypeId: string;
@@ -191,6 +225,9 @@ export interface SubcaseDefinition {
   order: number;
   executionMode: ExecutionMode;
   orgUnitType: OrgUnitType;
+  /** Exact unit of orgUnitType that handles every case's stage; null = any unit of the type. */
+  orgUnitId: string | null;
+  orgUnitName: string | null;
   roleId: string | null;
   roleName: string | null;
   slaMinutes: number | null;
@@ -222,41 +259,4 @@ export interface DashboardSummary {
   activeUsers: number;
   inactiveUsers: number;
   lockedUsers: number;
-}
-
-/** Sends a case type (or one of its subcases) to an exact org unit when a case is registered. */
-export interface CaseRoutingRule {
-  id: string;
-  caseTypeId: string;
-  caseTypeName: string;
-  /** Null: every stage of the case type whose unit type matches the unit's. */
-  subcaseDefinitionId: string | null;
-  subcaseName: string | null;
-  orgUnitId: string;
-  orgUnitName: string;
-  orgUnitType: OrgUnitType;
-  isActive: boolean;
-  createdAt: string;
-  rowVersion: string;
-}
-
-export interface RoutingCaseTypeOption {
-  id: string;
-  name: string;
-  hasSubcases: boolean;
-  orgUnitType: OrgUnitType | null;
-  subcases: { id: string; name: string; orgUnitType: OrgUnitType }[];
-}
-
-export interface RoutingUnitOption {
-  id: string;
-  name: string;
-  unitType: OrgUnitType;
-  parentName: string | null;
-}
-
-export interface CaseRoutingOverview {
-  rules: CaseRoutingRule[];
-  caseTypes: RoutingCaseTypeOption[];
-  units: RoutingUnitOption[];
 }

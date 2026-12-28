@@ -70,7 +70,9 @@
                 <td>
                   <strong class="budget-name">{{ item.name }}</strong>
                   @if (item.orgUnitType) {
-                    <span [class]="'ct-meta-pill ct-unit-pill type-' + item.orgUnitType.toLowerCase()" title="Handling unit type">{{ item.orgUnitType }}</span>
+                    <span [class]="'ct-meta-pill ct-unit-pill type-' + item.orgUnitType.toLowerCase()" [title]="item.orgUnitName ? 'Handling unit' : 'Handling unit type'">
+                      {{ item.orgUnitType }}{{ item.orgUnitName ? ' · ' + item.orgUnitName : '' }}
+                    </span>
                   }
                 </td>
                 <td><code class="ct-code-chip">{{ item.code }}</code></td>
@@ -265,6 +267,26 @@
               }
             </label>
 
+            <label class="field">
+              <span class="field-label">Unit <span class="optional">(optional)</span></span>
+              <select class="input" formControlName="orgUnitId">
+                <option value="">{{ selectedCaseUnitType() ? 'Any ' + selectedCaseUnitType() : 'Select a unit type first' }}</option>
+                @for (g of caseUnitGroups(); track g.parentName) {
+                  @if (g.parentName) {
+                    <optgroup [label]="g.parentName">
+                      @for (u of g.units; track u.id) {
+                        <option [value]="u.id">{{ u.name }}</option>
+                      }
+                    </optgroup>
+                  } @else {
+                    @for (u of g.units; track u.id) {
+                      <option [value]="u.id">{{ u.name }}</option>
+                    }
+                  }
+                }
+              </select>
+            </label>
+
             <div class="field">
               <span class="field-label">Duration <span class="optional">(optional)</span></span>
               <div class="ct-duration-inputs">
@@ -435,6 +457,26 @@
               </label>
 
               <label class="field">
+                <span class="field-label">Unit <span class="optional">(optional)</span></span>
+                <select class="input" formControlName="orgUnitId">
+                  <option value="">{{ selectedSubUnitType() ? 'Any ' + selectedSubUnitType() : 'Select a unit type first' }}</option>
+                  @for (g of subUnitGroups(); track g.parentName) {
+                    @if (g.parentName) {
+                      <optgroup [label]="g.parentName">
+                        @for (u of g.units; track u.id) {
+                          <option [value]="u.id">{{ u.name }}</option>
+                        }
+                      </optgroup>
+                    } @else {
+                      @for (u of g.units; track u.id) {
+                        <option [value]="u.id">{{ u.name }}</option>
+                      }
+                    }
+                  }
+                </select>
+              </label>
+
+              <label class="field">
                 <span class="field-label">Role <span class="optional">(optional)</span></span>
                 <select class="input" formControlName="roleId">
                   <option value="">Any role</option>
@@ -512,7 +554,9 @@
                 <div class="ct-sub-copy">
                   <strong>{{ sub.name }}</strong>
                   <div class="ct-sub-meta">
-                    <span [class]="'ct-meta-pill type-' + sub.orgUnitType.toLowerCase()">{{ sub.orgUnitType }}</span>
+                    <span [class]="'ct-meta-pill type-' + sub.orgUnitType.toLowerCase()" [title]="sub.orgUnitName ? 'Handling unit' : 'Handling unit type'">
+                      {{ sub.orgUnitType }}{{ sub.orgUnitName ? ' · ' + sub.orgUnitName : '' }}
+                    </span>
                     @if (sub.roleName) {
                       <span class="ct-meta-pill">{{ sub.roleName }}</span>
                     }

@@ -52,4 +52,6 @@ public sealed record PublicCaseSummary(string CaseNumber, string Title, CaseStat
 
 public sealed record PublicAccessResponse(string AccessToken, DateTime ExpiresAt, PublicCaseSummary Case);
 
-public sealed record UserListItemDto(Guid Id, string Username, string FullName, string? Email, UserStatus Status, string OrgUnitName, DateTime? LastLoginAt, bool IsLockedOut);
+public sealed record UserListItemDto(
+    Guid Id, string Username, string FullName, string? Email, string? PhoneNumber, string? PositionName,
+    UserStatus Status, string OrgUnitName, DateTime? LastLoginAt, bool IsLockedOut);

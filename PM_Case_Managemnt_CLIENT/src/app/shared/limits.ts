@@ -19,6 +19,8 @@ export const Limits = {
   // Upload size per required file, in MB (RequiredFileLimits on the API).
   requiredFileMaxMb: 50,
   requiredFileDefaultMb: 5,
+  // Service areas added in one go (ServiceAreaLimits on the API).
+  serviceAreaBatch: 200,
   // Client only: the API never sees the plain password.
   passwordMin: 8,
   passwordMax: 128,

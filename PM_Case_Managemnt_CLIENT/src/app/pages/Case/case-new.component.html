@@ -85,15 +85,60 @@
             [maxlength]="limits.mobileInput"
           />
         </div>
-        <div class="field cn-language">
-          <span class="field-label">SMS language</span>
-          <div class="cn-segmented" role="radiogroup" aria-label="SMS language">
-            @for (l of languages; track l) {
-              <label class="cn-segment" [class.active]="language() === l">
-                <input type="radio" formControlName="language" [value]="l" />
-                {{ languageLabel[l] }}
-              </label>
-            }
+        <div class="cn-case-row cn-applicant-more">
+          @if (locations().length) {
+            <label class="field">
+              <span class="field-label">Location</span>
+              <select
+                class="input"
+                formControlName="serviceAreaId"
+                [class.invalid]="locationError()"
+                [attr.aria-invalid]="locationError()"
+              >
+                <option value="">Select location</option>
+                @for (g of locationGroups(); track g.heading) {
+                  @if (g.heading) {
+                    <optgroup [label]="g.heading">
+                      @for (l of g.items; track l.id) {
+                        <option [value]="l.id">{{ l.name }}</option>
+                      }
+                    </optgroup>
+                  } @else {
+                    @for (l of g.items; track l.id) {
+                      <option [value]="l.id">{{ l.name }}</option>
+                    }
+                  }
+                }
+              </select>
+              @if (locationError()) {
+                <p class="field-error" role="alert">
+                  <app-icon name="alert-circle" aria-hidden="true" />
+                  <span>Select the applicant's location.</span>
+                </p>
+              } @else if (selectedLocation(); as loc) {
+                <p class="field-hint cn-served-by">
+                  <!-- The select shows only the name; the full path tells same-named areas apart. -->
+                  @if (loc.parentId) {
+                    <span><app-icon name="map-pin" aria-hidden="true" />{{ loc.label }}</span>
+                  }
+                  <span>
+                    <app-icon name="building" aria-hidden="true" />
+                    {{ loc.servingUnitName ? 'Served by ' + loc.servingUnitName : 'No branch set for this location' }}
+                  </span>
+                </p>
+              }
+            </label>
+          }
+          <div class="field cn-language">
+            <span class="field-label">SMS language</span>
+            <div class="cn-segmented" role="radiogroup" aria-label="SMS language">
+              @for (l of languages; track l) {
+                <label class="cn-segment" [class.active]="language() === l">
+                  <input type="radio" formControlName="language" [value]="l" />
+                  {{ languageLabel[l] }}
+                </label>
+              }
+            </div>
           </div>
         </div>
       </div>

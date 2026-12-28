@@ -40,6 +40,7 @@ public sealed record CaseDetailDto(
     DateTime? DueAt,
     string? CaseTypeName,
     string? OrgUnitName,
+    string? ServiceAreaName,
     IReadOnlyList<CaseSubcaseDto> Subcases,
     IReadOnlyList<CaseAttachmentDto> Attachments,
     IReadOnlyList<CaseDocumentSlotDto> Documents,
@@ -104,9 +105,15 @@ public sealed record SubcaseActionRequest(
     [Required] byte[] RowVersion);
 
 // What a registrar needs to pick a case type: the next number, prerequisites, and the stages it will create.
+// Locations lists the service areas an applicant can be registered for (empty when none are configured).
 public sealed record CaseIntakeCatalogDto(
     string? ActiveBudgetYearName,
-    IReadOnlyList<IntakeCaseTypeDto> Items);
+    IReadOnlyList<IntakeCaseTypeDto> Items,
+    IReadOnlyList<IntakeLocationDto> Locations);
+
+// Name is the area's own name and Label its path, e.g. "Bole › Woreda 03"; ParentId lets the form list
+// each area under its parent. ServingUnitName is null when no unit serves it yet.
+public sealed record IntakeLocationDto(Guid Id, Guid? ParentId, string Name, string Label, string? ServingUnitName);
 
 public sealed record IntakeCaseTypeDto(
     Guid Id,
@@ -142,6 +149,8 @@ public sealed class CreateCaseForm
     [MaxLength(FieldLimits.PhoneNumber)] public string? PhoneNumber { get; set; }
     // The language the applicant's SMS are sent in.
     [EnumDataType(typeof(Language))] public Language Language { get; set; } = Language.Amharic;
+    // The service area the applicant is served in; routes the stages to the unit serving it.
+    public Guid? ServiceAreaId { get; set; }
 }
 
 public sealed class CloseCaseRequest

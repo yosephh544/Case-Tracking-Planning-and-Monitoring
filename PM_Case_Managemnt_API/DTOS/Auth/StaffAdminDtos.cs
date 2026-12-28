@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using PM_Case_Managemnt_API.DTOS.Common;
 using PM_Case_Managemnt_API.Helpers;
 using PM_Case_Managemnt_API.Models.Common;
 
@@ -14,6 +15,12 @@ public sealed class CreateUserRequest
 
     [EmailAddress, MaxLength(FieldLimits.Email)]
     public string? Email { get; set; }
+
+    // Ethiopian mobile in any common form; stored as 09XXXXXXXX.
+    [MaxLength(FieldLimits.PhoneNumber)]
+    public string? PhoneNumber { get; set; }
+
+    public Guid? PositionId { get; set; }
 
     [Required, RegularExpression(InputPatterns.PasswordDigest, ErrorMessage = InputPatterns.PasswordDigestError)]
     public string PasswordHash { get; set; } = "";
@@ -32,10 +39,25 @@ public sealed class UpdateUserRequest
     [EmailAddress, MaxLength(FieldLimits.Email)]
     public string? Email { get; set; }
 
+    // Ethiopian mobile in any common form; stored as 09XXXXXXXX.
+    [MaxLength(FieldLimits.PhoneNumber)]
+    public string? PhoneNumber { get; set; }
+
+    public Guid? PositionId { get; set; }
+
     public Guid OrgUnitId { get; set; }
 
     [Required, MinLength(1)]
     public List<Guid> RoleIds { get; set; } = [];
+}
+
+// The staff directory: a search plus optional unit (with its sub-units) and status filters.
+public sealed class UserListRequest : PagedRequest
+{
+    public Guid? OrgUnitId { get; set; }
+
+    [EnumDataType(typeof(UserStatus))]
+    public UserStatus? Status { get; set; }
 }
 
 public sealed class SetUserStatusRequest
@@ -51,6 +73,9 @@ public sealed record UserDetailDto(
     string Username,
     string FullName,
     string? Email,
+    string? PhoneNumber,
+    Guid? PositionId,
+    string? PositionName,
     UserStatus Status,
     Guid OrgUnitId,
     string OrgUnitName,

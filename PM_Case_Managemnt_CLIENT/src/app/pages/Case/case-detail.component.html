@@ -181,6 +181,12 @@
                 <dd>{{ languageLabel[c.clientLanguage] }}</dd>
               </div>
             }
+            @if (c.serviceAreaName) {
+              <div>
+                <dt>Location</dt>
+                <dd>{{ c.serviceAreaName }}</dd>
+              </div>
+            }
             <div>
               <dt>Time spent</dt>
               <dd>

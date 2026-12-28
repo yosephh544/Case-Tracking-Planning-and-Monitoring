@@ -28,6 +28,8 @@ export interface CaseDetail extends CaseListItem {
   updatedAt: string | null;
   caseTypeName: string | null;
   orgUnitName: string | null;
+  /** The applicant's service area, e.g. "Bole › Woreda 03". */
+  serviceAreaName: string | null;
   subcases: CaseSubcase[];
   attachments: CaseAttachment[];
   documents: CaseDocumentSlot[];
@@ -157,9 +159,21 @@ export interface IntakeCaseType {
   subcases: IntakeSubcase[];
 }
 
+/** A service area an applicant can be registered for; its unit receives the case. */
+export interface IntakeLocation {
+  id: string;
+  parentId: string | null;
+  name: string;
+  /** Path from the top, e.g. "Bole › Woreda 03". */
+  label: string;
+  servingUnitName: string | null;
+}
+
 export interface CaseIntakeCatalog {
   activeBudgetYearName: string | null;
   items: IntakeCaseType[];
+  /** Empty until service areas are configured. */
+  locations: IntakeLocation[];
 }
 
 export interface CreatedCase {

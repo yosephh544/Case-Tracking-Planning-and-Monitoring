@@ -82,10 +82,10 @@
         </a>
       }
 
-      @if (hasAny(permissions.WorkflowManage, permissions.SmsTemplateManage, permissions.TenantManage, permissions.AuditView)) {
+      @if (hasAny(permissions.WorkflowManage, permissions.SmsTemplateManage, permissions.TenantManage, permissions.UserManage, permissions.AuditView)) {
         <span class="nav-heading nav-heading-spaced">System</span>
       }
-      @if (hasAny(permissions.WorkflowManage, permissions.SmsTemplateManage, permissions.TenantManage)) {
+      @if (hasAny(permissions.WorkflowManage, permissions.SmsTemplateManage, permissions.TenantManage, permissions.UserManage)) {
         <a routerLink="/office/config" routerLinkActive="nav-active" ariaCurrentWhenActive="page" (click)="closeNav()">
           <span class="nav-icon" aria-hidden="true"><app-icon name="settings" /></span>
           <span>Configuration</span>
