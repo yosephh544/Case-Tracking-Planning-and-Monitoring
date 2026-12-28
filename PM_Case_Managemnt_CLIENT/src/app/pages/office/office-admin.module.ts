@@ -11,6 +11,8 @@ import { CaseTypesComponent } from './settings/case-types.component';
 import { CONFIG_TABS, ConfigurationComponent } from './settings/configuration.component';
 import { OrganizationSettingsComponent } from './settings/organization-settings.component';
 import { RequiredFilesComponent } from './settings/required-files.component';
+import { PositionsComponent } from './settings/positions.component';
+import { ServiceAreasComponent } from './settings/service-areas.component';
 import { SmsTemplatesComponent } from './settings/sms-templates.component';
 import { Permissions } from '../../shared/models/enums';
 import { SharedModule } from '../../shared/shared.module';
@@ -36,6 +38,8 @@ const routes: Routes = [
       { path: '', pathMatch: 'full', canActivate: [defaultConfigRedirect], component: ConfigurationComponent },
       { path: 'case-types', component: CaseTypesComponent, data: { permission: Permissions.WorkflowManage }, title: 'Case types' },
       { path: 'required-files', component: RequiredFilesComponent, data: { permission: Permissions.WorkflowManage }, title: 'Required files' },
+      { path: 'service-areas', component: ServiceAreasComponent, data: { permission: Permissions.WorkflowManage }, title: 'Service areas' },
+      { path: 'positions', component: PositionsComponent, data: { permission: Permissions.UserManage }, title: 'Positions' },
       { path: 'budget-years', component: BudgetYearsComponent, data: { permission: Permissions.TenantManage }, title: 'Budget years' },
       { path: 'sms-templates', component: SmsTemplatesComponent, data: { permission: Permissions.SmsTemplateManage }, title: 'SMS templates' },
       { path: 'settings', component: OrganizationSettingsComponent, data: { permission: Permissions.TenantManage }, title: 'Organization settings' },
@@ -58,6 +62,8 @@ const routes: Routes = [
     ConfigurationComponent,
     CaseTypesComponent,
     RequiredFilesComponent,
+    ServiceAreasComponent,
+    PositionsComponent,
     BudgetYearsComponent,
     SmsTemplatesComponent,
     OrganizationSettingsComponent,

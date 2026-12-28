@@ -11,6 +11,8 @@ public sealed record CaseTypeDto(
     bool IsActive,
     bool HasSubcases,
     OrgUnitType? OrgUnitType,
+    Guid? OrgUnitId,
+    string? OrgUnitName,
     int? SlaMinutes,
     int NextNumber,
     string? SampleCaseNumber,
@@ -40,6 +42,9 @@ public sealed class CreateCaseTypeRequest
     [EnumDataType(typeof(OrgUnitType))]
     public OrgUnitType? OrgUnitType { get; set; }
 
+    // Optional exact unit of OrgUnitType; null = any unit of that type.
+    public Guid? OrgUnitId { get; set; }
+
     [Range(1, 5_256_000)]
     public int? SlaMinutes { get; set; }
     public List<Guid>? RequiredFileIds { get; set; }
@@ -62,6 +67,9 @@ public sealed class UpdateCaseTypeRequest
     [EnumDataType(typeof(OrgUnitType))]
     public OrgUnitType? OrgUnitType { get; set; }
 
+    // Optional exact unit of OrgUnitType; null = any unit of that type.
+    public Guid? OrgUnitId { get; set; }
+
     [Range(1, 5_256_000)]
     public int? SlaMinutes { get; set; }
     // Omit to keep the current links.
@@ -75,6 +83,9 @@ public sealed class UpdateCaseTypeRequest
 
 public sealed record SubcaseRoleOptionDto(Guid Id, string Name, OrgUnitType OrgUnitType);
 
+// An org unit a case type or subcase can be pinned to; the client lists those of the chosen unit type.
+public sealed record UnitOptionDto(Guid Id, string Name, OrgUnitType UnitType, string? ParentName);
+
 public sealed record SubcaseDefinitionDto(
     Guid Id,
     Guid CaseTypeId,
@@ -82,6 +93,8 @@ public sealed record SubcaseDefinitionDto(
     int Order,
     ExecutionMode ExecutionMode,
     OrgUnitType OrgUnitType,
+    Guid? OrgUnitId,
+    string? OrgUnitName,
     Guid? RoleId,
     string? RoleName,
     int? SlaMinutes,
@@ -103,6 +116,9 @@ public sealed class CreateSubcaseDefinitionRequest
 
     [Required, EnumDataType(typeof(OrgUnitType))]
     public OrgUnitType? OrgUnitType { get; set; }
+
+    // Optional exact unit of OrgUnitType; null = any unit of that type.
+    public Guid? OrgUnitId { get; set; }
 
     public Guid? RoleId { get; set; }
 
@@ -130,6 +146,9 @@ public sealed class UpdateSubcaseDefinitionRequest
 
     [Required, EnumDataType(typeof(OrgUnitType))]
     public OrgUnitType? OrgUnitType { get; set; }
+
+    // Optional exact unit of OrgUnitType; null = any unit of that type.
+    public Guid? OrgUnitId { get; set; }
 
     public Guid? RoleId { get; set; }
 

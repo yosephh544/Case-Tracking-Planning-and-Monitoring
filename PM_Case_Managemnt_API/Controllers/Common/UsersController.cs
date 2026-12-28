@@ -21,7 +21,7 @@ public sealed class UsersController(
 {
     [HasPermission(Permissions.UserView)]
     [HttpGet]
-    public async Task<ActionResult<ApiResponse<PagedResult<UserListItemDto>>>> List([FromQuery] PagedRequest request, CancellationToken ct)
+    public async Task<ActionResult<ApiResponse<PagedResult<UserListItemDto>>>> List([FromQuery] UserListRequest request, CancellationToken ct)
     {
         var now = DateTime.UtcNow;
         var scope = currentUser.OrgPath ?? "\0";
@@ -30,11 +30,24 @@ public sealed class UsersController(
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
             var s = request.Search.Trim();
-            query = query.Where(u => u.Username.Contains(s) || u.FullName.Contains(s) || (u.Email != null && u.Email.Contains(s)));
+            query = query.Where(u => u.Username.Contains(s) || u.FullName.Contains(s) || (u.Email != null && u.Email.Contains(s))
+                || (u.PhoneNumber != null && u.PhoneNumber.Contains(s)) || (u.Position != null && u.Position.Name.Contains(s)));
         }
 
+        // A unit includes the employees of every unit under it.
+        if (request.OrgUnitId is { } unitId)
+        {
+            var unitPath = await db.OrgUnits.AsNoTracking().Where(o => o.Id == unitId).Select(o => o.Path).SingleOrDefaultAsync(ct) ?? "\0";
+            query = query.Where(u => u.OrgUnit.Path.StartsWith(unitPath));
+        }
+
+        if (request.Status is { } status)
+            query = query.Where(u => u.Status == status);
+
         var page = await query.OrderBy(u => u.FullName).ThenBy(u => u.Id)
-            .Select(u => new UserListItemDto(u.Id, u.Username, u.FullName, u.Email, u.Status, u.OrgUnit.Name, u.LastLoginAt, u.LockoutEndUtc > now))
+            .Select(u => new UserListItemDto(
+                u.Id, u.Username, u.FullName, u.Email, u.PhoneNumber, u.Position != null ? u.Position.Name : null,
+                u.Status, u.OrgUnit.Name, u.LastLoginAt, u.LockoutEndUtc > now))
             .ToPagedResultAsync(request, ct);
 
         return ApiResponse<PagedResult<UserListItemDto>>.Ok(page);

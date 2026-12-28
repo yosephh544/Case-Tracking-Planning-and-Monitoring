@@ -1,15 +1,41 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../auth/auth.service';
 import { hashPassword } from '../../../auth/hash';
-import { Limits, PageSizes, Patterns } from '../../../shared/limits';
-import { ApiError, PagedRequest, PagedResult } from '../../../shared/models/api-response';
+import { Examples, Limits, PageSizes, Patterns } from '../../../shared/limits';
+import { ApiError, PagedResult } from '../../../shared/models/api-response';
 import { UserListItem } from '../../../shared/models/auth.models';
-import { AdminRole, AdminUser, OrganizationUnit } from '../../../shared/models/admin.models';
+import { AdminRole, AdminUser, OrganizationUnit, Position } from '../../../shared/models/admin.models';
 import { Permissions, UserStatus } from '../../../shared/models/enums';
 import { ApiService } from '../../../shared/services/api.service';
+import { ConfirmService } from '../../../shared/services/confirm.service';
+import { groupUnitsByParent } from '../../../shared/utils/org-tree';
+import { ethiopianMobile, normalizeEthiopianMobile } from '../../../shared/validators';
+
+// Easy to read aloud or copy by hand: no 0/O, 1/l/I.
+const PASSWORD_SETS = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnpqrstuvwxyz', '23456789', '!@#$%*?'];
+
+/** A random temporary password with upper and lower case letters, digits and a symbol. */
+export function generateTemporaryPassword(length = 12): string {
+  const all = PASSWORD_SETS.join('');
+  const random = (max: number) => crypto.getRandomValues(new Uint32Array(1))[0] % max;
+  const chars = PASSWORD_SETS.map((set) => set[random(set.length)]);
+  while (chars.length < length) chars.push(all[random(all.length)]);
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = random(i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join('');
+}
+
+interface DirectoryFilters {
+  page: number;
+  search: string;
+  orgUnitId: string;
+  status: UserStatus | '';
+}
 
 @Component({
   selector: 'app-user-management',
@@ -20,29 +46,57 @@ import { ApiService } from '../../../shared/services/api.service';
 export class UserManagementComponent implements OnInit {
   readonly auth = inject(AuthService);
   private readonly api = inject(ApiService);
+  private readonly confirm = inject(ConfirmService);
+  private readonly editorDialog = viewChild<ElementRef<HTMLDialogElement>>('editorDialog');
+  private readonly resetDialog = viewChild<ElementRef<HTMLDialogElement>>('resetDialog');
 
   readonly canManageUsers = this.auth.hasPermission(Permissions.UserManage);
   readonly userStatus = UserStatus;
+  readonly statuses = [UserStatus.Active, UserStatus.Inactive, UserStatus.Locked];
   readonly limits = Limits;
+  readonly examples = Examples;
   readonly skeletonRows = [1, 2, 3, 4, 5];
-  readonly request = signal<PagedRequest>({ page: 1, pageSize: PageSizes.users, search: '' });
+
+  readonly filters = signal<DirectoryFilters>({ page: 1, search: '', orgUnitId: '', status: '' });
+  readonly filtered = computed(() => {
+    const f = this.filters();
+    return !!(f.search || f.orgUnitId || f.status);
+  });
   readonly result = signal<PagedResult<UserListItem> | null>(null);
   readonly roles = signal<Pick<AdminRole, 'id' | 'name' | 'orgUnitType'>[]>([]);
   readonly units = signal<OrganizationUnit[]>([]);
+  readonly positions = signal<Position[]>([]);
+  readonly openMenuId = signal<string | null>(null);
+
+  // Units listed under their parent unit.
+  readonly unitGroups = computed(() =>
+    groupUnitsByParent(this.units().map((u) => ({ id: u.id, name: u.name, unitType: u.unitType, parentName: u.parentUnitName }))),
+  );
+
   readonly selectedOrgUnitId = signal('');
   readonly selectedOrgUnit = computed(() => this.units().find((unit) => unit.id === this.selectedOrgUnitId()) ?? null);
   readonly compatibleRoles = computed(() => {
     const unit = this.selectedOrgUnit();
     return unit ? this.roles().filter((role) => role.orgUnitType === unit.unitType) : [];
   });
+  // Positions of the unit's type; an inactive one only while the employee still holds it.
+  private readonly heldPositionId = signal<string | null>(null);
+  readonly compatiblePositions = computed(() => {
+    const unit = this.selectedOrgUnit();
+    const held = this.heldPositionId();
+    return unit ? this.positions().filter((p) => p.unitType === unit.unitType && (p.isActive || p.id === held)) : [];
+  });
   readonly selectedRoles = signal<string[]>([]);
+  readonly rolesTouched = signal(false);
   readonly editingId = signal<string | null>(null);
   readonly editingSelf = computed(() => this.editingId() === this.auth.user()?.id);
-  readonly formOpen = signal(false);
   readonly loading = signal(false);
   readonly loadingOptions = signal(false);
+  readonly loadingEmployee = signal(false);
   readonly saving = signal(false);
+  readonly copied = signal(false);
   readonly error = signal<string | null>(null);
+  readonly dialogError = signal<string | null>(null);
   readonly success = signal<string | null>(null);
   readonly resetting = signal<UserListItem | null>(null);
   readonly resetPassword = new FormControl('', {
@@ -56,19 +110,25 @@ export class UserManagementComponent implements OnInit {
       validators: [Validators.required, Validators.maxLength(Limits.username), Validators.pattern(Patterns.username)],
     }),
     fullName: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(Limits.name)] }),
+    phoneNumber: new FormControl('', { nonNullable: true, validators: [ethiopianMobile] }),
     email: new FormControl('', { nonNullable: true, validators: [Validators.email, Validators.maxLength(Limits.email)] }),
-    password: new FormControl('', { nonNullable: true, validators: [Validators.minLength(Limits.passwordMin), Validators.maxLength(Limits.passwordMax)] }),
+    password: new FormControl('', { nonNullable: true }),
     orgUnitId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    positionId: new FormControl('', { nonNullable: true }),
   });
 
+  private searchTimer: ReturnType<typeof setTimeout> | undefined;
+
   constructor() {
+    // A new unit keeps only the roles and position that fit its type.
     this.form.controls.orgUnitId.valueChanges.pipe(takeUntilDestroyed()).subscribe((unitId) => {
       this.selectedOrgUnitId.set(unitId);
       const unitType = this.units().find((unit) => unit.id === unitId)?.unitType;
-      if (unitType) {
-        const allowed = new Set(this.roles().filter((r) => r.orgUnitType === unitType).map((r) => r.id));
-        this.selectedRoles.update((ids) => ids.filter((id) => allowed.has(id)));
-      }
+      if (!unitType) return;
+      const allowed = new Set(this.roles().filter((r) => r.orgUnitType === unitType).map((r) => r.id));
+      this.selectedRoles.update((ids) => ids.filter((id) => allowed.has(id)));
+      const position = this.positions().find((p) => p.id === this.form.controls.positionId.value);
+      if (position && position.unitType !== unitType) this.form.controls.positionId.setValue('');
     });
   }
 
@@ -77,154 +137,203 @@ export class UserManagementComponent implements OnInit {
     if (this.canManageUsers) void this.loadOptions();
   }
 
-  search(term: string): void {
-    this.request.update((request) => ({ ...request, search: term.trim(), page: 1 }));
+  @HostListener('document:click')
+  closeMenu(): void {
+    this.openMenuId.set(null);
+  }
+
+  @HostListener('document:keydown.escape')
+  closeMenuOnEscape(): void {
+    this.openMenuId.set(null);
+  }
+
+  toggleMenu(id: string): void {
+    this.openMenuId.update((current) => (current === id ? null : id));
+  }
+
+  // ---- Directory ----
+
+  searchAsYouType(term: string): void {
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => this.setFilter({ search: term.trim() }), 300);
+  }
+
+  setFilter(change: Partial<Omit<DirectoryFilters, 'page'>>): void {
+    this.filters.update((f) => ({ ...f, ...change, page: 1 }));
+    void this.load();
+  }
+
+  clearFilters(search: HTMLInputElement): void {
+    search.value = '';
+    clearTimeout(this.searchTimer);
+    this.filters.set({ page: 1, search: '', orgUnitId: '', status: '' });
     void this.load();
   }
 
   goTo(page: number): void {
-    this.request.update((request) => ({ ...request, page }));
+    this.filters.update((f) => ({ ...f, page }));
     void this.load();
   }
 
+  // ---- Add / edit ----
+
   openCreate(): void {
-    this.error.set(null);
-    this.success.set(null);
+    this.resetMessages();
     this.editingId.set(null);
+    this.heldPositionId.set(null);
     this.form.controls.orgUnitId.enable();
+    this.form.controls.password.setValidators([Validators.required, Validators.minLength(Limits.passwordMin), Validators.maxLength(Limits.passwordMax)]);
     this.selectedRoles.set([]);
-    const defaultUnitId = this.units()[0]?.id ?? '';
-    this.form.reset({ username: '', fullName: '', email: '', password: '', orgUnitId: defaultUnitId });
+    this.rolesTouched.set(false);
+    const defaultUnitId = this.units().length === 1 ? this.units()[0].id : '';
+    this.form.reset({
+      username: '',
+      fullName: '',
+      phoneNumber: '',
+      email: '',
+      password: generateTemporaryPassword(),
+      orgUnitId: defaultUnitId,
+      positionId: '',
+    });
     this.selectedOrgUnitId.set(defaultUnitId);
-    this.formOpen.set(true);
+    this.openDialog(this.editorDialog());
   }
 
   async openEdit(user: UserListItem): Promise<void> {
-    this.error.set(null);
-    this.success.set(null);
+    this.resetMessages();
     this.editingId.set(user.id);
+    this.form.controls.password.clearValidators();
     this.selectedRoles.set([]);
-    this.formOpen.set(true);
+    this.rolesTouched.set(false);
+    this.form.reset({ username: user.username, fullName: user.fullName, phoneNumber: '', email: '', password: '', orgUnitId: '', positionId: '' });
+    this.selectedOrgUnitId.set('');
+    this.loadingEmployee.set(true);
+    this.openDialog(this.editorDialog());
     try {
       const details = await firstValueFrom(this.api.get<AdminUser>(`/v1/users/${user.id}`));
+      this.heldPositionId.set(details.positionId);
       this.form.reset({
         username: details.username,
         fullName: details.fullName,
+        phoneNumber: details.phoneNumber ?? '',
         email: details.email ?? '',
         password: '',
         orgUnitId: details.orgUnitId,
+        positionId: details.positionId ?? '',
       });
       this.selectedOrgUnitId.set(details.orgUnitId);
       if (this.editingSelf()) this.form.controls.orgUnitId.disable();
       else this.form.controls.orgUnitId.enable();
       this.selectedRoles.set(details.roles.map((role) => role.id));
     } catch (e) {
-      this.formOpen.set(false);
+      this.closeEditor();
       this.error.set(this.errorMessage(e, 'Could not load this employee.'));
+    } finally {
+      this.loadingEmployee.set(false);
     }
   }
 
-  closeForm(): void {
-    this.formOpen.set(false);
-    this.error.set(null);
-  }
-
-  toggleRole(id: string, checked: boolean): void {
-    this.selectedRoles.update((ids) => (checked ? [...ids, id] : ids.filter((roleId) => roleId !== id)));
+  closeEditor(): void {
+    this.editorDialog()?.nativeElement.close();
   }
 
   onRoleChanged(id: string, event: Event): void {
-    if (event.target instanceof HTMLInputElement) this.toggleRole(id, event.target.checked);
+    if (!(event.target instanceof HTMLInputElement)) return;
+    const checked = event.target.checked;
+    this.rolesTouched.set(true);
+    this.selectedRoles.update((ids) => (checked ? [...ids, id] : ids.filter((roleId) => roleId !== id)));
+  }
+
+  regenerate(control: FormControl<string>): void {
+    control.setValue(generateTemporaryPassword());
+    control.markAsTouched();
+    this.copied.set(false);
+  }
+
+  async copy(value: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(value);
+      this.copied.set(true);
+      setTimeout(() => this.copied.set(false), 1500);
+    } catch {
+      // Clipboard blocked (e.g. insecure context): the password is still visible to copy by hand.
+    }
   }
 
   async save(): Promise<void> {
-    this.error.set(null);
-    this.success.set(null);
+    this.dialogError.set(null);
     this.form.markAllAsTouched();
-    if (this.form.invalid || this.selectedRoles().length === 0 || (!this.editingId() && !this.form.controls.password.value)) {
-      if (this.selectedRoles().length === 0) this.error.set('Select at least one role for this employee.');
-      else if (!this.editingId() && !this.form.controls.password.value) this.error.set('Enter a temporary password.');
-      return;
-    }
+    this.rolesTouched.set(true);
+    if (this.form.invalid || !this.selectedRoles().length || this.saving() || this.loadingEmployee()) return;
 
-    const values = this.form.getRawValue();
+    const v = this.form.getRawValue();
+    const details = {
+      fullName: v.fullName.trim(),
+      phoneNumber: v.phoneNumber ? normalizeEthiopianMobile(v.phoneNumber) : null,
+      email: v.email.trim() || null,
+      orgUnitId: v.orgUnitId,
+      positionId: v.positionId || null,
+      roleIds: this.selectedRoles(),
+    };
     this.saving.set(true);
     try {
       if (this.editingId()) {
-        await firstValueFrom(
-          this.api.put(`/v1/users/${this.editingId()}`, {
-            fullName: values.fullName,
-            email: values.email || null,
-            orgUnitId: values.orgUnitId,
-            roleIds: this.selectedRoles(),
-          }),
-        );
-        this.success.set('Employee details updated.');
+        await firstValueFrom(this.api.put(`/v1/users/${this.editingId()}`, details));
+        this.success.set(`Updated ${details.fullName}.`);
       } else {
-        const passwordHash = await hashPassword(values.password);
-        await firstValueFrom(
-          this.api.post('/v1/users', {
-            username: values.username.trim(),
-            fullName: values.fullName,
-            email: values.email || null,
-            passwordHash,
-            orgUnitId: values.orgUnitId,
-            roleIds: this.selectedRoles(),
-          }),
-        );
-        this.success.set('Employee account created.');
+        const passwordHash = await hashPassword(v.password);
+        await firstValueFrom(this.api.post('/v1/users', { ...details, username: v.username.trim(), passwordHash }));
+        this.success.set(`Created ${details.fullName}'s account. They must change the temporary password at first sign-in.`);
       }
-      this.formOpen.set(false);
+      this.closeEditor();
       await this.load();
     } catch (e) {
-      this.error.set(this.errorMessage(e, 'Could not save this employee.'));
+      this.dialogError.set(this.errorMessage(e, 'Could not save this employee.'));
     } finally {
       this.saving.set(false);
     }
   }
+
+  // ---- Row actions ----
 
   async setStatus(user: UserListItem, status: UserStatus): Promise<void> {
-    this.error.set(null);
-    this.success.set(null);
-    try {
-      await firstValueFrom(this.api.patch(`/v1/users/${user.id}/status`, { status }));
-      this.success.set(`${user.fullName}'s status is now ${status.toLowerCase()}.`);
-      await this.load();
-    } catch (e) {
-      this.error.set(this.errorMessage(e, 'Could not update this account status.'));
-    }
-  }
-
-  openReset(user: UserListItem): void {
-    this.error.set(null);
-    this.success.set(null);
-    this.resetPassword.reset('');
-    this.resetting.set(user);
-  }
-
-  // The admin hands the temporary password over; the employee must replace it at next sign-in.
-  async confirmReset(): Promise<void> {
-    const user = this.resetting();
-    this.resetPassword.markAsTouched();
-    if (!user || this.resetPassword.invalid) return;
-    this.saving.set(true);
-    try {
-      const passwordHash = await hashPassword(this.resetPassword.value);
-      await firstValueFrom(this.api.post(`/v1/users/${user.id}/reset-password`, { passwordHash }));
-      this.resetting.set(null);
-      this.success.set(`${user.fullName}'s password was reset. They must choose a new one at next sign-in.`);
-      await this.load();
-    } catch (e) {
-      this.error.set(this.errorMessage(e, 'Could not reset this password.'));
-    } finally {
-      this.saving.set(false);
-    }
+    this.resetMessages();
+    const text: Record<UserStatus, { title: string; text?: string; confirm: string; done: string }> = {
+      [UserStatus.Active]: {
+        title: `${user.status === UserStatus.Locked ? 'Unlock' : 'Activate'} ${user.fullName}?`,
+        confirm: user.status === UserStatus.Locked ? 'Unlock' : 'Activate',
+        done: `${user.fullName} can sign in again.`,
+      },
+      [UserStatus.Inactive]: {
+        title: `Deactivate ${user.fullName}?`,
+        text: 'They are signed out and can no longer sign in.',
+        confirm: 'Deactivate',
+        done: `Deactivated ${user.fullName}.`,
+      },
+      [UserStatus.Locked]: {
+        title: `Lock ${user.fullName}?`,
+        text: 'They are signed out at once and cannot sign in until unlocked.',
+        confirm: 'Lock',
+        done: `Locked ${user.fullName}.`,
+      },
+    };
+    const t = text[status];
+    const done = await this.confirm.confirmAction({
+      title: t.title,
+      text: t.text,
+      confirmText: t.confirm,
+      tone: status === UserStatus.Active ? 'primary' : 'danger',
+      action: () => firstValueFrom(this.api.patch(`/v1/users/${user.id}/status`, { status })),
+      errorMessage: (e) => this.errorMessage(e, 'Could not update this account.'),
+    });
+    if (!done) return;
+    this.success.set(t.done);
+    await this.load();
   }
 
   // Clears a lockout caused by repeated failed sign-ins.
   async unlock(user: UserListItem): Promise<void> {
-    this.error.set(null);
-    this.success.set(null);
+    this.resetMessages();
     try {
       await firstValueFrom(this.api.post(`/v1/users/${user.id}/unlock`));
       this.success.set(`${user.fullName} can sign in again.`);
@@ -234,12 +343,73 @@ export class UserManagementComponent implements OnInit {
     }
   }
 
+  openReset(user: UserListItem): void {
+    this.resetMessages();
+    this.resetPassword.reset(generateTemporaryPassword());
+    this.resetting.set(user);
+    this.openDialog(this.resetDialog());
+  }
+
+  closeReset(): void {
+    this.resetDialog()?.nativeElement.close();
+  }
+
+  // The admin hands the temporary password over; the employee must replace it at next sign-in.
+  async confirmReset(): Promise<void> {
+    const user = this.resetting();
+    this.dialogError.set(null);
+    this.resetPassword.markAsTouched();
+    if (!user || this.resetPassword.invalid || this.saving()) return;
+    this.saving.set(true);
+    try {
+      const passwordHash = await hashPassword(this.resetPassword.value);
+      await firstValueFrom(this.api.post(`/v1/users/${user.id}/reset-password`, { passwordHash }));
+      this.closeReset();
+      this.success.set(`${user.fullName}'s password was reset. They must choose a new one at next sign-in.`);
+      await this.load();
+    } catch (e) {
+      this.dialogError.set(this.errorMessage(e, 'Could not reset this password.'));
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  passwordError(control: FormControl<string>): string | null {
+    if (!control.touched || control.valid) return null;
+    return control.hasError('required') ? 'Enter a temporary password.' : `Use ${Limits.passwordMin} to ${Limits.passwordMax} characters.`;
+  }
+
+  initials(name: string): string {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    return (parts.slice(0, 2).map((part) => part[0]).join('') || '?').toUpperCase();
+  }
+
+  private resetMessages(): void {
+    this.openMenuId.set(null);
+    this.error.set(null);
+    this.dialogError.set(null);
+    this.success.set(null);
+    this.copied.set(false);
+  }
+
+  private openDialog(ref: ElementRef<HTMLDialogElement> | undefined): void {
+    const dialog = ref?.nativeElement;
+    if (dialog && !dialog.open) dialog.showModal();
+    setTimeout(() => dialog?.querySelector<HTMLInputElement>('input:not([readonly])')?.focus({ preventScroll: true }));
+  }
+
   private async load(): Promise<void> {
     this.loading.set(true);
-    this.error.set(null);
     try {
+      const f = this.filters();
       const page = await firstValueFrom(
-        this.api.getPaged<UserListItem>('/v1/users', { ...this.request() }),
+        this.api.getPaged<UserListItem>('/v1/users', {
+          page: f.page,
+          pageSize: PageSizes.users,
+          search: f.search,
+          orgUnitId: f.orgUnitId,
+          status: f.status,
+        }),
       );
       this.result.set(page);
     } catch (e) {
@@ -252,22 +422,19 @@ export class UserManagementComponent implements OnInit {
   private async loadOptions(): Promise<void> {
     this.loadingOptions.set(true);
     try {
-      const [roles, units] = await Promise.all([
+      const [roles, units, positions] = await Promise.all([
         firstValueFrom(this.api.get<Pick<AdminRole, 'id' | 'name' | 'orgUnitType'>[]>('/v1/users/assignable-roles')),
         firstValueFrom(this.api.get<OrganizationUnit[]>('/v1/users/assignable-org-units')),
+        firstValueFrom(this.api.get<Position[]>('/v1/admin/positions')),
       ]);
       this.roles.set(roles);
       this.units.set(units);
+      this.positions.set(positions);
     } catch (e) {
-      this.error.set(this.errorMessage(e, 'Could not load role and organization options.'));
+      this.error.set(this.errorMessage(e, 'Could not load units, roles and positions.'));
     } finally {
       this.loadingOptions.set(false);
     }
-  }
-
-  initials(name: string): string {
-    const parts = name.trim().split(/\s+/).filter(Boolean);
-    return (parts.slice(0, 2).map((part) => part[0]).join('') || '?').toUpperCase();
   }
 
   private errorMessage(error: unknown, fallback: string): string {

@@ -9,6 +9,12 @@ public class User : TenantEntity
     [MaxLength(FieldLimits.Username)] public required string Username { get; set; }
     [MaxLength(FieldLimits.Name)] public required string FullName { get; set; }
     [MaxLength(FieldLimits.Email)] public string? Email { get; set; }
+    // Ethiopian mobile in local form (09XXXXXXXX / 07XXXXXXXX), for texting staff.
+    [MaxLength(FieldLimits.PhoneNumber)] public string? PhoneNumber { get; set; }
+
+    // Job title; always one of the positions for this employee's unit type.
+    public Guid? PositionId { get; set; }
+    public Position? Position { get; set; }
 
     // PBKDF2 hash of the SHA-256 digest the browser sends; the plain password never reaches the server.
     [MaxLength(500)] public string PasswordHash { get; set; } = "";

@@ -39,11 +39,15 @@ public sealed class UserAdministrationService(
 
         var unit = await FindOrgUnitInScopeAsync(request.OrgUnitId, ct);
         var roles = await ResolveRolesAsync(request.RoleIds, unit, ct);
+        var position = await ResolvePositionAsync(request.PositionId, unit, null, ct);
         var user = new User
         {
             Username = username,
             FullName = request.FullName.Trim(),
             Email = NormalizeEmail(request.Email),
+            PhoneNumber = NormalizePhone(request.PhoneNumber),
+            PositionId = position?.Id,
+            Position = position,
             PasswordHash = "",
             OrgUnit = unit,
             OrgUnitId = unit.Id,
@@ -67,6 +71,7 @@ public sealed class UserAdministrationService(
         var user = await FindInScopeAsync(id, ct);
         var unit = await FindOrgUnitInScopeAsync(request.OrgUnitId, ct);
         var roles = await ResolveRolesAsync(request.RoleIds, unit, ct);
+        var position = await ResolvePositionAsync(request.PositionId, unit, user.PositionId, ct);
 
         if (currentUser.UserId == user.Id
             && (unit.Id != user.OrgUnitId || !roles.Select(r => r.Id).Order().SequenceEqual(user.UserRoles.Select(ur => ur.RoleId).Order())))
@@ -79,6 +84,9 @@ public sealed class UserAdministrationService(
 
         user.FullName = request.FullName.Trim();
         user.Email = NormalizeEmail(request.Email);
+        user.PhoneNumber = NormalizePhone(request.PhoneNumber);
+        user.PositionId = position?.Id;
+        user.Position = position;
         user.OrgUnit = unit;
         user.OrgUnitId = unit.Id;
 
@@ -173,6 +181,7 @@ public sealed class UserAdministrationService(
     {
         var user = await db.Users
             .Include(u => u.OrgUnit)
+            .Include(u => u.Position)
             .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
             .SingleOrDefaultAsync(u => u.Id == id, ct);
         if (user is null || !currentUser.IsInScope(user.OrgUnit.Path))
@@ -211,16 +220,35 @@ public sealed class UserAdministrationService(
         return roles;
     }
 
+    // A position of the unit's type; an inactive one only when the employee already holds it.
+    private async Task<Position?> ResolvePositionAsync(Guid? positionId, OrgUnit unit, Guid? heldPositionId, CancellationToken ct)
+    {
+        if (positionId is not { } id) return null;
+        var position = await db.Positions.SingleOrDefaultAsync(p => p.Id == id, ct)
+            ?? throw new AppException("Position not found.", StatusCodes.Status404NotFound);
+        if (position.UnitType != unit.UnitType)
+            throw new AppException($"\"{position.Name}\" is not a position for {unit.UnitType} units.");
+        if (!position.IsActive && position.Id != heldPositionId)
+            throw new AppException($"\"{position.Name}\" is no longer in use. Select another position.");
+        return position;
+    }
+
     private async Task RevokeRefreshTokensAsync(Guid userId, CancellationToken ct)
     {
         var tokens = await db.RefreshTokens.Where(t => t.UserId == userId && t.RevokedAt == null).ToListAsync(ct);
         foreach (var token in tokens) token.RevokedAt = DateTime.UtcNow;
     }
 
+    private static string? NormalizePhone(string? phone) =>
+        string.IsNullOrWhiteSpace(phone)
+            ? null
+            : ApplicantRules.NormalizeMobile(phone) ?? throw new AppException("Enter an Ethiopian mobile number, e.g. 0911000000.");
+
     private static string? NormalizeEmail(string? email) =>
         string.IsNullOrWhiteSpace(email) ? null : email.Trim();
 
     private static UserDetailDto ToDto(User user) =>
-        new(user.Id, user.Username, user.FullName, user.Email, user.Status, user.OrgUnitId, user.OrgUnit.Name,
+        new(user.Id, user.Username, user.FullName, user.Email, user.PhoneNumber, user.PositionId, user.Position?.Name,
+            user.Status, user.OrgUnitId, user.OrgUnit.Name,
             user.LastLoginAt, user.MustChangePassword, user.LockoutEndUtc > DateTime.UtcNow, user.UserRoles.Select(ur => new UserRoleDto(ur.RoleId, ur.Role.Name, ur.Role.OrgUnitType)).OrderBy(r => r.Name).ToArray());
 }

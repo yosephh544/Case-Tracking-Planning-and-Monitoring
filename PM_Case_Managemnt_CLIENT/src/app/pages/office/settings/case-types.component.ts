@@ -4,11 +4,19 @@ import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { Limits, Patterns } from '../../../shared/limits';
 import { ApiError } from '../../../shared/models/api-response';
-import { CaseType, CaseTypeCatalog, RequiredFile, SubcaseDefinition, SubcaseRoleOption } from '../../../shared/models/admin.models';
+import {
+  CaseType,
+  CaseTypeCatalog,
+  RequiredFile,
+  SubcaseDefinition,
+  SubcaseRoleOption,
+  UnitOption,
+} from '../../../shared/models/admin.models';
 import { ExecutionMode, OrgUnitType, OrgUnitTypeOptions, RequiredFileType, RequiredFileTypeOptions } from '../../../shared/models/enums';
 import { MultiSelectOption } from '../../../shared/components/multi-select/multi-select.component';
 import { ApiService } from '../../../shared/services/api.service';
 import { ConfirmService } from '../../../shared/services/confirm.service';
+import { groupUnitsByParent } from '../../../shared/utils/org-tree';
 
 type DurationUnit = 'Minutes' | 'Hours' | 'Days';
 
@@ -33,6 +41,9 @@ export class CaseTypesComponent implements OnInit {
 
   readonly items = signal<CaseType[]>([]);
   readonly roleOptions = signal<SubcaseRoleOption[]>([]);
+  // Org units a case type or stage can be pinned to; each Unit select lists those of its unit type.
+  readonly unitOptions = signal<UnitOption[]>([]);
+  readonly selectedCaseUnitType = signal<OrgUnitType | ''>('');
   readonly activeYearName = signal<string | null>(null);
   readonly activeYearToken = signal<string | null>(null);
   readonly loading = signal(false);
@@ -61,6 +72,10 @@ export class CaseTypesComponent implements OnInit {
     const unitType = this.selectedSubUnitType();
     return unitType ? this.roleOptions().filter((r) => r.orgUnitType === unitType) : [];
   });
+
+  // Units of the chosen type, listed under their parent unit.
+  readonly subUnitGroups = computed(() => groupUnitsByParent(this.unitsOfType(this.selectedSubUnitType())));
+  readonly caseUnitGroups = computed(() => groupUnitsByParent(this.unitsOfType(this.selectedCaseUnitType())));
 
   readonly activeTotalSla = computed(() => {
     const byOrder = new Map<number, { seq: number; par: number }>();
@@ -95,6 +110,7 @@ export class CaseTypesComponent implements OnInit {
     }),
     hasSubcases: new FormControl(true, { nonNullable: true }),
     orgUnitType: new FormControl<OrgUnitType | ''>('', { nonNullable: true }),
+    orgUnitId: new FormControl('', { nonNullable: true }),
     durationValue: new FormControl<number | null>(null, { validators: [Validators.min(1)] }),
     durationUnit: new FormControl<DurationUnit>('Days', { nonNullable: true }),
   });
@@ -104,6 +120,7 @@ export class CaseTypesComponent implements OnInit {
     order: new FormControl(1, { nonNullable: true, validators: [Validators.required, Validators.min(1), Validators.max(999)] }),
     executionMode: new FormControl<ExecutionMode>(ExecutionMode.Sequential, { nonNullable: true, validators: [Validators.required] }),
     orgUnitType: new FormControl<OrgUnitType | ''>('', { nonNullable: true, validators: [Validators.required] }),
+    orgUnitId: new FormControl('', { nonNullable: true }),
     roleId: new FormControl('', { nonNullable: true }),
     durationValue: new FormControl<number | null>(null, { validators: [Validators.min(1)] }),
     durationUnit: new FormControl<DurationUnit>('Minutes', { nonNullable: true }),
@@ -120,13 +137,30 @@ export class CaseTypesComponent implements OnInit {
       unit.setValidators(has ? [] : [Validators.required]);
       unit.updateValueAndValidity({ emitEvent: false });
     });
+    this.form.controls.orgUnitType.valueChanges.pipe(takeUntilDestroyed()).subscribe((unitType) => {
+      this.selectedCaseUnitType.set(unitType);
+      this.dropUnfitUnit(this.form.controls.orgUnitId, unitType);
+    });
     this.subForm.controls.orgUnitType.valueChanges.pipe(takeUntilDestroyed()).subscribe((unitType) => {
       this.selectedSubUnitType.set(unitType);
       const currentRoleId = this.subForm.controls.roleId.value;
       if (currentRoleId && !this.roleOptions().some((r) => r.id === currentRoleId && r.orgUnitType === unitType)) {
         this.subForm.controls.roleId.setValue('');
       }
+      this.dropUnfitUnit(this.subForm.controls.orgUnitId, unitType);
     });
+  }
+
+  private unitsOfType(unitType: OrgUnitType | ''): UnitOption[] {
+    return unitType ? this.unitOptions().filter((u) => u.unitType === unitType) : [];
+  }
+
+  // A chosen unit must be of the chosen unit type. Skipped until the options have loaded,
+  // so opening an editor never clears a saved unit.
+  private dropUnfitUnit(control: FormControl<string>, unitType: OrgUnitType | ''): void {
+    const unitId = control.value;
+    if (!unitId || !this.unitOptions().length) return;
+    if (!this.unitOptions().some((u) => u.id === unitId && u.unitType === unitType)) control.setValue('');
   }
 
   ngOnInit(): void {
@@ -164,13 +198,14 @@ export class CaseTypesComponent implements OnInit {
     this.dialogError.set(null);
     this.success.set(null);
     this.editing.set(null);
-    this.form.reset({ name: '', code: '', hasSubcases: true, orgUnitType: '', durationValue: null, durationUnit: 'Days' });
+    this.form.reset({ name: '', code: '', hasSubcases: true, orgUnitType: '', orgUnitId: '', durationValue: null, durationUnit: 'Days' });
     this.obligations.set([]);
     this.obligationInput.reset('');
     this.form.markAsPristine();
     this.form.markAsUntouched();
     this.selectedFileIds.set(new Set());
     void this.loadRequiredFileOptions();
+    void this.loadUnitOptions();
     this.openDialog();
   }
 
@@ -185,6 +220,7 @@ export class CaseTypesComponent implements OnInit {
       code: item.code,
       hasSubcases: item.hasSubcases,
       orgUnitType: item.orgUnitType ?? '',
+      orgUnitId: item.orgUnitId ?? '',
       durationValue: this.splitDuration(item.slaMinutes).value,
       durationUnit: item.slaMinutes ? this.splitDuration(item.slaMinutes).unit : 'Days',
     });
@@ -194,6 +230,7 @@ export class CaseTypesComponent implements OnInit {
     this.form.markAsUntouched();
     this.selectedFileIds.set(new Set(item.requiredFiles.map((f) => f.id)));
     void this.loadRequiredFileOptions();
+    void this.loadUnitOptions();
     this.openDialog();
   }
 
@@ -255,6 +292,7 @@ export class CaseTypesComponent implements OnInit {
       order: nextOrder,
       executionMode: ExecutionMode.Sequential,
       orgUnitType: '',
+      orgUnitId: '',
       roleId: '',
       durationValue: null,
       durationUnit: 'Minutes',
@@ -277,6 +315,7 @@ export class CaseTypesComponent implements OnInit {
       order: sub.order,
       executionMode: sub.executionMode,
       orgUnitType: sub.orgUnitType,
+      orgUnitId: sub.orgUnitId ?? '',
       roleId: sub.roleId ?? '',
       durationValue: value,
       durationUnit: unit,
@@ -310,6 +349,7 @@ export class CaseTypesComponent implements OnInit {
       order: Number(v.order),
       executionMode: v.executionMode,
       orgUnitType: v.orgUnitType,
+      orgUnitId: v.orgUnitId || null,
       roleId: v.roleId || null,
       slaMinutes,
       feeAmount: v.feeAmount !== null && v.feeAmount !== undefined && String(v.feeAmount) !== '' ? Number(v.feeAmount) : null,
@@ -387,6 +427,7 @@ export class CaseTypesComponent implements OnInit {
     const hasSubcases = values.hasSubcases;
     // With subcases the stages decide unit and duration, so the case type's own values are not sent.
     const orgUnitType = hasSubcases ? null : values.orgUnitType || null;
+    const orgUnitId = hasSubcases ? null : values.orgUnitId || null;
     const slaMinutes = hasSubcases ? null : this.toMinutes(values.durationValue, values.durationUnit);
     this.saving.set(true);
     try {
@@ -399,6 +440,7 @@ export class CaseTypesComponent implements OnInit {
             requiredFileIds,
             hasSubcases,
             orgUnitType,
+            orgUnitId,
             slaMinutes,
             isActive: editing.isActive,
             rowVersion: editing.rowVersion,
@@ -414,6 +456,7 @@ export class CaseTypesComponent implements OnInit {
             requiredFileIds,
             hasSubcases,
             orgUnitType,
+            orgUnitId,
             slaMinutes,
             isActive: true,
           }),
@@ -441,6 +484,7 @@ export class CaseTypesComponent implements OnInit {
           customerObligations: item.customerObligations,
           hasSubcases: item.hasSubcases,
           orgUnitType: item.orgUnitType,
+          orgUnitId: item.orgUnitId,
           slaMinutes: item.slaMinutes,
           isActive: !item.isActive,
           rowVersion: item.rowVersion,
@@ -486,16 +530,26 @@ export class CaseTypesComponent implements OnInit {
   private async loadSubcases(caseTypeId: string): Promise<void> {
     this.loadingSubs.set(true);
     try {
-      const [subcases, roles] = await Promise.all([
+      const [subcases, roles, units] = await Promise.all([
         firstValueFrom(this.api.get<SubcaseDefinition[]>(`/v1/admin/case-types/${caseTypeId}/subcases`)),
         firstValueFrom(this.api.get<SubcaseRoleOption[]>('/v1/admin/case-types/role-options')),
+        firstValueFrom(this.api.get<UnitOption[]>('/v1/admin/case-types/unit-options')),
       ]);
       this.subcases.set(subcases);
       this.roleOptions.set(roles);
+      this.unitOptions.set(units);
     } catch (e) {
       this.subError.set(this.errorMessage(e, 'Could not load subcases.'));
     } finally {
       this.loadingSubs.set(false);
+    }
+  }
+
+  private async loadUnitOptions(): Promise<void> {
+    try {
+      this.unitOptions.set(await firstValueFrom(this.api.get<UnitOption[]>('/v1/admin/case-types/unit-options')));
+    } catch (e) {
+      this.dialogError.set(this.errorMessage(e, 'Could not load organization units.'));
     }
   }
 

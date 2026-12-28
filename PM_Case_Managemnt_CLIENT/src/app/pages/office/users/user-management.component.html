@@ -1,4 +1,4 @@
-<div class="page">
+<div class="page budget-page">
   @if (canManageUsers) {
     <header class="page-heading page-heading-actions">
       <app-button type="button" (click)="openCreate()">
@@ -8,78 +8,316 @@
     </header>
   }
 
-  @if (error()) {
-    <app-alert type="error">{{ error() }}</app-alert>
-  }
-  @if (success()) {
-    <app-alert type="success">{{ success() }}</app-alert>
-  }
+  <div aria-live="polite">
+    @if (error()) {
+      <app-alert type="error">{{ error() }}</app-alert>
+    }
+    @if (success()) {
+      <app-alert type="success">{{ success() }}</app-alert>
+    }
+  </div>
 
-  @if (formOpen()) {
-    <section class="panel editor" aria-labelledby="editor-title">
-      <div class="panel-heading">
-        <div class="heading-with-icon">
-          <span [class]="'icon-tile ' + (editingId() ? 'tone-violet' : 'tone-blue')" aria-hidden="true">
-            <app-icon [name]="editingId() ? 'edit' : 'user-plus'" />
-          </span>
-          <div>
-            <p class="eyebrow">{{ editingId() ? 'Account details' : 'New account' }}</p>
-            <h2 id="editor-title">{{ editingId() ? 'Edit employee' : 'Add employee' }}</h2>
-          </div>
+  <section class="panel">
+    <div class="list-heading">
+      <div class="heading-with-icon">
+        <span class="icon-tile tone-teal" aria-hidden="true"><app-icon name="users" /></span>
+        <div>
+          <h2>Staff directory</h2>
+          @if (result(); as page) {
+            <p>{{ page.totalCount }} {{ page.totalCount === 1 ? 'employee' : 'employees' }}{{ filtered() ? ' found' : '' }}</p>
+          }
         </div>
-        <button class="close-button" type="button" aria-label="Close form" (click)="closeForm()">
-          <app-icon name="close" />
-        </button>
       </div>
+      <div class="um-filters" role="search">
+        <div class="search-box um-search">
+          <app-icon name="search" />
+          <input
+            #term
+            class="input"
+            type="search"
+            placeholder="Search name, username, phone"
+            aria-label="Search employees"
+            [attr.maxlength]="limits.search"
+            (input)="searchAsYouType(term.value)"
+          />
+        </div>
+        @if (units().length > 1) {
+          <select
+            class="input um-filter"
+            aria-label="Organization unit"
+            [value]="filters().orgUnitId"
+            (change)="setFilter({ orgUnitId: $any($event.target).value })"
+          >
+            <option value="">All units</option>
+            @for (g of unitGroups(); track g.parentName) {
+              @if (g.parentName) {
+                <optgroup [label]="g.parentName">
+                  @for (u of g.units; track u.id) {
+                    <option [value]="u.id">{{ u.name }}</option>
+                  }
+                </optgroup>
+              } @else {
+                @for (u of g.units; track u.id) {
+                  <option [value]="u.id">{{ u.name }}</option>
+                }
+              }
+            }
+          </select>
+        }
+        <select
+          class="input um-filter um-filter-status"
+          aria-label="Status"
+          [value]="filters().status"
+          (change)="setFilter({ status: $any($event.target).value })"
+        >
+          <option value="">All statuses</option>
+          @for (s of statuses; track s) {
+            <option [value]="s">{{ s }}</option>
+          }
+        </select>
+      </div>
+    </div>
 
-      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-        <div class="form-grid">
+    <div class="table-wrap budget-table-wrap" [attr.aria-busy]="loading()">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Employee</th>
+            <th scope="col">Organization unit</th>
+            <th scope="col">Phone</th>
+            <th scope="col">Status</th>
+            <th scope="col">Last sign-in</th>
+            @if (canManageUsers) {
+              <th scope="col" class="actions"><span class="sr-only">Actions</span></th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading() && !result()) {
+            @for (row of skeletonRows; track row) {
+              <tr aria-hidden="true">
+                <td>
+                  <div class="employee-cell">
+                    <span class="skeleton avatar-skel"></span>
+                    <div class="skeleton-lines">
+                      <span class="skeleton skeleton-line line-name"></span>
+                      <span class="skeleton skeleton-line line-meta"></span>
+                    </div>
+                  </div>
+                </td>
+                <td><span class="skeleton skeleton-line line-unit"></span></td>
+                <td><span class="skeleton skeleton-line line-meta"></span></td>
+                <td><span class="skeleton skeleton-line line-status"></span></td>
+                <td><span class="skeleton skeleton-line line-date"></span></td>
+                @if (canManageUsers) {
+                  <td class="actions"><span class="skeleton skeleton-line line-actions"></span></td>
+                }
+              </tr>
+            }
+          } @else {
+            @for (user of result()?.items; track user.id) {
+              <tr>
+                <td>
+                  <div class="employee-cell">
+                    <span class="avatar" aria-hidden="true">{{ initials(user.fullName) }}</span>
+                    <div class="employee-copy">
+                      <span class="employee-name">{{ user.fullName }}</span>
+                      <span class="employee-meta">
+                        @if (user.positionName) {
+                          <span class="employee-position">{{ user.positionName }}</span> ·
+                        }
+                        &#64;{{ user.username }}
+                      </span>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <span class="unit-cell"><app-icon name="building" />{{ user.orgUnitName }}</span>
+                </td>
+                <td>
+                  @if (user.phoneNumber) {
+                    <a class="phone-cell" [href]="'tel:' + user.phoneNumber">{{ user.phoneNumber }}</a>
+                  } @else {
+                    <span class="muted-cell">—</span>
+                  }
+                </td>
+                <td>
+                  <div class="status-stack">
+                    <span [class]="'status status-' + user.status.toLowerCase()">
+                      <span class="status-dot"></span>{{ user.status }}
+                    </span>
+                    @if (user.isLockedOut) {
+                      <span class="status status-locked" title="Too many failed sign-ins"><app-icon name="lock" />Locked out</span>
+                    }
+                  </div>
+                </td>
+                <td>
+                  <span class="date-cell">
+                    <app-icon name="calendar" />
+                    {{ user.lastLoginAt ? (user.lastLoginAt | date: 'mediumDate') : 'Never' }}
+                  </span>
+                </td>
+                @if (canManageUsers) {
+                  <td class="actions">
+                    <div class="budget-menu-wrap" (click)="$event.stopPropagation()">
+                      <button
+                        type="button"
+                        class="budget-kebab"
+                        [class.open]="openMenuId() === user.id"
+                        [attr.aria-label]="'Actions for ' + user.fullName"
+                        aria-haspopup="menu"
+                        [attr.aria-expanded]="openMenuId() === user.id"
+                        (click)="toggleMenu(user.id)"
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                          <circle cx="12" cy="5" r="1.75" />
+                          <circle cx="12" cy="12" r="1.75" />
+                          <circle cx="12" cy="19" r="1.75" />
+                        </svg>
+                      </button>
+
+                      @if (openMenuId() === user.id) {
+                        <div class="budget-menu" role="menu">
+                          <button type="button" role="menuitem" class="budget-menu-item" (click)="openEdit(user)">
+                            <app-icon name="edit" aria-hidden="true" />
+                            Edit
+                          </button>
+                          @if (user.id !== auth.user()?.id) {
+                            <button type="button" role="menuitem" class="budget-menu-item" (click)="openReset(user)">
+                              <app-icon name="key" aria-hidden="true" />
+                              Reset password
+                            </button>
+                            @if (user.isLockedOut) {
+                              <button type="button" role="menuitem" class="budget-menu-item is-accent" (click)="unlock(user)">
+                                <app-icon name="unlock" aria-hidden="true" />
+                                Clear lockout
+                              </button>
+                            }
+                            @if (user.status === userStatus.Active) {
+                              <button type="button" role="menuitem" class="budget-menu-item" (click)="setStatus(user, userStatus.Inactive)">
+                                <app-icon name="ban" aria-hidden="true" />
+                                Deactivate
+                              </button>
+                              <button type="button" role="menuitem" class="budget-menu-item is-danger" (click)="setStatus(user, userStatus.Locked)">
+                                <app-icon name="lock" aria-hidden="true" />
+                                Lock
+                              </button>
+                            } @else {
+                              <button type="button" role="menuitem" class="budget-menu-item is-accent" (click)="setStatus(user, userStatus.Active)">
+                                <app-icon [name]="user.status === userStatus.Locked ? 'unlock' : 'user-check'" aria-hidden="true" />
+                                {{ user.status === userStatus.Locked ? 'Unlock' : 'Activate' }}
+                              </button>
+                            }
+                          }
+                        </div>
+                      }
+                    </div>
+                  </td>
+                }
+              </tr>
+            } @empty {
+              <tr>
+                <td class="empty-row" [attr.colspan]="canManageUsers ? 6 : 5">
+                  <div class="empty-state">
+                    <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="inbox" /></span>
+                    <strong>{{ filtered() ? 'No matching employees' : 'No employees yet' }}</strong>
+                    @if (filtered()) {
+                      <button type="button" class="text-action" (click)="clearFilters(term)">Clear filters</button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (result(); as page) {
+      <app-pagination [page]="page.page" [pageSize]="page.pageSize" [totalCount]="page.totalCount" (pageChange)="goTo($event)" />
+    }
+  </section>
+
+  <!-- Add / Edit employee -->
+  <dialog #editorDialog class="budget-dialog um-dialog" aria-labelledby="um-dialog-title" (close)="dialogError.set(null)">
+    <div class="budget-dialog-head">
+      <div class="budget-dialog-title">
+        <span [class]="'icon-tile ' + (editingId() ? 'tone-violet' : 'tone-blue')" aria-hidden="true">
+          <app-icon [name]="editingId() ? 'edit' : 'user-plus'" />
+        </span>
+        <h2 id="um-dialog-title">{{ editingId() ? 'Edit employee' : 'Add employee' }}</h2>
+      </div>
+      <button class="close-button" type="button" aria-label="Close" (click)="closeEditor()">
+        <app-icon name="close" />
+      </button>
+    </div>
+
+    @if (dialogError()) {
+      <div class="budget-dialog-alert">
+        <app-alert type="error">{{ dialogError() }}</app-alert>
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate [attr.aria-busy]="loadingEmployee()">
+      <div class="budget-dialog-body um-body">
+        <div class="um-grid">
           <app-form-field
             label="Full name"
             icon="id-card"
             formControlName="fullName"
             allow="name"
-            autocomplete="name"
+            autocomplete="off"
             [maxlength]="limits.name"
           />
           <app-form-field
             label="Username"
             icon="hash"
             formControlName="username"
-            autocomplete="username"
+            autocomplete="off"
             [maxlength]="limits.username"
             [readonly]="!!editingId()"
             patternMessage="Use letters, numbers, dots, underscores, @, or hyphens."
-            hint="Used to sign in to the staff portal."
+          />
+          <app-form-field
+            label="Phone (optional)"
+            icon="phone"
+            type="tel"
+            formControlName="phoneNumber"
+            allow="phone"
+            autocomplete="off"
+            [placeholder]="examples.phoneNumber"
+            [maxlength]="limits.mobileInput"
           />
           <app-form-field
             label="Email (optional)"
             icon="mail"
             type="email"
             formControlName="email"
-            autocomplete="email"
+            autocomplete="off"
             [maxlength]="limits.email"
           />
-          @if (!editingId()) {
-            <app-form-field
-              label="Temporary password"
-              icon="lock"
-              type="password"
-              formControlName="password"
-              autocomplete="new-password"
-              [minlength]="limits.passwordMin"
-              [maxlength]="limits.passwordMax"
-              [hint]="'At least ' + limits.passwordMin + ' characters. The password is never sent as plain text.'"
-            />
-          }
-          <label class="field org-field">
+
+          <label class="field">
             <span class="field-label">Organization unit</span>
             <div class="select-wrap">
               <app-icon name="building" />
-              <select class="input" formControlName="orgUnitId">
-                <option value="" disabled>Select an organization unit</option>
-                @for (unit of units(); track unit.id) {
-                  <option [value]="unit.id">{{ unit.name }} · {{ unit.unitType }}</option>
+              <select
+                class="input"
+                formControlName="orgUnitId"
+                [class.invalid]="form.controls.orgUnitId.touched && form.controls.orgUnitId.invalid"
+              >
+                <option value="" disabled>{{ loadingOptions() ? 'Loading…' : 'Select a unit' }}</option>
+                @for (g of unitGroups(); track g.parentName) {
+                  @if (g.parentName) {
+                    <optgroup [label]="g.parentName">
+                      @for (u of g.units; track u.id) {
+                        <option [value]="u.id">{{ u.name }}</option>
+                      }
+                    </optgroup>
+                  } @else {
+                    @for (u of g.units; track u.id) {
+                      <option [value]="u.id">{{ u.name }}</option>
+                    }
+                  }
                 }
               </select>
             </div>
@@ -90,15 +328,67 @@
               </p>
             }
           </label>
+
+          <label class="field">
+            <span class="field-label">Position <span class="optional">(optional)</span></span>
+            <div class="select-wrap">
+              <app-icon name="briefcase" />
+              <select class="input" formControlName="positionId">
+                <option value="">
+                  {{ !selectedOrgUnit() ? 'Select a unit first' : compatiblePositions().length ? 'None' : 'No ' + selectedOrgUnit()!.unitType + ' positions' }}
+                </option>
+                @for (p of compatiblePositions(); track p.id) {
+                  <option [value]="p.id">{{ p.name }}{{ p.isActive ? '' : ' (inactive)' }}</option>
+                }
+              </select>
+            </div>
+          </label>
+
+          @if (!editingId()) {
+            <div class="field">
+              <label class="field-label" for="um-password">Temporary password</label>
+              <div class="um-password">
+                <input
+                  id="um-password"
+                  class="input"
+                  type="text"
+                  formControlName="password"
+                  autocomplete="off"
+                  spellcheck="false"
+                  aria-required="true"
+                  [attr.maxlength]="limits.passwordMax"
+                  [class.invalid]="passwordError(form.controls.password)"
+                />
+                <button type="button" class="um-icon-button" title="Generate another" aria-label="Generate another password" (click)="regenerate(form.controls.password)">
+                  <app-icon name="refresh" />
+                </button>
+                <button
+                  type="button"
+                  class="um-icon-button"
+                  [class.done]="copied()"
+                  [title]="copied() ? 'Copied' : 'Copy'"
+                  [attr.aria-label]="copied() ? 'Copied' : 'Copy password'"
+                  (click)="copy(form.controls.password.value)"
+                >
+                  <app-icon [name]="copied() ? 'check' : 'copy'" />
+                </button>
+              </div>
+              @if (passwordError(form.controls.password); as message) {
+                <p class="field-error" role="alert">
+                  <app-icon name="alert-circle" />
+                  <span>{{ message }}</span>
+                </p>
+              }
+            </div>
+          }
         </div>
 
         <fieldset class="role-fieldset" [disabled]="editingSelf() || loadingOptions()">
           <legend>
-            <span class="legend-title"><app-icon name="shield-check" /> Assigned roles</span>
+            <span class="legend-title"><app-icon name="shield-check" /> Roles</span>
             @if (selectedOrgUnit(); as unit) {
               <span class="count-chip">{{ unit.unitType }}</span>
             }
-            <span class="count-chip">{{ selectedRoles().length }} selected</span>
           </legend>
           <div class="role-options">
             @for (role of compatibleRoles(); track role.id) {
@@ -116,204 +406,101 @@
                 @if (loadingOptions()) {
                   Loading roles…
                 } @else if (selectedOrgUnit(); as unit) {
-                  No roles configured for {{ unit.unitType }}. <a routerLink="/office/roles">Create one</a>.
+                  No roles for {{ unit.unitType }} units. <a routerLink="/office/roles">Create one</a>.
                 } @else {
                   Select an organization unit first.
                 }
               </p>
             }
           </div>
+          @if (rolesTouched() && !selectedRoles().length && compatibleRoles().length) {
+            <p class="field-error" role="alert">
+              <app-icon name="alert-circle" />
+              <span>Select at least one role.</span>
+            </p>
+          }
         </fieldset>
-
-        <div class="form-actions">
-          <app-button variant="outline" (click)="closeForm()">Cancel</app-button>
-          <app-button type="submit" [loading]="saving()" [disabled]="loadingOptions()">
-            <app-icon name="save" />
-            {{ editingId() ? 'Save changes' : 'Create account' }}
-          </app-button>
-        </div>
-      </form>
-    </section>
-  }
-
-  @if (resetting(); as user) {
-    <section class="panel editor" aria-labelledby="reset-title">
-      <div class="panel-heading">
-        <div class="heading-with-icon">
-          <span class="icon-tile tone-amber" aria-hidden="true"><app-icon name="key" /></span>
-          <div>
-            <p class="eyebrow">Reset password</p>
-            <h2 id="reset-title">{{ user.fullName }}</h2>
-          </div>
-        </div>
-        <button class="close-button" type="button" aria-label="Close reset form" (click)="resetting.set(null)">
-          <app-icon name="close" />
-        </button>
       </div>
-      <form (submit)="$event.preventDefault(); confirmReset()" novalidate>
-        <app-form-field
-          label="Temporary password"
-          icon="lock"
-          type="password"
-          [formControl]="resetPassword"
-          autocomplete="new-password"
-          [minlength]="limits.passwordMin"
-          [maxlength]="limits.passwordMax"
-          hint="Their current sessions end, and they must choose a new password at next sign-in."
-        />
-        <div class="form-actions">
-          <app-button variant="outline" (click)="resetting.set(null)">Cancel</app-button>
-          <app-button type="submit" [loading]="saving()">
-            <app-icon name="key" />
-            Reset password
-          </app-button>
-        </div>
-      </form>
-    </section>
-  }
 
-  <section class="panel">
-    <div class="list-heading">
-      <div class="heading-with-icon">
-        <span class="icon-tile tone-teal" aria-hidden="true"><app-icon name="users" /></span>
-        <div>
-          <h2>Staff directory</h2>
-          @if (result(); as page) {
-            <p>{{ page.totalCount }} {{ page.totalCount === 1 ? 'employee' : 'employees' }} in your scope</p>
-          }
-        </div>
+      <div class="budget-dialog-foot">
+        <app-button variant="outline" (click)="closeEditor()">Cancel</app-button>
+        <app-button type="submit" [loading]="saving()" [disabled]="loadingOptions() || loadingEmployee()">
+          <app-icon name="save" />
+          {{ editingId() ? 'Save' : 'Create account' }}
+        </app-button>
       </div>
-      <form class="search-form" role="search" (submit)="$event.preventDefault(); search(term.value)">
-        <div class="search-box">
-          <app-icon name="search" />
-          <label class="sr-only" for="employee-search">Search employees</label>
-          <input
-            #term
-            id="employee-search"
-            class="input"
-            type="search"
-            placeholder="Search employees"
-            [attr.maxlength]="limits.search"
-          />
-        </div>
-        <button class="secondary-button" type="submit">Search</button>
-      </form>
+    </form>
+  </dialog>
+
+  <!-- Reset password -->
+  <dialog #resetDialog class="budget-dialog um-reset-dialog" aria-labelledby="um-reset-title" (close)="dialogError.set(null)">
+    <div class="budget-dialog-head">
+      <div class="budget-dialog-title">
+        <span class="icon-tile tone-amber" aria-hidden="true"><app-icon name="key" /></span>
+        <h2 id="um-reset-title">Reset password · {{ resetting()?.fullName }}</h2>
+      </div>
+      <button class="close-button" type="button" aria-label="Close" (click)="closeReset()">
+        <app-icon name="close" />
+      </button>
     </div>
 
-    <div class="table-wrap" [attr.aria-busy]="loading()">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Employee</th>
-            <th scope="col">Organization unit</th>
-            <th scope="col">Status</th>
-            <th scope="col">Last sign-in</th>
-            @if (canManageUsers) {
-              <th scope="col" class="actions">Actions</th>
-            }
-          </tr>
-        </thead>
-        <tbody>
-          @if (loading()) {
-            @for (row of skeletonRows; track row) {
-              <tr aria-hidden="true">
-                <td>
-                  <div class="employee-cell">
-                    <span class="skeleton avatar-skel"></span>
-                    <div class="skeleton-lines">
-                      <span class="skeleton skeleton-line line-name"></span>
-                      <span class="skeleton skeleton-line line-meta"></span>
-                    </div>
-                  </div>
-                </td>
-                <td><span class="skeleton skeleton-line line-unit"></span></td>
-                <td><span class="skeleton skeleton-line line-status"></span></td>
-                <td><span class="skeleton skeleton-line line-date"></span></td>
-                @if (canManageUsers) {
-                  <td class="actions"><span class="skeleton skeleton-line line-actions"></span></td>
-                }
-              </tr>
-            }
-          } @else {
-            @for (user of result()?.items; track user.id) {
-              <tr>
-                <td>
-                  <div class="employee-cell">
-                    <span class="avatar" aria-hidden="true">{{ initials(user.fullName) }}</span>
-                    <div class="employee-copy">
-                      <span class="employee-name">{{ user.fullName }}</span>
-                      <span class="employee-meta">&#64;{{ user.username }}@if (user.email) { · {{ user.email }} }</span>
-                    </div>
-                  </div>
-                </td>
-                <td>
-                  <span class="unit-cell"><app-icon name="building" />{{ user.orgUnitName }}</span>
-                </td>
-                <td>
-                  <div class="status-stack">
-                    <span [class]="'status status-' + user.status.toLowerCase()">
-                      <span class="status-dot"></span>{{ user.status }}
-                    </span>
-                    @if (user.isLockedOut) {
-                      <span class="status status-locked"><app-icon name="lock" />Too many attempts</span>
-                    }
-                  </div>
-                </td>
-                <td>
-                  <span class="date-cell">
-                    <app-icon name="calendar" />
-                    {{ user.lastLoginAt ? (user.lastLoginAt | date: 'mediumDate') : 'Never' }}
-                  </span>
-                </td>
-                @if (canManageUsers) {
-                  <td class="actions">
-                    <div class="row-actions">
-                      <button class="table-action" type="button" (click)="openEdit(user)">
-                        <app-icon name="edit" />Edit
-                      </button>
-                      @if (user.id !== auth.user()?.id) {
-                        <button class="table-action" type="button" (click)="openReset(user)">
-                          <app-icon name="key" />Reset password
-                        </button>
-                        @if (user.isLockedOut) {
-                          <button class="table-action" type="button" (click)="unlock(user)">
-                            <app-icon name="unlock" />Clear lockout
-                          </button>
-                        }
-                        @if (user.status === userStatus.Active) {
-                          <button class="table-action" type="button" (click)="setStatus(user, userStatus.Inactive)">
-                            <app-icon name="ban" />Deactivate
-                          </button>
-                          <button class="table-action table-action-danger" type="button" (click)="setStatus(user, userStatus.Locked)">
-                            <app-icon name="lock" />Lock
-                          </button>
-                        } @else {
-                          <button class="table-action" type="button" (click)="setStatus(user, userStatus.Active)">
-                            <app-icon [name]="user.status === userStatus.Locked ? 'unlock' : 'user-check'" />
-                            {{ user.status === userStatus.Locked ? 'Unlock' : 'Activate' }}
-                          </button>
-                        }
-                      }
-                    </div>
-                  </td>
-                }
-              </tr>
-            } @empty {
-              <tr>
-                <td class="empty-row" [attr.colspan]="canManageUsers ? 5 : 4">
-                  <div class="empty-state">
-                    <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="inbox" /></span>
-                    <strong>{{ request().search ? 'No matching employees' : 'No employees yet' }}</strong>
-                  </div>
-                </td>
-              </tr>
-            }
-          }
-        </tbody>
-      </table>
-    </div>
-    @if (result(); as page) {
-      <app-pagination [page]="page.page" [pageSize]="page.pageSize" [totalCount]="page.totalCount" (pageChange)="goTo($event)" />
+    @if (dialogError()) {
+      <div class="budget-dialog-alert">
+        <app-alert type="error">{{ dialogError() }}</app-alert>
+      </div>
     }
-  </section>
+
+    <form (submit)="$event.preventDefault(); confirmReset()" novalidate>
+      <div class="budget-dialog-body">
+        <div class="field">
+          <label class="field-label" for="um-reset-password">Temporary password</label>
+          <div class="um-password">
+            <input
+              id="um-reset-password"
+              class="input"
+              type="text"
+              [formControl]="resetPassword"
+              autocomplete="off"
+              spellcheck="false"
+              aria-required="true"
+              [attr.maxlength]="limits.passwordMax"
+              [class.invalid]="passwordError(resetPassword)"
+            />
+            <button
+              type="button"
+              class="um-icon-button"
+              title="Generate another"
+              aria-label="Generate another password"
+              (click)="regenerate(resetPassword)"
+            >
+              <app-icon name="refresh" />
+            </button>
+            <button
+              type="button"
+              class="um-icon-button"
+              [class.done]="copied()"
+              [title]="copied() ? 'Copied' : 'Copy'"
+              [attr.aria-label]="copied() ? 'Copied' : 'Copy password'"
+              (click)="copy(resetPassword.value)"
+            >
+              <app-icon [name]="copied() ? 'check' : 'copy'" />
+            </button>
+          </div>
+          @if (passwordError(resetPassword); as message) {
+            <p class="field-error" role="alert">
+              <app-icon name="alert-circle" />
+              <span>{{ message }}</span>
+            </p>
+          }
+        </div>
+      </div>
+      <div class="budget-dialog-foot">
+        <app-button variant="outline" (click)="closeReset()">Cancel</app-button>
+        <app-button type="submit" [loading]="saving()">
+          <app-icon name="key" />
+          Reset password
+        </app-button>
+      </div>
+    </form>
+  </dialog>
 </div>

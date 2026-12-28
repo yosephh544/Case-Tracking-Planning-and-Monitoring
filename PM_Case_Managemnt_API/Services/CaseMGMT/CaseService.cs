@@ -19,7 +19,8 @@ public sealed class CaseService(
     CaseTypeAdministrationService caseTypes,
     CaseQueueService queue,
     FileStorage storage,
-    SmsNotifier sms)
+    SmsNotifier sms,
+    CaseAssignmentService assignment)
 {
     // shortcut: CaseRecord has no OrgUnitId yet; add org-subtree scope filtering once routing/assignment is modeled.
     public Task<PagedResult<CaseListItemDto>> ListAsync(CaseQuery query, CancellationToken ct)
@@ -98,6 +99,7 @@ public sealed class CaseService(
                 CaseTypeName = c.CaseType != null ? c.CaseType.Name : null,
                 OrgUnitName = c.OrgUnit != null ? c.OrgUnit.Name : null,
                 c.CaseTypeId,
+                c.ServiceAreaId,
                 c.ClosedAt,
                 c.ClosedByUserName,
                 c.RowVersion,
@@ -115,12 +117,15 @@ public sealed class CaseService(
             {
                 s.Id, s.Name, s.Order, s.ExecutionMode, s.OrgUnitType,
                 OrgUnitName = s.OrgUnit != null ? s.OrgUnit.Name : null,
-                s.Status, s.SlaMinutes, s.StartedAt, s.CompletedAt, s.WaitingMinutes, s.WaitingSince, s.AssignedUserName, s.RowVersion,
+                s.Status, s.SlaMinutes, s.StartedAt, s.CompletedAt, s.WaitingMinutes, s.WaitingSince, s.AssignedUserName, s.AssignedUserId, s.AssignedAt, s.RowVersion,
             })
             .ToListAsync(ct);
+        var canReassign = currentUser.HasPermission(Permissions.CaseReassign);
         var subcases = subcaseRows.Select(s => new CaseSubcaseDto(
                 s.Id, s.Name, s.Order, s.ExecutionMode, s.OrgUnitType, s.OrgUnitName, s.Status, s.SlaMinutes,
                 s.StartedAt, s.CompletedAt, s.WaitingMinutes, s.WaitingSince, s.AssignedUserName,
+                s.AssignedUserId, s.AssignedAt,
+                canReassign && s.Status is SubcaseStatus.Open or SubcaseStatus.InProgress or SubcaseStatus.Returned,
                 actionable.Contains(s.Id) ? CaseWorkflowService.AllowedActions(s.Status) : [],
                 s.RowVersion))
             .ToList();
@@ -139,6 +144,10 @@ public sealed class CaseService(
                 a.RequiredFile != null ? a.RequiredFile.Name : null, a.CreatedAt))
             .ToListAsync(ct);
 
+        var location = detail.ServiceAreaId is { } areaId
+            ? new ServiceAreaTree(await db.ServiceAreas.AsNoTracking().ToListAsync(ct)).Label(areaId)
+            : null;
+
         var slots = await DocumentSlotsAsync(id, detail.CaseTypeId, ct);
         var documents = slots.Values
             .OrderByDescending(x => x.RequiredAtRegistration).ThenBy(x => x.File.Name)
@@ -150,7 +159,7 @@ public sealed class CaseService(
         return new CaseDetailDto(
             detail.Id, detail.CaseNumber, detail.Title, detail.Source, detail.Status,
             detail.ClientName, detail.ClientNationalId, detail.ClientPhoneNumber, detail.ClientLanguage,
-            detail.CreatedAt, detail.UpdatedAt, detail.DueAt, detail.CaseTypeName, detail.OrgUnitName,
+            detail.CreatedAt, detail.UpdatedAt, detail.DueAt, detail.CaseTypeName, detail.OrgUnitName, location,
             subcases, attachments, documents, history, CanUploadDocuments(detail.Status),
             currentUser.HasPermission(Permissions.CaseCreate) && CanEditApplicant(detail.Status),
             CanCloseCase() && detail.Status == CaseStatus.Approved,
@@ -336,7 +345,16 @@ public sealed class CaseService(
                         .ToArray()
                     : []))
             .ToList();
-        return new CaseIntakeCatalogDto(catalog.ActiveBudgetYearName, items);
+
+        var areas = new ServiceAreaTree(await db.ServiceAreas.AsNoTracking().ToListAsync(ct));
+        var unitNames = await db.OrgUnits.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Name, ct);
+        var locations = areas.All
+            .Where(a => areas.IsSelectable(a.Id))
+            .Select(a => new IntakeLocationDto(
+                a.Id, a.ParentId, a.Name, areas.Label(a.Id),
+                areas.ServingUnitId(a.Id) is { } unitId ? unitNames.GetValueOrDefault(unitId) : null))
+            .ToList();
+        return new CaseIntakeCatalogDto(catalog.ActiveBudgetYearName, items, locations);
     }
 
     public async Task<CreatedCaseDto> CreateAsync(CreateCaseForm form, IFormFileCollection files, CancellationToken ct)
@@ -476,6 +494,21 @@ public sealed class CaseService(
         var homeUnit = userId is null ? null : await db.Users.AsNoTracking()
             .Where(u => u.Id == userId).Select(u => u.OrgUnit).FirstOrDefaultAsync(ct);
         var units = await db.OrgUnits.AsNoTracking().ToListAsync(ct);
+        var unitsById = units.ToDictionary(u => u.Id);
+
+        // The applicant's service area decides which branch works the case. Without one (internal
+        // requests, or before any areas are configured) the registrar's own unit does.
+        var areas = new ServiceAreaTree(await db.ServiceAreas.AsNoTracking().ToListAsync(ct));
+        OrgUnit? servingUnit = null;
+        if (request.ServiceAreaId is { } areaId)
+        {
+            if (!areas.IsSelectable(areaId))
+                throw new AppException("The selected location is not active. Select another location.");
+            servingUnit = areas.ServingUnitId(areaId) is { } servingId ? unitsById.GetValueOrDefault(servingId) : null;
+        }
+        else if (request.Source == CaseSource.External && areas.All.Any(a => areas.IsSelectable(a.Id)))
+            throw new AppException("Select the applicant's location.");
+        var anchor = servingUnit ?? homeUnit;
 
         var caseNumber = await caseTypes.ReserveCaseNumberAsync(caseType, ct);
         var record = new CaseRecord
@@ -487,6 +520,7 @@ public sealed class CaseService(
             Status = CaseStatus.Submitted,
             OrgUnitId = homeUnit?.Id,
             RegisteredByUserId = userId,
+            ServiceAreaId = request.ServiceAreaId,
         };
         if (applicant is { } a)
             record.Client = await UpsertClientAsync(a.NationalId, a.FullName, a.PhoneNumber, request.Language, ct);
@@ -500,6 +534,7 @@ public sealed class CaseService(
                 Order = d.Order,
                 ExecutionMode = d.ExecutionMode,
                 OrgUnitType = d.OrgUnitType,
+                OrgUnitId = d.OrgUnitId,
                 RoleId = d.RoleId,
                 SlaMinutes = d.SlaMinutes,
                 FeeAmount = d.FeeAmount ?? 0,
@@ -510,13 +545,20 @@ public sealed class CaseService(
                 Order = 1,
                 ExecutionMode = ExecutionMode.Sequential,
                 OrgUnitType = caseType.OrgUnitType!.Value,
+                OrgUnitId = caseType.OrgUnitId,
                 SlaMinutes = caseType.SlaMinutes,
             }];
 
+        // A stage keeps the exact unit its configuration names, while that unit still has the stage's type
+        // (an org unit's type can be edited later); otherwise the unit is found from the org tree, starting
+        // at the unit serving the applicant's location.
         var firstOrder = stages.Min(s => s.Order);
         foreach (var stage in stages)
         {
-            stage.OrgUnitId = ResolveUnit(stage.OrgUnitType, homeUnit, units)?.Id;
+            var configured = stage.OrgUnitId is { } unitId && unitsById.TryGetValue(unitId, out var unit) && unit.UnitType == stage.OrgUnitType
+                ? unit
+                : null;
+            stage.OrgUnitId = (configured ?? ResolveUnit(stage.OrgUnitType, anchor, units))?.Id;
             // The first step opens for its unit; its clock starts only when an employee takes it (Start).
             if (stage.Order == firstOrder) stage.Status = SubcaseStatus.Open;
         }
@@ -524,6 +566,8 @@ public sealed class CaseService(
         // No due date yet: it is projected once work is assigned (see CaseWorkflowService).
 
         db.Cases.Add(record);
+        // The first step goes straight to the least busy employee of its unit.
+        await assignment.AssignAsync(stages.Where(st => st.Status == SubcaseStatus.Open), ct);
         return (new CreatedCaseDto(record.Id, record.CaseNumber), record);
     }
 
@@ -545,22 +589,22 @@ public sealed class CaseService(
         return client;
     }
 
-    // Picks the unit that handles a stage: the nearest unit of the required type above (or at) the
-    // registrar's unit, else the only such unit below it, else the only such unit in the organization.
-    // Null leaves the stage unassigned for a supervisor to route.
-    private static OrgUnit? ResolveUnit(OrgUnitType type, OrgUnit? home, IReadOnlyList<OrgUnit> units)
+    // Picks the unit that handles a stage: the nearest unit of the required type at or above the starting
+    // unit (the one serving the applicant's location, else the registrar's), else the only such unit below
+    // it, else the only such unit in the organization. Null leaves the stage unassigned for a supervisor to route.
+    private static OrgUnit? ResolveUnit(OrgUnitType type, OrgUnit? start, IReadOnlyList<OrgUnit> units)
     {
-        if (home is not null)
+        if (start is not null)
         {
             var byId = units.ToDictionary(u => u.Id);
-            var lineage = home.Path.Split('/', StringSplitOptions.RemoveEmptyEntries)
+            var lineage = start.Path.Split('/', StringSplitOptions.RemoveEmptyEntries)
                 .Select(seg => Guid.TryParse(seg, out var g) ? g : Guid.Empty)
                 .Reverse();
             foreach (var id in lineage)
                 if (byId.TryGetValue(id, out var unit) && unit.UnitType == type)
                     return unit;
 
-            var below = units.Where(u => u.UnitType == type && u.Path.StartsWith(home.Path, StringComparison.Ordinal)).Take(2).ToList();
+            var below = units.Where(u => u.UnitType == type && u.Path.StartsWith(start.Path, StringComparison.Ordinal)).Take(2).ToList();
             if (below.Count == 1) return below[0];
         }
         var all = units.Where(u => u.UnitType == type).Take(2).ToList();

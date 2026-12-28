@@ -59,6 +59,49 @@ namespace PM_Case_Managemnt_API.Migrations
                     b.ToTable("Permissions");
                 });
 
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Auth.Position", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .UseCollation("Latin1_General_100_CI_AS");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UnitType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "UnitType", "Name")
+                        .IsUnique();
+
+                    b.ToTable("Positions");
+                });
+
             modelBuilder.Entity("PM_Case_Managemnt_API.Models.Auth.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -227,6 +270,14 @@ namespace PM_Case_Managemnt_API.Migrations
                         .HasColumnType("nvarchar(500)")
                         .UseCollation("Latin1_General_100_CI_AS");
 
+                    b.Property<string>("PhoneNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .UseCollation("Latin1_General_100_CI_AS");
+
+                    b.Property<Guid?>("PositionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -253,6 +304,8 @@ namespace PM_Case_Managemnt_API.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("OrgUnitId");
+
+                    b.HasIndex("PositionId");
 
                     b.HasIndex("Username")
                         .IsUnique();
@@ -430,6 +483,9 @@ namespace PM_Case_Managemnt_API.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
+                    b.Property<Guid?>("ServiceAreaId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Source")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -463,6 +519,8 @@ namespace PM_Case_Managemnt_API.Migrations
 
                     b.HasIndex("OrgUnitId");
 
+                    b.HasIndex("ServiceAreaId");
+
                     b.ToTable("Cases", (string)null);
                 });
 
@@ -471,6 +529,9 @@ namespace PM_Case_Managemnt_API.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("AssignedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<Guid?>("AssignedUserId")
                         .HasColumnType("uniqueidentifier");
@@ -657,6 +718,9 @@ namespace PM_Case_Managemnt_API.Migrations
                         .HasColumnType("nvarchar(150)")
                         .UseCollation("Latin1_General_100_CI_AS");
 
+                    b.Property<Guid?>("OrgUnitId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("OrgUnitType")
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
@@ -677,6 +741,8 @@ namespace PM_Case_Managemnt_API.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("OrgUnitId");
 
                     b.HasIndex("TenantId", "Code")
                         .IsUnique();
@@ -822,6 +888,54 @@ namespace PM_Case_Managemnt_API.Migrations
                     b.ToTable("RequiredFiles");
                 });
 
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.ServiceArea", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .UseCollation("Latin1_General_100_CI_AS");
+
+                    b.Property<Guid?>("OrgUnitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrgUnitId");
+
+                    b.HasIndex("ParentId");
+
+                    b.HasIndex("TenantId", "ParentId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("ServiceAreas");
+                });
+
             modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.SubcaseDefinition", b =>
                 {
                     b.Property<Guid>("Id")
@@ -854,6 +968,9 @@ namespace PM_Case_Managemnt_API.Migrations
                     b.Property<int>("Order")
                         .HasColumnType("int");
 
+                    b.Property<Guid?>("OrgUnitId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("OrgUnitType")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -878,6 +995,8 @@ namespace PM_Case_Managemnt_API.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("OrgUnitId");
 
                     b.HasIndex("RoleId");
 
@@ -1315,7 +1434,14 @@ namespace PM_Case_Managemnt_API.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("PM_Case_Managemnt_API.Models.Auth.Position", "Position")
+                        .WithMany()
+                        .HasForeignKey("PositionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("OrgUnit");
+
+                    b.Navigation("Position");
                 });
 
             modelBuilder.Entity("PM_Case_Managemnt_API.Models.Auth.UserRole", b =>
@@ -1399,11 +1525,18 @@ namespace PM_Case_Managemnt_API.Migrations
                         .HasForeignKey("OrgUnitId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("PM_Case_Managemnt_API.Models.Case.ServiceArea", "ServiceArea")
+                        .WithMany()
+                        .HasForeignKey("ServiceAreaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("CaseType");
 
                     b.Navigation("Client");
 
                     b.Navigation("OrgUnit");
+
+                    b.Navigation("ServiceArea");
                 });
 
             modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.CaseSubcase", b =>
@@ -1442,6 +1575,16 @@ namespace PM_Case_Managemnt_API.Migrations
                     b.Navigation("CaseSubcase");
                 });
 
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.CaseType", b =>
+                {
+                    b.HasOne("PM_Case_Managemnt_API.Models.Common.OrgUnit", "OrgUnit")
+                        .WithMany()
+                        .HasForeignKey("OrgUnitId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("OrgUnit");
+                });
+
             modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.CaseTypeRequiredFile", b =>
                 {
                     b.HasOne("PM_Case_Managemnt_API.Models.Case.CaseType", "CaseType")
@@ -1461,6 +1604,23 @@ namespace PM_Case_Managemnt_API.Migrations
                     b.Navigation("RequiredFile");
                 });
 
+            modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.ServiceArea", b =>
+                {
+                    b.HasOne("PM_Case_Managemnt_API.Models.Common.OrgUnit", "OrgUnit")
+                        .WithMany()
+                        .HasForeignKey("OrgUnitId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("PM_Case_Managemnt_API.Models.Case.ServiceArea", "Parent")
+                        .WithMany()
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("OrgUnit");
+
+                    b.Navigation("Parent");
+                });
+
             modelBuilder.Entity("PM_Case_Managemnt_API.Models.Case.SubcaseDefinition", b =>
                 {
                     b.HasOne("PM_Case_Managemnt_API.Models.Case.CaseType", "CaseType")
@@ -1469,12 +1629,19 @@ namespace PM_Case_Managemnt_API.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("PM_Case_Managemnt_API.Models.Common.OrgUnit", "OrgUnit")
+                        .WithMany()
+                        .HasForeignKey("OrgUnitId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("PM_Case_Managemnt_API.Models.Auth.Role", "Role")
                         .WithMany()
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("CaseType");
+
+                    b.Navigation("OrgUnit");
 
                     b.Navigation("Role");
                 });

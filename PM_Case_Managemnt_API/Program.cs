@@ -59,13 +59,16 @@ builder.Services.AddScoped<OfficeTokenValidator>();
 builder.Services.AddSingleton<CaseLookupLimiter>();
 builder.Services.AddScoped<PublicAccessService>();
 builder.Services.AddScoped<UserAdministrationService>();
+builder.Services.AddScoped<PositionAdministrationService>();
 builder.Services.AddScoped<RoleAdministrationService>();
 builder.Services.AddScoped<OrganizationAdministrationService>();
 builder.Services.AddScoped<SettingsAdministrationService>();
 builder.Services.AddScoped<CaseTypeAdministrationService>();
 builder.Services.AddScoped<RequiredFileAdministrationService>();
+builder.Services.AddScoped<ServiceAreaAdministrationService>();
 builder.Services.AddScoped<CaseService>();
 builder.Services.AddScoped<CaseQueueService>();
+builder.Services.AddScoped<CaseAssignmentService>();
 builder.Services.AddScoped<CaseWorkflowService>();
 
 builder.Services.AddOptions<SmsOptions>()

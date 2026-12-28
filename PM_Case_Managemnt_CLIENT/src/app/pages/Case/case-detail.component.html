@@ -70,9 +70,11 @@
                       </span>
                     </div>
                     <p class="cd-step-meta">
-                      <span>{{ s.orgUnitName ?? s.orgUnitType + ' · unassigned' }}</span>
+                      <span>{{ s.orgUnitName ?? s.orgUnitType }}</span>
                       @if (s.assignedUserName) {
-                        <span>{{ s.assignedUserName }}</span>
+                        <span class="cd-assignee"><app-icon name="user" aria-hidden="true" />{{ s.assignedUserName }}</span>
+                      } @else if (s.status === 'Open' || s.status === 'InProgress' || s.status === 'Returned') {
+                        <span class="cd-unassigned">Unassigned</span>
                       }
                       @if (t) {
                         <span class="cd-timer" [class.over]="t.over" [class.running]="t.running" [class.paused]="t.paused">
@@ -88,7 +90,7 @@
                         <span>{{ formatMinutes(s.slaMinutes) }} target</span>
                       }
                     </p>
-                    @if (s.allowedActions.length) {
+                    @if (s.allowedActions.length || s.canReassign) {
                       <div class="cd-step-actions">
                         @for (a of s.allowedActions; track a) {
                           <app-button
@@ -101,6 +103,12 @@
                           >
                             <app-icon [name]="actions.icon(a)" />
                             {{ actions.label(a) }}
+                          </app-button>
+                        }
+                        @if (s.canReassign) {
+                          <app-button type="button" size="sm" variant="outline" [disabled]="!!acting()" (click)="openReassign(c, s)">
+                            <app-icon name="user-check" />
+                            Reassign
                           </app-button>
                         }
                       </div>
@@ -171,6 +179,12 @@
               <div>
                 <dt>SMS language</dt>
                 <dd>{{ languageLabel[c.clientLanguage] }}</dd>
+              </div>
+            }
+            @if (c.serviceAreaName) {
+              <div>
+                <dt>Location</dt>
+                <dd>{{ c.serviceAreaName }}</dd>
               </div>
             }
             <div>
@@ -409,6 +423,65 @@
           </app-button>
         </div>
       </form>
+    </dialog>
+
+    <dialog #assignDialog class="budget-dialog cd-dialog" aria-labelledby="cd-assign-title" (close)="assigning.set(null)">
+      <div class="budget-dialog-head">
+        <div class="budget-dialog-title">
+          <span class="icon-tile tone-violet" aria-hidden="true"><app-icon name="user-check" /></span>
+          <h2 id="cd-assign-title">Reassign {{ assigning()?.name }}</h2>
+        </div>
+        <button class="close-button" type="button" aria-label="Close" (click)="closeReassign()">
+          <app-icon name="close" />
+        </button>
+      </div>
+
+      @if (assignError()) {
+        <div class="budget-dialog-alert">
+          <app-alert type="error">{{ assignError() }}</app-alert>
+        </div>
+      }
+
+      <div class="budget-dialog-body">
+        @if (assignees(); as list) {
+          <div class="cd-assign-list" role="radiogroup" aria-label="Assign to">
+            @for (p of list; track p.id) {
+              <label class="cd-assign-option" [class.selected]="assignChoice() === p.id">
+                <input type="radio" name="assignee" [value]="p.id" [checked]="assignChoice() === p.id" (change)="assignChoice.set(p.id)" />
+                <app-icon name="user" aria-hidden="true" />
+                <span class="cd-assign-name">{{ p.fullName }}</span>
+                @if (p.isCurrent) {
+                  <span class="badge">Current</span>
+                }
+                <span class="cd-assign-load">{{ p.openStages }} open</span>
+              </label>
+            } @empty {
+              <p class="cd-assign-empty">No employee in this unit has a role with Case decide.</p>
+            }
+            <label class="cd-assign-option" [class.selected]="assignChoice() === ''">
+              <input type="radio" name="assignee" value="" [checked]="assignChoice() === ''" (change)="assignChoice.set('')" />
+              <app-icon name="users" aria-hidden="true" />
+              <span class="cd-assign-name">Unit queue (unassigned)</span>
+            </label>
+          </div>
+        } @else {
+          <span class="skeleton skeleton-line budget-skel-lg"></span>
+          <span class="skeleton skeleton-line budget-skel-md"></span>
+        }
+      </div>
+
+      <div class="budget-dialog-foot">
+        <app-button variant="outline" (click)="closeReassign()">Cancel</app-button>
+        <app-button
+          type="button"
+          [loading]="savingAssign()"
+          [disabled]="!assignees() || assignChoice() === (assigning()?.assignedUserId ?? '')"
+          (click)="saveReassign()"
+        >
+          <app-icon name="save" aria-hidden="true" />
+          Save
+        </app-button>
+      </div>
     </dialog>
   </div>
   <app-file-viewer #viewer />

@@ -455,10 +455,28 @@
   color: var(--primary);
 }
 
-.cn-language {
+.cn-applicant-more {
   margin-top: 0.9rem;
 }
 
 .cn-language .cn-segmented {
   width: fit-content;
+}
+
+.cn-served-by {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+  margin: 0;
+}
+
+.cn-served-by > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.cn-served-by app-icon {
+  color: var(--accent);
+  font-size: 14px;
 }

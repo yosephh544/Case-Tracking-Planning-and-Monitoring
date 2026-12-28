@@ -37,6 +37,10 @@ public sealed class CaseTypesController(CaseTypeAdministrationService service) :
     public async Task<ActionResult<ApiResponse<IReadOnlyList<SubcaseRoleOptionDto>>>> RoleOptions(CancellationToken ct) =>
         ApiResponse<IReadOnlyList<SubcaseRoleOptionDto>>.Ok(await service.ListRoleOptionsAsync(ct));
 
+    [HttpGet("unit-options")]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<UnitOptionDto>>>> UnitOptions(CancellationToken ct) =>
+        ApiResponse<IReadOnlyList<UnitOptionDto>>.Ok(await service.ListUnitOptionsAsync(ct));
+
     [HttpGet("{caseTypeId:guid}/subcases")]
     public async Task<ActionResult<ApiResponse<IReadOnlyList<SubcaseDefinitionDto>>>> Subcases(Guid caseTypeId, CancellationToken ct) =>
         ApiResponse<IReadOnlyList<SubcaseDefinitionDto>>.Ok(await service.ListSubcasesAsync(caseTypeId, ct));

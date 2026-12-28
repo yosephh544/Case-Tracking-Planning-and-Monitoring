@@ -37,6 +37,7 @@ public sealed partial class CaseTypeAdministrationService(AppDbContext db)
 
         var yearToken = activeYear is null ? null : ExtractBudgetYearToken(activeYear.Name);
         var types = await db.CaseTypes.AsNoTracking()
+            .Include(t => t.OrgUnit)
             .OrderBy(t => t.Name)
             .ToListAsync(ct);
 
@@ -74,7 +75,7 @@ public sealed partial class CaseTypeAdministrationService(AppDbContext db)
             var nextNo = sequences.GetValueOrDefault(t.Id) + 1;
             var sample = yearToken is null ? null : FormatCaseNumber(yearToken, t.Code, nextNo);
             return new CaseTypeDto(
-                t.Id, t.Name, t.Code, t.IsActive, t.HasSubcases, t.OrgUnitType, t.SlaMinutes, nextNo, sample,
+                t.Id, t.Name, t.Code, t.IsActive, t.HasSubcases, t.OrgUnitType, t.OrgUnitId, t.OrgUnit?.Name, t.SlaMinutes, nextNo, sample,
                 subcaseCounts.GetValueOrDefault(t.Id),
                 TotalSla(t, slaByCaseType.GetValueOrDefault(t.Id)),
                 ParseLines(t.CustomerObligations),
@@ -91,6 +92,7 @@ public sealed partial class CaseTypeAdministrationService(AppDbContext db)
         await EnsureUniqueAsync(null, name, code, ct);
         var fileIds = await ValidateRequiredFileIdsAsync(request.RequiredFileIds, ct);
         var (unitType, slaMinutes) = ResolveHandling(request.HasSubcases, request.OrgUnitType, request.SlaMinutes);
+        var unit = unitType is { } type ? await ResolveUnitAsync(request.OrgUnitId, type, ct) : null;
 
         var entity = new CaseType
         {
@@ -100,6 +102,8 @@ public sealed partial class CaseTypeAdministrationService(AppDbContext db)
             IsActive = request.IsActive,
             HasSubcases = request.HasSubcases,
             OrgUnitType = unitType,
+            OrgUnitId = unit?.Id,
+            OrgUnit = unit,
             SlaMinutes = slaMinutes,
         };
         db.CaseTypes.Add(entity);
@@ -116,6 +120,7 @@ public sealed partial class CaseTypeAdministrationService(AppDbContext db)
         // null = leave links as they are (e.g. the activate/deactivate toggle doesn't send them)
         var fileIds = request.RequiredFileIds is null ? null : await ValidateRequiredFileIdsAsync(request.RequiredFileIds, ct);
         var (unitType, slaMinutes) = ResolveHandling(request.HasSubcases, request.OrgUnitType, request.SlaMinutes);
+        var unit = unitType is { } type ? await ResolveUnitAsync(request.OrgUnitId, type, ct) : null;
         if (!request.HasSubcases && entity.HasSubcases && await db.SubcaseDefinitions.AnyAsync(s => s.CaseTypeId == id, ct))
             throw new AppException("This case type still has subcases. Remove them first to handle it without subcases.", StatusCodes.Status409Conflict);
 
@@ -126,6 +131,8 @@ public sealed partial class CaseTypeAdministrationService(AppDbContext db)
         entity.IsActive = request.IsActive;
         entity.HasSubcases = request.HasSubcases;
         entity.OrgUnitType = unitType;
+        entity.OrgUnitId = unit?.Id;
+        entity.OrgUnit = unit;
         entity.SlaMinutes = slaMinutes;
         if (fileIds is not null) await SyncRequiredFilesAsync(entity.Id, fileIds, ct);
         await db.SaveChangesAsync(ct);
@@ -156,11 +163,18 @@ public sealed partial class CaseTypeAdministrationService(AppDbContext db)
             .Select(r => new SubcaseRoleOptionDto(r.Id, r.Name, r.OrgUnitType))
             .ToArrayAsync(ct);
 
+    public async Task<IReadOnlyList<UnitOptionDto>> ListUnitOptionsAsync(CancellationToken ct) =>
+        await db.OrgUnits.AsNoTracking()
+            .OrderBy(u => u.Name)
+            .Select(u => new UnitOptionDto(u.Id, u.Name, u.UnitType, u.ParentUnit != null ? u.ParentUnit.Name : null))
+            .ToArrayAsync(ct);
+
     public async Task<IReadOnlyList<SubcaseDefinitionDto>> ListSubcasesAsync(Guid caseTypeId, CancellationToken ct)
     {
         await LoadAsync(caseTypeId, ct);
         var subcases = await db.SubcaseDefinitions.AsNoTracking()
             .Include(s => s.Role)
+            .Include(s => s.OrgUnit)
             .Where(s => s.CaseTypeId == caseTypeId)
             .OrderBy(s => s.Order).ThenBy(s => s.Name)
             .ToListAsync(ct);
@@ -181,6 +195,7 @@ public sealed partial class CaseTypeAdministrationService(AppDbContext db)
         var mode = request.ExecutionMode ?? throw new AppException("Select an execution mode.");
         var unitType = request.OrgUnitType ?? throw new AppException("Select a unit type.");
         var role = await ResolveSubcaseRoleAsync(request.RoleId, unitType, ct);
+        var unit = await ResolveUnitAsync(request.OrgUnitId, unitType, ct);
         var fileIds = await ValidateRequiredFileIdsAsync(request.RequiredFileIds, ct);
 
         var entity = new SubcaseDefinition
@@ -190,6 +205,8 @@ public sealed partial class CaseTypeAdministrationService(AppDbContext db)
             Order = request.Order,
             ExecutionMode = mode,
             OrgUnitType = unitType,
+            OrgUnitId = unit?.Id,
+            OrgUnit = unit,
             RoleId = role?.Id,
             Role = role,
             SlaMinutes = request.SlaMinutes,
@@ -204,7 +221,7 @@ public sealed partial class CaseTypeAdministrationService(AppDbContext db)
 
     public async Task<SubcaseDefinitionDto> UpdateSubcaseAsync(Guid caseTypeId, Guid id, UpdateSubcaseDefinitionRequest request, CancellationToken ct)
     {
-        var entity = await db.SubcaseDefinitions.Include(s => s.Role)
+        var entity = await db.SubcaseDefinitions.Include(s => s.Role).Include(s => s.OrgUnit)
             .FirstOrDefaultAsync(s => s.Id == id && s.CaseTypeId == caseTypeId, ct)
             ?? throw new AppException("Subcase not found.", StatusCodes.Status404NotFound);
 
@@ -216,6 +233,7 @@ public sealed partial class CaseTypeAdministrationService(AppDbContext db)
         var mode = request.ExecutionMode ?? throw new AppException("Select an execution mode.");
         var unitType = request.OrgUnitType ?? throw new AppException("Select a unit type.");
         var role = await ResolveSubcaseRoleAsync(request.RoleId, unitType, ct);
+        var unit = await ResolveUnitAsync(request.OrgUnitId, unitType, ct);
         // null = leave links as they are
         var fileIds = request.RequiredFileIds is null ? null : await ValidateRequiredFileIdsAsync(request.RequiredFileIds, ct);
 
@@ -224,6 +242,8 @@ public sealed partial class CaseTypeAdministrationService(AppDbContext db)
         entity.Order = request.Order;
         entity.ExecutionMode = mode;
         entity.OrgUnitType = unitType;
+        entity.OrgUnitId = unit?.Id;
+        entity.OrgUnit = unit;
         entity.RoleId = role?.Id;
         entity.Role = role;
         entity.SlaMinutes = request.SlaMinutes;
@@ -265,8 +285,20 @@ public sealed partial class CaseTypeAdministrationService(AppDbContext db)
         return role;
     }
 
+    // An optional exact unit must be of the unit type that handles the work.
+    private async Task<OrgUnit?> ResolveUnitAsync(Guid? unitId, OrgUnitType unitType, CancellationToken ct)
+    {
+        if (unitId is not { } id) return null;
+        var unit = await db.OrgUnits.FirstOrDefaultAsync(u => u.Id == id, ct)
+            ?? throw new AppException("Selected unit not found.", StatusCodes.Status404NotFound);
+        if (unit.UnitType != unitType)
+            throw new AppException($"{unit.Name} is a {unit.UnitType}, not a {unitType}. Select a {unitType} unit.");
+        return unit;
+    }
+
     private static SubcaseDefinitionDto ToSubcaseDto(SubcaseDefinition s, IReadOnlyList<RequiredFileDto> files) =>
-        new(s.Id, s.CaseTypeId, s.Name, s.Order, s.ExecutionMode, s.OrgUnitType, s.RoleId, s.Role?.Name, s.SlaMinutes, s.FeeAmount, s.IsActive, files, s.RowVersion);
+        new(s.Id, s.CaseTypeId, s.Name, s.Order, s.ExecutionMode, s.OrgUnitType, s.OrgUnitId, s.OrgUnit?.Name,
+            s.RoleId, s.Role?.Name, s.SlaMinutes, s.FeeAmount, s.IsActive, files, s.RowVersion);
 
     private async Task<SubcaseDefinitionDto> ToSubcaseDtoAsync(SubcaseDefinition s, CancellationToken ct) =>
         ToSubcaseDto(s, (await SubcaseFilesAsync([s.Id], ct)).GetValueOrDefault(s.Id) ?? []);
@@ -358,11 +390,15 @@ public sealed partial class CaseTypeAdministrationService(AppDbContext db)
             .Select(l => new RequiredFileDto(l.RequiredFile.Id, l.RequiredFile.Name, l.RequiredFile.FileType, l.RequiredFile.IsRequired, l.RequiredFile.MaxSizeMb, l.RequiredFile.RowVersion))
             .ToListAsync(ct);
 
+        var unitName = entity.OrgUnit?.Name ?? (entity.OrgUnitId is { } unitId
+            ? await db.OrgUnits.AsNoTracking().Where(u => u.Id == unitId).Select(u => u.Name).FirstOrDefaultAsync(ct)
+            : null);
+
         var nextNo = lastNo + 1;
         var sample = activeYear is null ? null : FormatCaseNumber(ExtractBudgetYearToken(activeYear.Name), entity.Code, nextNo);
         var totalSla = ComputeTotalSlaMinutes(activeSubs.Select(s => (s.Order, s.ExecutionMode, s.SlaMinutes)));
         return new CaseTypeDto(
-            entity.Id, entity.Name, entity.Code, entity.IsActive, entity.HasSubcases, entity.OrgUnitType, entity.SlaMinutes, nextNo, sample,
+            entity.Id, entity.Name, entity.Code, entity.IsActive, entity.HasSubcases, entity.OrgUnitType, entity.OrgUnitId, unitName, entity.SlaMinutes, nextNo, sample,
             subcaseCount, TotalSla(entity, totalSla), ParseLines(entity.CustomerObligations),
             requiredFiles, entity.RowVersion);
     }

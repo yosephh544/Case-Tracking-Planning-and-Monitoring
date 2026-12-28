@@ -19,6 +19,9 @@ public class CaseType : TenantEntity
     public OrgUnitType? OrgUnitType { get; set; }
     // Duration of the case itself (only when HasSubcases is false).
     public int? SlaMinutes { get; set; }
+    // Optional exact unit of that type (only when HasSubcases is false); null = any unit of the type.
+    public Guid? OrgUnitId { get; set; }
+    public OrgUnit? OrgUnit { get; set; }
 }
 
 // Per-tenant, per-case-type, per-budget-year counter so sequences reset cleanly each budget year.
@@ -32,7 +35,7 @@ public class CaseNumberSequence : TenantEntity
 }
 
 // Configurable workflow subcase/stage attached to a CaseType.
-// OrgUnitType + optional RoleId drive automatic assignment; SlaMinutes supports minutes/hours/days.
+// OrgUnitType + optional OrgUnitId and RoleId drive automatic assignment; SlaMinutes supports minutes/hours/days.
 public class SubcaseDefinition : TenantEntity
 {
     public Guid CaseTypeId { get; set; }
@@ -41,6 +44,9 @@ public class SubcaseDefinition : TenantEntity
     public int Order { get; set; } = 1;
     public ExecutionMode ExecutionMode { get; set; } = ExecutionMode.Sequential;
     public OrgUnitType OrgUnitType { get; set; }
+    // Optional exact unit of that type that handles every case's stage; null = any unit of the type.
+    public Guid? OrgUnitId { get; set; }
+    public OrgUnit? OrgUnit { get; set; }
     public Guid? RoleId { get; set; }
     public Auth.Role? Role { get; set; }
     public int? SlaMinutes { get; set; }

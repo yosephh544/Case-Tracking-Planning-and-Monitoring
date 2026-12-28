@@ -84,6 +84,8 @@ export enum SubcaseAction {
   Approve = 'Approve',
   Reject = 'Reject',
   Return = 'Return',
+  /** Timeline only: the stage was given to someone (automatically or by a supervisor). */
+  Reassign = 'Reassign',
 }
 
 export const CaseStatusLabel: Record<CaseStatus, string> = {

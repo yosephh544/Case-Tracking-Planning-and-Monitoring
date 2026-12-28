@@ -15,6 +15,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
     public DbSet<OrgUnit> OrgUnits => Set<OrgUnit>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Role> Roles => Set<Role>();
+    public DbSet<Position> Positions => Set<Position>();
     public DbSet<Permission> Permissions => Set<Permission>();
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
     public DbSet<UserRole> UserRoles => Set<UserRole>();
@@ -30,6 +31,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
     public DbSet<RequiredFile> RequiredFiles => Set<RequiredFile>();
     public DbSet<CaseTypeRequiredFile> CaseTypeRequiredFiles => Set<CaseTypeRequiredFile>();
     public DbSet<SubcaseDefinitionRequiredFile> SubcaseDefinitionRequiredFiles => Set<SubcaseDefinitionRequiredFile>();
+    public DbSet<ServiceArea> ServiceAreas => Set<ServiceArea>();
     public DbSet<SmsTemplate> SmsTemplates => Set<SmsTemplate>();
     public DbSet<SmsMessage> SmsMessages => Set<SmsMessage>();
     public DbSet<BudgetYear> BudgetYears => Set<BudgetYear>();
@@ -72,6 +74,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
         b.Entity<Role>(e =>
         {
             e.HasIndex(x => new { x.TenantId, x.Name }).IsUnique();
+            e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
+        });
+
+        b.Entity<Position>(e =>
+        {
+            e.HasIndex(x => new { x.TenantId, x.UnitType, x.Name }).IsUnique();
             e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
         });
 
@@ -171,6 +179,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
         b.Entity<SubcaseDefinitionRequiredFile>(e =>
         {
             e.HasIndex(x => new { x.SubcaseDefinitionId, x.RequiredFileId }).IsUnique();
+            e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
+        });
+
+        b.Entity<ServiceArea>(e =>
+        {
+            e.HasOne(x => x.Parent).WithMany().HasForeignKey(x => x.ParentId);
+            // No filter: SQL Server then treats a null ParentId as one value, so top-level names are unique too.
+            e.HasIndex(x => new { x.TenantId, x.ParentId, x.Name }).IsUnique().HasFilter(null);
             e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
         });
 

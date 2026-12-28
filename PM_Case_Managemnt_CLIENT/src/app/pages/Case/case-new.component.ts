@@ -9,6 +9,7 @@ import { ApiError } from '../../shared/models/api-response';
 import { RequiredFile } from '../../shared/models/admin.models';
 import { CaseSource, ExecutionMode, Language, LanguageLabel, RequiredFileTypeOptions } from '../../shared/models/enums';
 import { ApiService } from '../../shared/services/api.service';
+import { groupAreasByParent } from '../../shared/utils/area-tree';
 import {
   CaseIntakeCatalog,
   CreatedCase,
@@ -74,6 +75,7 @@ export class CaseNewComponent implements OnInit {
     fullName: new FormControl('', { nonNullable: true }),
     phoneNumber: new FormControl('', { nonNullable: true }),
     language: new FormControl<Language>(Language.Amharic, { nonNullable: true }),
+    serviceAreaId: new FormControl('', { nonNullable: true }),
   });
   readonly languages = [Language.Amharic, Language.English];
   readonly languageLabel = LanguageLabel;
@@ -87,8 +89,21 @@ export class CaseNewComponent implements OnInit {
     return c.invalid && (c.touched || c.dirty);
   });
 
+  readonly locationError = computed(() => {
+    this.formEvents();
+    const c = this.form.controls.serviceAreaId;
+    return c.invalid && (c.touched || c.dirty);
+  });
+
   private readonly caseTypeId = toSignal(this.form.controls.caseTypeId.valueChanges, { initialValue: '' });
   readonly source = toSignal(this.form.controls.source.valueChanges, { initialValue: CaseSource.External });
+  private readonly serviceAreaId = toSignal(this.form.controls.serviceAreaId.valueChanges, { initialValue: '' });
+
+  // The applicant's location picks the branch that works the case.
+  readonly locations = computed(() => this.catalog()?.locations ?? []);
+  // Locations listed under their parent area.
+  readonly locationGroups = computed(() => groupAreasByParent(this.locations()));
+  readonly selectedLocation = computed(() => this.locations().find((l) => l.id === this.serviceAreaId()) ?? null);
 
   readonly selected = computed(() => this.catalog()?.items.find((t) => t.id === this.caseTypeId()) ?? null);
 
@@ -182,6 +197,12 @@ export class CaseNewComponent implements OnInit {
         c.updateValueAndValidity({ emitEvent: false });
       }
     });
+    // Once service areas exist, an external applicant's location is needed to route the case.
+    effect(() => {
+      const location = this.form.controls.serviceAreaId;
+      location.setValidators(this.source() === CaseSource.External && this.locations().length ? [Validators.required] : []);
+      location.updateValueAndValidity({ emitEvent: false });
+    });
   }
 
   cancel(): void {
@@ -245,6 +266,7 @@ export class CaseNewComponent implements OnInit {
     body.append('fullName', v.fullName.trim());
     body.append('phoneNumber', normalizeEthiopianMobile(v.phoneNumber) ?? v.phoneNumber.trim());
     body.append('language', v.language);
+    if (v.serviceAreaId) body.append('serviceAreaId', v.serviceAreaId);
     // The API matches each file to its prerequisite by the form field name.
     for (const [id, file] of this.attached()) body.append(id, file, file.name);
 

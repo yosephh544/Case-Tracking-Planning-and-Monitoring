@@ -15,7 +15,8 @@ namespace PM_Case_Managemnt_API.Services.CaseMGMT;
 //   Return   InProgress    -> Returned         (back to the applicant with a reason; case waits on the client)
 //   Reject   InProgress/Returned -> Rejected   (with a reason; ends the case and cancels the other stages)
 public sealed class CaseWorkflowService(
-    AppDbContext db, ICurrentUser currentUser, CaseQueueService queue, CaseService cases, SmsNotifier sms)
+    AppDbContext db, ICurrentUser currentUser, CaseQueueService queue, CaseService cases, SmsNotifier sms,
+    CaseAssignmentService assignment)
 {
     private static readonly SubcaseStatus[] Unfinished =
         [SubcaseStatus.Pending, SubcaseStatus.Open, SubcaseStatus.InProgress, SubcaseStatus.Returned];
@@ -62,6 +63,7 @@ public sealed class CaseWorkflowService(
                 else
                     stage.StartedAt = now;     // the phase timer starts when someone takes it
                 stage.Status = SubcaseStatus.InProgress;
+                if (stage.AssignedUserId != currentUser.UserId) stage.AssignedAt = now;
                 stage.AssignedUserId = currentUser.UserId;
                 stage.AssignedUserName = userName;
                 if (record.Status is CaseStatus.Submitted ||
@@ -142,9 +144,12 @@ public sealed class CaseWorkflowService(
 
         var nextOrder = next.Min(s => s.Order);
         // The next step opens for its unit; each stage's clock starts when someone takes it.
-        foreach (var s in next.Where(s => s.Order == nextOrder))
+        var opened = next.Where(s => s.Order == nextOrder).ToList();
+        foreach (var s in opened)
             s.Status = SubcaseStatus.Open;
         approved.CaseRecord.Status = CaseStatus.InProgress;
+        // Each opened stage goes to the least busy employee of its unit.
+        await assignment.AssignAsync(opened, ct);
     }
 
     // Closes an applicant wait, if one is open, adding it to the time the phase timer skips.

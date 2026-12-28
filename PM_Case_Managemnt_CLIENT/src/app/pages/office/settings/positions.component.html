@@ -1,0 +1,218 @@
+<div class="page budget-page">
+  <header class="page-heading page-heading-actions">
+    <app-button type="button" (click)="openCreate()">
+      <app-icon name="plus" aria-hidden="true" />
+      Add position
+    </app-button>
+  </header>
+
+  <div aria-live="polite">
+    @if (error()) {
+      <app-alert type="error">{{ error() }}</app-alert>
+    }
+    @if (success()) {
+      <app-alert type="success">{{ success() }}</app-alert>
+    }
+  </div>
+
+  <section class="panel budget-list-panel" aria-labelledby="ps-list-title">
+    <div class="budget-toolbar ps-toolbar">
+      <div class="budget-toolbar-left">
+        <h2 id="ps-list-title">Positions</h2>
+        <span class="count-chip">{{ positions().length }}</span>
+      </div>
+      <select
+        class="input ps-filter"
+        aria-label="Unit type"
+        [value]="typeFilter()"
+        (change)="typeFilter.set($any($event.target).value)"
+      >
+        <option value="">All unit types</option>
+        @for (t of unitTypes; track t) {
+          <option [value]="t">{{ t }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="table-wrap budget-table-wrap">
+      <table class="budget-table">
+        <thead>
+          <tr>
+            <th>Position</th>
+            <th>Employees</th>
+            <th>Status</th>
+            <th class="actions">Action</th>
+          </tr>
+        </thead>
+        <tbody [attr.aria-busy]="loading()">
+          @if (loading() && !positions().length) {
+            @for (row of skeletonRows; track row) {
+              <tr aria-hidden="true">
+                <td><span class="skeleton skeleton-line budget-skel-lg"></span></td>
+                <td><span class="skeleton skeleton-line budget-skel-sm"></span></td>
+                <td><span class="skeleton skeleton-line budget-skel-sm"></span></td>
+                <td class="actions"><span class="skeleton skeleton-line budget-skel-sm"></span></td>
+              </tr>
+            }
+          } @else {
+            @for (g of groups(); track g.unitType) {
+              <tr class="ps-group">
+                <th colspan="4" scope="colgroup">
+                  <span class="ps-group-head">
+                    <app-icon name="building" aria-hidden="true" />
+                    {{ g.unitType }}
+                    <span class="count-chip">{{ g.positions.length }}</span>
+                    <button type="button" class="text-action" (click)="openCreate(g.unitType)">
+                      <app-icon name="plus" aria-hidden="true" />Add
+                    </button>
+                  </span>
+                </th>
+              </tr>
+              @for (p of g.positions; track p.id) {
+                <tr [class.ps-off]="!p.isActive">
+                  <td>
+                    <span class="ps-name">
+                      <app-icon name="briefcase" aria-hidden="true" />
+                      <strong class="budget-name">{{ p.name }}</strong>
+                    </span>
+                  </td>
+                  <td class="ps-count">{{ p.employeeCount }}</td>
+                  <td>
+                    <span [class]="'status ' + (p.isActive ? 'status-active' : '')">
+                      <span class="status-dot" aria-hidden="true"></span>
+                      {{ p.isActive ? 'Active' : 'Inactive' }}
+                    </span>
+                  </td>
+                  <td class="actions">
+                    <div class="budget-menu-wrap" (click)="$event.stopPropagation()">
+                      <button
+                        type="button"
+                        class="budget-kebab"
+                        [class.open]="openMenuId() === p.id"
+                        [attr.aria-label]="'Actions for ' + p.name"
+                        aria-haspopup="menu"
+                        [attr.aria-expanded]="openMenuId() === p.id"
+                        (click)="toggleMenu(p.id)"
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                          <circle cx="12" cy="5" r="1.75" />
+                          <circle cx="12" cy="12" r="1.75" />
+                          <circle cx="12" cy="19" r="1.75" />
+                        </svg>
+                      </button>
+
+                      @if (openMenuId() === p.id) {
+                        <div class="budget-menu" role="menu">
+                          <button type="button" role="menuitem" class="budget-menu-item" (click)="openEdit(p)">
+                            <app-icon name="edit" aria-hidden="true" />
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            class="budget-menu-item"
+                            [class.is-accent]="!p.isActive"
+                            (click)="toggleActive(p)"
+                          >
+                            <app-icon [name]="p.isActive ? 'ban' : 'check-circle'" aria-hidden="true" />
+                            {{ p.isActive ? 'Deactivate' : 'Activate' }}
+                          </button>
+                          <button type="button" role="menuitem" class="budget-menu-item is-danger" (click)="deletePosition(p)">
+                            <app-icon name="close" aria-hidden="true" />
+                            Delete
+                          </button>
+                        </div>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            } @empty {
+              <tr>
+                <td colspan="4" class="empty-row">
+                  <div class="empty-state">
+                    <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="briefcase" /></span>
+                    <strong>{{ typeFilter() ? 'No ' + typeFilter() + ' positions yet' : 'No positions yet' }}</strong>
+                    <app-button type="button" (click)="openCreate()">
+                      <app-icon name="plus" aria-hidden="true" />
+                      Add position
+                    </app-button>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Add / Edit modal -->
+  <dialog #editorDialog class="budget-dialog ps-dialog" aria-labelledby="ps-dialog-title" (close)="dialogError.set(null)">
+    <div class="budget-dialog-head">
+      <div class="budget-dialog-title">
+        <span [class]="'icon-tile ' + (editing() ? 'tone-violet' : 'tone-teal')" aria-hidden="true">
+          <app-icon [name]="editing() ? 'edit' : 'briefcase'" />
+        </span>
+        <h2 id="ps-dialog-title">{{ editing() ? 'Edit position' : 'Add position' }}</h2>
+      </div>
+      <button class="close-button" type="button" aria-label="Close" (click)="closeEditor()">
+        <app-icon name="close" />
+      </button>
+    </div>
+
+    @if (dialogError()) {
+      <div class="budget-dialog-alert">
+        <app-alert type="error">{{ dialogError() }}</app-alert>
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div class="budget-dialog-body">
+        <label class="field">
+          <span class="field-label">Unit type</span>
+          <select
+            class="input"
+            formControlName="unitType"
+            [class.invalid]="form.controls.unitType.touched && form.controls.unitType.invalid"
+            [title]="form.controls.unitType.disabled ? 'Employees hold this position' : ''"
+          >
+            <option value="" disabled>Select unit type</option>
+            @for (t of unitTypes; track t) {
+              <option [value]="t">{{ t }}</option>
+            }
+          </select>
+          @if (form.controls.unitType.touched && form.controls.unitType.invalid) {
+            <p class="field-error" role="alert">
+              <app-icon name="alert-circle" aria-hidden="true" />
+              <span>Select a unit type.</span>
+            </p>
+          }
+        </label>
+
+        <app-form-field
+          label="Name"
+          icon="briefcase"
+          formControlName="name"
+          placeholder="e.g. Branch Manager"
+          autocomplete="off"
+          [maxlength]="limits.name"
+        />
+
+        <label class="ps-switch">
+          <input type="checkbox" role="switch" formControlName="isActive" />
+          <span class="ps-switch-track" aria-hidden="true"><span class="ps-switch-thumb"></span></span>
+          <span class="ps-switch-label">Active</span>
+        </label>
+      </div>
+
+      <div class="budget-dialog-foot">
+        <app-button variant="outline" (click)="closeEditor()">Cancel</app-button>
+        <app-button type="submit" [loading]="saving()">
+          <app-icon name="save" aria-hidden="true" />
+          {{ editing() ? 'Save' : 'Add' }}
+        </app-button>
+      </div>
+    </form>
+  </dialog>
+</div>

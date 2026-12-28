@@ -1,0 +1,196 @@
+/* Layout, table, menu and dialog come from the shared .budget-page styles in src/styles.css.
+   This component uses ViewEncapsulation.None, so these rules load only while the page is on screen. */
+app-service-areas {
+  display: block;
+}
+
+app-service-areas .sa-toolbar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 0.4rem;
+}
+
+app-service-areas .sa-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+app-service-areas .sa-search {
+  width: min(18rem, 60vw);
+}
+
+/* ---- Tree rows ---- */
+
+app-service-areas .sa-area {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 32px;
+}
+
+app-service-areas .sa-caret,
+app-service-areas .sa-caret-gap {
+  display: grid;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+}
+
+app-service-areas .sa-caret {
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+  cursor: pointer;
+  transition: background-color var(--t-fast) ease, color var(--t-fast) ease;
+}
+
+app-service-areas .sa-caret app-icon {
+  transition: transform var(--t-fast) ease;
+}
+
+app-service-areas .sa-caret.open app-icon {
+  transform: rotate(90deg);
+}
+
+app-service-areas .sa-caret:hover {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+app-service-areas .sa-caret:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+app-service-areas .sa-pin {
+  flex: 0 0 auto;
+  color: var(--primary);
+  font-size: 16px;
+}
+
+app-service-areas .sa-count {
+  min-width: 1.4rem;
+  padding: 0 0.4rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface-muted);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.4rem;
+  text-align: center;
+}
+
+app-service-areas .sa-unit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--text);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+app-service-areas .sa-unit app-icon {
+  color: var(--accent);
+  font-size: 15px;
+}
+
+app-service-areas .sa-unit.inherited {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+app-service-areas .sa-unit.inherited app-icon {
+  color: var(--muted);
+}
+
+app-service-areas .sa-unset {
+  color: var(--warning);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+app-service-areas tr.sa-off .sa-area,
+app-service-areas tr.sa-off .sa-unit {
+  opacity: 0.6;
+}
+
+/* ---- Editor ---- */
+
+app-service-areas .sa-dialog {
+  width: min(94vw, 500px);
+}
+
+app-service-areas .sa-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+app-service-areas .sa-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+  cursor: pointer;
+  user-select: none;
+}
+
+app-service-areas .sa-switch input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+app-service-areas .sa-switch-track {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: var(--radius-pill);
+  background: var(--border-strong);
+  transition: background-color var(--t-fast) ease;
+}
+
+app-service-areas .sa-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(8, 22, 45, 0.3);
+  transition: transform var(--t-fast) var(--ease-spring);
+}
+
+app-service-areas .sa-switch input:checked ~ .sa-switch-track {
+  background: var(--primary);
+}
+
+app-service-areas .sa-switch input:checked ~ .sa-switch-track .sa-switch-thumb {
+  transform: translateX(16px);
+}
+
+app-service-areas .sa-switch input:focus-visible ~ .sa-switch-track {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+app-service-areas .sa-switch-label {
+  color: var(--text);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  app-service-areas .sa-toolbar-right,
+  app-service-areas .sa-search {
+    width: 100%;
+  }
+}
