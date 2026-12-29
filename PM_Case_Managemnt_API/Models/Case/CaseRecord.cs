@@ -42,4 +42,10 @@ public class CaseRecord : TenantEntity
     [MaxLength(FieldLimits.Name)] public string? ClosedByUserName { get; set; }
     public List<CaseSubcase> Subcases { get; set; } = [];
     public List<CaseAttachment> Attachments { get; set; } = [];
+    // Set for cases submitted through the public portal.
+    public Guid? ServiceDefinitionId { get; set; }
+    public ServiceDefinition? ServiceDefinition { get; set; }
+    public int? ServiceVersion { get; set; }
+    public Guid? WorkflowSnapshotId { get; set; }
+    public CaseWorkflow? Workflow { get; set; }
 }

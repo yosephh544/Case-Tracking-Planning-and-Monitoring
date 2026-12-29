@@ -7,7 +7,6 @@ export const Limits = {
   description: 300,
   budgetYearName: 50,
   search: 100,
-  nationalId: 32,
   phoneNumber: 20,
   // Typed length of an Ethiopian mobile, e.g. "+251 911 000 000"; digits are capped separately.
   mobileInput: 16,

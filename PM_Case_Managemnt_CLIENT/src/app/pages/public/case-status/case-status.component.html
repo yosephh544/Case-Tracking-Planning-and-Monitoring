@@ -1,77 +1,198 @@
-
-@if (publicAccess.currentCase(); as c) {
+@if (publicAccess.currentCase(); as verifiedCase) {
   <section class="status-card card" aria-labelledby="case-title">
     <header class="case-head">
       <div class="case-title-block">
         <p class="eyebrow"><app-icon name="file-text" />Case status</p>
-        <span class="case-no"><app-icon name="hash" />{{ c.caseNumber }}</span>
-        <h1 id="case-title">{{ c.title }}</h1>
+        <span class="case-no"><app-icon name="hash" />{{ verifiedCase.caseNumber }}</span>
+        <h1 id="case-title">{{ verifiedCase.title }}</h1>
       </div>
-      <span [class]="'status ' + pillClass(c.status)">
-        <app-icon [name]="statusIcon(c.status)" />{{ label[c.status] }}
+      <span [class]="'status ' + pillClass(verifiedCase.status)">
+        <app-icon [name]="statusIcon(verifiedCase.status)" />{{ currentStatusLabel() }}
       </span>
     </header>
 
-    <div [class]="'status-banner tone-' + tone(c.status)">
-      <span class="banner-icon" aria-hidden="true"><app-icon [name]="statusIcon(c.status)" /></span>
-      <div>
-        <strong>{{ label[c.status] }}</strong>
-        <p>{{ helper(c.status) }}</p>
+    @if (loadError()) {
+      <app-alert type="error">{{ loadError() }}</app-alert>
+      <app-button variant="outline" type="button" (click)="loadTrack()" [loading]="loading()">
+        <app-icon name="refresh" />
+        <span>Refresh case progress</span>
+      </app-button>
+    } @else if (loading() && !publicAccess.currentTrack()) {
+      <p class="loading-message" role="status">Loading case progress…</p>
+    } @else if (publicAccess.currentTrack(); as track) {
+      <div [class]="'status-banner tone-' + tone(track.status)">
+        <span class="banner-icon" aria-hidden="true"><app-icon [name]="statusIcon(track.status)" /></span>
+        <div>
+          <strong>{{ track.statusLabel || label[track.status] }}</strong>
+          <p>{{ helper(track.status) }}</p>
+        </div>
       </div>
-    </div>
 
-    <ol class="timeline" aria-label="Case progress">
-      @for (step of steps; track step; let i = $index) {
-        <li
-          [class.done]="i < stage(c.status)"
-          [class.current]="i === stage(c.status)"
-          [class.failed]="i === stage(c.status) && c.status === rejected"
-          [class.upcoming]="i > stage(c.status)"
-        >
-          <span class="step-dot">
-            @if (i < stage(c.status)) {
-              <app-icon name="check" />
-            } @else {
-              {{ i + 1 }}
+      <section class="progress-section" aria-labelledby="workflow-heading">
+        <h2 id="workflow-heading">Case progress</h2>
+        @if (track.stages.length) {
+          <ol class="workflow-stages">
+            @for (step of track.stages; track step.stageCode) {
+              <li [class]="stageClass(step.status)">
+                <span class="stage-dot"><app-icon [name]="stageIcon(step.status)" /></span>
+                <span class="stage-content">
+                  <strong>{{ step.name }}</strong>
+                  <small>{{ stageLabel(step.status) }}</small>
+                  @if (step.completedAt) {
+                    <time [attr.datetime]="step.completedAt">{{ step.completedAt | date: 'mediumDate' }}</time>
+                  }
+                </span>
+              </li>
             }
-          </span>
-          <span class="step-label">{{ step }}</span>
-        </li>
-      }
-    </ol>
+          </ol>
+        } @else {
+          <p class="empty-note">Workflow stages have not been published for this service.</p>
+        }
+      </section>
 
-    <dl class="facts">
-      <div class="fact">
-        <span class="fact-icon" aria-hidden="true"><app-icon name="activity" /></span>
-        <div>
-          <dt>Status</dt>
-          <dd>{{ label[c.status] }}</dd>
-        </div>
-      </div>
-      <div class="fact">
-        <span class="fact-icon" aria-hidden="true"><app-icon name="calendar" /></span>
-        <div>
-          <dt>Submitted</dt>
-          <dd>{{ c.submittedAt | date: 'mediumDate' }}</dd>
-        </div>
-      </div>
-      @if (c.dueAt) {
+      <section class="timeline-section" aria-labelledby="timeline-heading">
+        <h2 id="timeline-heading">Updates</h2>
+        @if (track.timeline.length) {
+          <ol class="timeline" aria-label="Public case updates">
+            @for (event of track.timeline; track $index) {
+              <li class="timeline-event">
+                <span class="event-dot" aria-hidden="true"></span>
+                <div class="event-content">
+                  <strong>{{ event.message }}</strong>
+                  <small>{{ event.eventType }}</small>
+                  <time [attr.datetime]="event.occurredAt">{{ event.occurredAt | date: 'medium' }}</time>
+                </div>
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="empty-note">There are no public updates yet.</p>
+        }
+      </section>
+
+      <dl class="facts">
         <div class="fact">
-          <span class="fact-icon" aria-hidden="true"><app-icon name="clock" /></span>
-          <div>
-            <dt>Expected by</dt>
-            <dd>{{ c.dueAt | date: 'mediumDate' }}</dd>
-          </div>
+          <span class="fact-icon" aria-hidden="true"><app-icon name="activity" /></span>
+          <div><dt>Status</dt><dd>{{ track.statusLabel || label[track.status] }}</dd></div>
         </div>
+        <div class="fact">
+          <span class="fact-icon" aria-hidden="true"><app-icon name="calendar" /></span>
+          <div><dt>Submitted</dt><dd>{{ track.createdAt | date: 'mediumDate' }}</dd></div>
+        </div>
+        @if (track.dueAt) {
+          <div class="fact">
+            <span class="fact-icon" aria-hidden="true"><app-icon name="clock" /></span>
+            <div><dt>Expected by</dt><dd>{{ track.dueAt | date: 'mediumDate' }}</dd></div>
+          </div>
+        }
+      </dl>
+
+      @if (track.activeRequests.length) {
+        <section class="requests-section" aria-labelledby="requests-heading">
+          <h2 id="requests-heading">Action needed</h2>
+          @for (request of track.activeRequests; track request.requestId) {
+            <article class="request-card">
+              <h3>{{ request.title }}</h3>
+              <p class="request-message">{{ request.message }}</p>
+              @if (request.expiresAt) {
+                <p class="request-deadline">Please respond by {{ request.expiresAt | date: 'mediumDate' }}.</p>
+              }
+              <form class="response-form" [formGroup]="responseForm(request)" (ngSubmit)="submitResponse(request)" novalidate>
+                @for (field of responseFields(request); track field.key) {
+                  <div class="field">
+                    @if (field.definition.enum?.length) {
+                      <label class="field-label" [for]="'response-' + request.requestId + '-' + field.key">
+                        {{ field.definition.title || field.key }}@if (field.required) { <span aria-hidden="true"> *</span> }
+                      </label>
+                      <select class="input" [id]="'response-' + request.requestId + '-' + field.key" [formControlName]="field.key">
+                        <option [ngValue]="null">Select an option</option>
+                        @for (option of field.definition.enum; track option) {
+                          <option [value]="option">{{ option }}</option>
+                        }
+                      </select>
+                    } @else if (field.definition.type === 'boolean') {
+                      <label class="checkbox-field" [for]="'response-' + request.requestId + '-' + field.key">
+                        <input [id]="'response-' + request.requestId + '-' + field.key" type="checkbox" [formControlName]="field.key" />
+                        {{ field.definition.title || field.key }}
+                      </label>
+                    } @else {
+                      <label class="field-label" [for]="'response-' + request.requestId + '-' + field.key">
+                        {{ field.definition.title || field.key }}@if (field.required) { <span aria-hidden="true"> *</span> }
+                      </label>
+                      @if (field.definition.format === 'textarea') {
+                        <textarea class="input" [id]="'response-' + request.requestId + '-' + field.key" [formControlName]="field.key" rows="3"></textarea>
+                      } @else {
+                        <input
+                          class="input"
+                          [id]="'response-' + request.requestId + '-' + field.key"
+                          [type]="field.definition.format === 'date' ? 'date' : field.definition.type === 'number' || field.definition.type === 'integer' ? 'number' : 'text'"
+                          [formControlName]="field.key"
+                          [attr.min]="field.definition.minimum ?? null"
+                          [attr.max]="field.definition.maximum ?? null"
+                          [attr.maxlength]="field.definition.maxLength ?? null"
+                        />
+                      }
+                    }
+                    @if (requestFieldError(request, field.key, field.definition); as message) {
+                      <small class="field-error" role="alert">{{ message }}</small>
+                    }
+                  </div>
+                }
+
+                @for (requirement of request.documentRequirements; track requirement.id) {
+                  <div class="field document-field">
+                    <label class="field-label" [for]="'response-file-' + request.requestId + '-' + requirement.id">
+                      {{ requirement.name }}@if (requirement.required) { <span aria-hidden="true"> *</span> }
+                    </label>
+                    <input
+                      class="input"
+                      [id]="'response-file-' + request.requestId + '-' + requirement.id"
+                      type="file"
+                      [attr.accept]="acceptTypes(requirement)"
+                      (change)="onResponseFileSelected(request, requirement, $event)"
+                    />
+                    @if (responseFiles()[request.requestId]?.[requirement.id]; as file) {
+                      <small>{{ file.name }} · {{ formatFileSize(file.size) }}</small>
+                    }
+                    @if (responseUploading()[request.requestId]?.[requirement.id]) {
+                      <small role="status">Uploading…</small>
+                    }
+                    @if (responseAttachmentIds()[request.requestId]?.[requirement.id]) {
+                      <small class="upload-complete">Uploaded</small>
+                    }
+                    @if (responseUploadErrors()[request.requestId]?.[requirement.id]) {
+                      <small class="field-error" role="alert">{{ responseUploadErrors()[request.requestId]?.[requirement.id] }}</small>
+                    }
+                    @if (attemptedResponses()[request.requestId] && requirement.required && !responseAttachmentIds()[request.requestId]?.[requirement.id]) {
+                      <small class="field-error" role="alert">{{ requirement.name }} is required.</small>
+                    }
+                    <small>Allowed: {{ requirement.allowedContentTypes.join(', ') }} · Up to {{ formatFileSize(requirement.maxBytes) }}</small>
+                  </div>
+                }
+
+                @if (responseErrors()[request.requestId]) {
+                  <app-alert type="error">{{ responseErrors()[request.requestId] }}</app-alert>
+                }
+                @if (responseSuccess()[request.requestId]) {
+                  <app-alert type="success">{{ responseSuccess()[request.requestId] }}</app-alert>
+                }
+                <app-button type="submit" [loading]="submittingResponses()[request.requestId] ?? false">
+                  <app-icon name="send" />
+                  <span>Send requested information</span>
+                </app-button>
+              </form>
+            </article>
+          }
+        </section>
       }
-    </dl>
+    }
 
     <div class="case-actions">
       <p class="case-note">
         <app-icon name="info" />
-        Keep your case number handy to check progress again.
+        Your case details are private and visible only after verification.
       </p>
-      <app-button variant="outline" (click)="done()">
+      <app-button variant="outline" type="button" (click)="done()">
         <app-icon name="arrow-left" />
         Track another case
       </app-button>
