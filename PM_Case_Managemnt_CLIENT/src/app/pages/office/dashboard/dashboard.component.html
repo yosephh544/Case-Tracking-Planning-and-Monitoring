@@ -4,7 +4,7 @@
     <span class="orb orb-b" aria-hidden="true"></span>
     <div class="hero-copy">
       <span class="hero-pill"><span class="pill-dot" aria-hidden="true"></span>Staff workspace</span>
-      <h1 id="welcome-title">Welcome back, <span>{{ auth.user()?.fullName }}</span></h1>
+      <h1 id="welcome-title">{{ greeting() }}, <span>{{ auth.user()?.fullName }}</span></h1>
       <div class="hero-meta">
         <span class="meta-chip">
           <app-icon name="building" />
@@ -14,6 +14,21 @@
           <span class="role-chip"><app-icon name="shield-check" />{{ role }}</span>
         }
       </div>
+      @if (primaryAction(); as action) {
+        <div class="hero-actions">
+          <a class="hero-cta" [routerLink]="action.route">
+            <app-icon [name]="action.icon" />
+            <span>{{ action.label }}</span>
+            <app-icon class="cta-arrow" name="arrow-right" />
+          </a>
+          @if (secondaryAction(); as second) {
+            <a class="hero-cta hero-cta-ghost" [routerLink]="second.route">
+              <app-icon [name]="second.icon" />
+              <span>{{ second.label }}</span>
+            </a>
+          }
+        </div>
+      }
     </div>
     <aside class="hero-aside" aria-hidden="true">
       <span class="aside-label">{{ today | date: 'MMM' }}</span>
@@ -23,110 +38,359 @@
     </aside>
   </section>
 
-  @if (auth.hasPermission(permissions.UserView)) {
-    <section class="section" aria-labelledby="overview-title">
+  @if (auth.hasPermission(permissions.CaseDecide)) {
+    <section class="section" aria-labelledby="queue-title">
       <div class="section-heading">
-        <div>
-          <p class="eyebrow">At a glance</p>
-          <h2 id="overview-title">People overview</h2>
+        <div class="section-title">
+          <p class="eyebrow">Your workload</p>
+          <h2 id="queue-title">My queue</h2>
+        </div>
+        <a routerLink="/office/cases/queue" class="view-link">
+          Open my queue
+          <app-icon name="arrow-right" />
+        </a>
+      </div>
+      @if (queueError()) {
+        <app-alert type="error">{{ queueError() }}</app-alert>
+      } @else {
+        <div class="viz-grid queue-layout" [attr.aria-busy]="queueLoading()">
+          @if (queueLoading()) {
+            <article class="viz-card" aria-hidden="true">
+              <div class="viz-head"><span class="skeleton skeleton-line sk-md"></span></div>
+              <div class="donut-row">
+                <span class="skeleton donut-skeleton"></span>
+                <div class="legend-loading">
+                  <span class="skeleton skeleton-line"></span>
+                  <span class="skeleton skeleton-line"></span>
+                  <span class="skeleton skeleton-line"></span>
+                </div>
+              </div>
+            </article>
+            <article class="viz-card sla-card" aria-hidden="true">
+              <span class="skeleton icon-skeleton"></span>
+              <span class="skeleton skeleton-line sk-sm"></span>
+              <span class="skeleton sla-value-skeleton"></span>
+              <span class="skeleton skeleton-line"></span>
+            </article>
+          } @else if (queue(); as data) {
+            <article class="viz-card">
+              <div class="viz-head">
+                <div>
+                  <p class="eyebrow">Queue mix</p>
+                  <h3>Stages by status</h3>
+                </div>
+              </div>
+              <div class="donut-row">
+                <div
+                  class="donut"
+                  role="img"
+                  [attr.aria-label]="'Queue: ' + data.total + ' stages waiting, ' + data.open + ' new, ' + data.inProgress + ' in progress, ' + data.returned + ' returned'"
+                  [style.background]="queueDonut()"
+                >
+                  <div class="donut-hole">
+                    <strong>{{ data.total }}</strong>
+                    <span>Waiting</span>
+                  </div>
+                </div>
+                <ul class="legend">
+                  @for (slice of queueSlices(); track slice.label) {
+                    <li class="legend-row">
+                      <span class="legend-dot" [style.background]="slice.color" aria-hidden="true"></span>
+                      <span class="legend-label">{{ slice.label }}</span>
+                      <strong class="legend-value">{{ slice.value }}</strong>
+                      <small class="legend-percent">{{ slice.percent }}%</small>
+                    </li>
+                  }
+                </ul>
+              </div>
+            </article>
+            <article class="viz-card sla-card" [class.is-alert]="data.overTime > 0">
+              <span class="sla-icon" aria-hidden="true">
+                <app-icon [name]="data.overTime > 0 ? 'alert-circle' : 'check-circle'" />
+              </span>
+              <span class="viz-label">Over time</span>
+              <strong class="sla-value">{{ data.overTime }}</strong>
+              <p class="sla-note">
+                {{ data.overTime > 0 ? 'Stages past the allowed time' : 'All stages are within the allowed time' }}
+              </p>
+              <div class="sla-meter" aria-hidden="true">
+                <span [style.transform]="'scaleX(' + ratio(data.overTime, data.inProgress) + ')'"></span>
+              </div>
+              <span class="sla-caption">{{ share(data.overTime, data.inProgress) }}% of in-progress stages</span>
+            </article>
+          } @else {
+            <article class="viz-card"><p class="data-empty">Queue data is not available right now.</p></article>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  @if (auth.hasPermission(permissions.CaseView)) {
+    <section class="section" aria-labelledby="cases-title">
+      <div class="section-heading">
+        <div class="section-title">
+          <p class="eyebrow">Case activity</p>
+          <h2 id="cases-title">Cases overview</h2>
+        </div>
+        <a routerLink="/office/cases" class="view-link">
+          View all cases
+          <app-icon name="arrow-right" />
+        </a>
+      </div>
+      @if (casesError()) {
+        <app-alert type="error">{{ casesError() }}</app-alert>
+      } @else {
+        <article class="viz-card stack-card" [attr.aria-busy]="casesLoading()">
+          @if (casesLoading()) {
+            <div class="sk-stack" aria-hidden="true">
+              <span class="skeleton skeleton-line sk-sm"></span>
+              <span class="skeleton big-skeleton"></span>
+              <span class="skeleton bar-skeleton"></span>
+              <div class="legend-cards">
+                @for (n of [1, 2, 3]; track n) {
+                  <span class="skeleton legend-card-skeleton"></span>
+                }
+              </div>
+            </div>
+          } @else if (cases(); as data) {
+            <div class="cases-top">
+              <div class="viz-title">
+                <span class="metric-icon tone-blue" aria-hidden="true"><app-icon name="file-text" /></span>
+                <div>
+                  <span class="viz-label">Total cases</span>
+                  <strong class="viz-big">{{ data.total }}</strong>
+                </div>
+              </div>
+              <span class="viz-insight">
+                <app-icon name="check-circle" />
+                {{ share(data.resolved, data.total) }}% resolved
+              </span>
+            </div>
+            <div
+              class="stack-bar"
+              role="img"
+              [attr.aria-label]="'Cases: ' + data.total + ' total, ' + data.open + ' open, ' + data.pendingClient + ' pending client, ' + data.resolved + ' resolved'"
+            >
+              @for (seg of caseSegments(); track seg.label) {
+                @if (seg.value > 0) {
+                  <span [class]="'stack-seg seg-' + seg.tone" [style.flex-grow]="seg.value"></span>
+                }
+              }
+            </div>
+            <div class="legend-cards">
+              @for (seg of caseSegments(); track seg.label) {
+                <div class="legend-card">
+                  <span class="legend-dot" [style.background]="seg.color" aria-hidden="true"></span>
+                  <div class="legend-card-copy">
+                    <span class="legend-label">{{ seg.label }}</span>
+                    <small>{{ seg.note }}</small>
+                  </div>
+                  <div class="legend-card-figure">
+                    <strong>{{ seg.value }}</strong>
+                    <small>{{ seg.percent }}%</small>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="data-empty">Case data is not available right now.</p>
+          }
+        </article>
+      }
+    </section>
+  }
+
+  @if (auth.hasPermission(permissions.UserView)) {
+    <section class="section" aria-labelledby="people-title">
+      <div class="section-heading">
+        <div class="section-title">
+          <p class="eyebrow">People</p>
+          <h2 id="people-title">People overview</h2>
         </div>
         <a routerLink="/office/users" class="view-link">
           View employees
           <app-icon name="arrow-right" />
         </a>
       </div>
-      @if (error()) {
-        <app-alert type="error">{{ error() }}</app-alert>
+      @if (peopleError()) {
+        <app-alert type="error">{{ peopleError() }}</app-alert>
+      } @else {
+        <article class="viz-card people-viz" [attr.aria-busy]="peopleLoading()">
+          @if (peopleLoading()) {
+            <div class="people-viz-body" aria-hidden="true">
+              <span class="skeleton people-total-skeleton"></span>
+              <div class="ring-grid">
+                @for (n of [1, 2, 3]; track n) {
+                  <div class="ring-stat">
+                    <span class="skeleton ring-skeleton"></span>
+                    <span class="skeleton skeleton-line sk-sm"></span>
+                  </div>
+                }
+              </div>
+            </div>
+          } @else if (people(); as data) {
+            <div class="viz-head">
+              <div class="viz-title">
+                <span class="metric-icon tone-blue" aria-hidden="true"><app-icon name="users" /></span>
+                <div>
+                  <p class="eyebrow">Team distribution</p>
+                  <h3>Employees by status</h3>
+                </div>
+              </div>
+            </div>
+            <div class="people-viz-body">
+              <div class="people-total">
+                <span class="viz-label">Total employees</span>
+                <strong class="viz-big">{{ data.totalUsers }}</strong>
+                <span class="viz-note">In your organization scope</span>
+              </div>
+              <div class="ring-grid">
+                @for (ring of peopleRings(); track ring.label) {
+                  <div class="ring-stat">
+                    <div
+                      [class]="'ring ring-' + ring.tone"
+                      role="img"
+                      [attr.aria-label]="ring.label + ': ' + ring.value + ' employees, ' + ring.percent + ' percent'"
+                      [style.background]="ringBackground(ring.percent)"
+                    >
+                      <div class="ring-inner">
+                        <strong>{{ ring.percent }}<small>%</small></strong>
+                      </div>
+                    </div>
+                    <strong class="ring-label">{{ ring.label }}</strong>
+                    <span class="ring-count">{{ ring.value }} {{ ring.value === 1 ? 'person' : 'people' }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+          } @else {
+            <p class="data-empty">People data is not available right now.</p>
+          }
+        </article>
       }
-      <div class="metric-grid" [attr.aria-busy]="loading()">
-        <article class="metric-card">
-          <div class="metric-top">
-            <span class="metric-label">Employees</span>
-            <span class="metric-icon tone-blue" aria-hidden="true"><app-icon name="users" /></span>
-          </div>
-          @if (loading()) {
-            <span class="skeleton metric-skeleton" aria-hidden="true"></span>
-          } @else {
-            <strong class="metric-value">{{ summary()?.totalUsers ?? 0 }}</strong>
-          }
-          <span class="metric-footnote">In your organization scope</span>
-          <span class="metric-bar" aria-hidden="true">
-            <span [style.transform]="'scaleX(' + ratio(summary()?.totalUsers) + ')'"></span>
-          </span>
-        </article>
-        <article class="metric-card">
-          <div class="metric-top">
-            <span class="metric-label">Active</span>
-            <span class="metric-icon tone-success" aria-hidden="true"><app-icon name="user-check" /></span>
-          </div>
-          @if (loading()) {
-            <span class="skeleton metric-skeleton" aria-hidden="true"></span>
-          } @else {
-            <strong class="metric-value">{{ summary()?.activeUsers ?? 0 }}</strong>
-          }
-          <span class="metric-footnote">Can sign in</span>
-          <span class="metric-bar" aria-hidden="true">
-            <span class="bar-success" [style.transform]="'scaleX(' + ratio(summary()?.activeUsers) + ')'"></span>
-          </span>
-        </article>
-        <article class="metric-card">
-          <div class="metric-top">
-            <span class="metric-label">Inactive</span>
-            <span class="metric-icon tone-amber" aria-hidden="true"><app-icon name="ban" /></span>
-          </div>
-          @if (loading()) {
-            <span class="skeleton metric-skeleton" aria-hidden="true"></span>
-          } @else {
-            <strong class="metric-value">{{ summary()?.inactiveUsers ?? 0 }}</strong>
-          }
-          <span class="metric-footnote">Access paused</span>
-          <span class="metric-bar" aria-hidden="true">
-            <span class="bar-amber" [style.transform]="'scaleX(' + ratio(summary()?.inactiveUsers) + ')'"></span>
-          </span>
-        </article>
-        <article class="metric-card">
-          <div class="metric-top">
-            <span class="metric-label">Locked</span>
-            <span class="metric-icon tone-danger" aria-hidden="true"><app-icon name="lock" /></span>
-          </div>
-          @if (loading()) {
-            <span class="skeleton metric-skeleton" aria-hidden="true"></span>
-          } @else {
-            <strong class="metric-value">{{ summary()?.lockedUsers ?? 0 }}</strong>
-          }
-          <span class="metric-footnote">Needs an admin review</span>
-          <span class="metric-bar" aria-hidden="true">
-            <span class="bar-danger" [style.transform]="'scaleX(' + ratio(summary()?.lockedUsers) + ')'"></span>
-          </span>
-        </article>
-      </div>
     </section>
   }
 
-  <section class="section" aria-labelledby="shortcuts-title">
-    <div class="section-heading">
-      <div>
-        <p class="eyebrow">Your tools</p>
-        <h2 id="shortcuts-title">Administration</h2>
-      </div>
-    </div>
-    <div class="shortcut-grid">
-      @for (item of shortcuts(); track item.route; let i = $index) {
-        <a class="shortcut-card" [routerLink]="item.route" [style.animation-delay.ms]="i * 45">
-          <span class="shortcut-top">
-            <span [class]="'metric-icon ' + 'tone-' + item.tone" aria-hidden="true">
-              <app-icon [name]="item.icon" />
-            </span>
-            <span class="shortcut-arrow" aria-hidden="true"><app-icon name="arrow-up-right" /></span>
-          </span>
-          <h3>{{ item.title }}</h3>
-        </a>
-      } @empty {
-        <div class="empty-state">
-          <span class="icon-tile tone-slate" aria-hidden="true"><app-icon name="inbox" /></span>
-          <strong>Your workspace is ready</strong>
+  @if (auth.hasPermission(permissions.ReportView)) {
+    <section class="section" aria-labelledby="perf-title">
+      <div class="section-heading">
+        <div class="section-title">
+          <p class="eyebrow">Insights</p>
+          <h2 id="perf-title">Organization performance</h2>
         </div>
+        <a routerLink="/office/reports" class="view-link">
+          View report
+          <app-icon name="arrow-right" />
+        </a>
+      </div>
+      @if (reportError()) {
+        <app-alert type="error">{{ reportError() }}</app-alert>
+      } @else {
+        <article
+          [class]="'viz-card perf-viz band-' + (report()?.overallBand ?? 'empty')"
+          [attr.aria-busy]="reportLoading()"
+        >
+          @if (reportLoading()) {
+            <div class="sk-perf" aria-hidden="true">
+              <div class="perf-top">
+                <span class="skeleton perf-gauge-skeleton"></span>
+                <div class="perf-loading-copy">
+                  <span class="skeleton skeleton-line"></span>
+                  <span class="skeleton skeleton-line short"></span>
+                  <span class="skeleton skeleton-line"></span>
+                </div>
+              </div>
+              <div class="perf-grid">
+                <div class="perf-block">
+                  <span class="skeleton skeleton-line sk-sm"></span>
+                  <span class="skeleton bar-skeleton"></span>
+                </div>
+                <div class="perf-block">
+                  <span class="skeleton skeleton-line sk-md"></span>
+                  <span class="skeleton skeleton-line"></span>
+                  <span class="skeleton skeleton-line"></span>
+                </div>
+              </div>
+            </div>
+          } @else if (report(); as data) {
+            <div class="perf-top">
+              <div
+                class="perf-gauge"
+                role="img"
+                [attr.aria-label]="'Overall performance ' + data.overallPerformance + ' percent, ' + bandLabel(data.overallBand)"
+                [style.background]="gaugeBackground(data.overallPerformance)"
+              >
+                <div class="perf-gauge-inner">
+                  <strong>{{ data.overallPerformance }}<small>%</small></strong>
+                  <span>Overall</span>
+                </div>
+              </div>
+              <div class="perf-copy">
+                <span class="perf-band"><span class="perf-dot" aria-hidden="true"></span>{{ bandLabel(data.overallBand) }}</span>
+                <strong class="perf-heading">{{ data.overallPerformance }}% overall performance</strong>
+                <p>
+                  Across {{ data.totalUnits }} {{ data.totalUnits === 1 ? 'unit' : 'units' }},
+                  {{ data.activeUsers }} of {{ data.totalUsers }} {{ data.totalUsers === 1 ? 'employee is' : 'employees are' }} active.
+                </p>
+                <div class="perf-highlights">
+                  <span class="highlight"><app-icon name="layers" />{{ data.totalUnits }} {{ data.totalUnits === 1 ? 'unit' : 'units' }}</span>
+                  <span class="highlight"><app-icon name="users" />{{ data.activeUsers }} active staff</span>
+                </div>
+              </div>
+            </div>
+            <div class="perf-grid">
+              <div class="perf-block">
+                <h4>Units by performance band</h4>
+                <div class="stack-bar band-strip" role="img" [attr.aria-label]="bandAria()">
+                  @for (b of bandCounts(); track b.band) {
+                    @if (b.count > 0) {
+                      <span [class]="'stack-seg seg-' + b.band" [style.flex-grow]="b.count"></span>
+                    }
+                  }
+                </div>
+                <div class="band-chips">
+                  @for (b of bandCounts(); track b.band) {
+                    <span [class]="'band-chip chip-' + b.band">
+                      <span class="band-chip-dot" aria-hidden="true"></span>
+                      <span>{{ b.label }}</span>
+                      <strong>{{ b.count }}</strong>
+                    </span>
+                  }
+                </div>
+              </div>
+              <div class="perf-block">
+                <h4>Lowest performing units</h4>
+                @if (unitBars().length) {
+                  <ul class="unit-bars">
+                    @for (u of unitBars(); track u.id) {
+                      <li class="unit-row">
+                        <div class="unit-head">
+                          <span class="unit-name">{{ u.name }}</span>
+                          <strong class="unit-score">{{ u.performance }}%</strong>
+                        </div>
+                        <span class="unit-track">
+                          <span
+                            [class]="'unit-fill fill-' + u.band"
+                            [style.transform]="'scaleX(' + u.performance / 100 + ')'"
+                          ></span>
+                        </span>
+                      </li>
+                    }
+                  </ul>
+                  @if (hiddenUnits() > 0) {
+                    <p class="viz-more">+{{ hiddenUnits() }} more in the full report</p>
+                  }
+                } @else {
+                  <p class="viz-more">No unit performance data to chart yet.</p>
+                }
+              </div>
+            </div>
+          } @else {
+            <p class="data-empty">Performance data is not available right now.</p>
+          }
+        </article>
       }
-    </div>
-  </section>
+    </section>
+  }
 </div>
