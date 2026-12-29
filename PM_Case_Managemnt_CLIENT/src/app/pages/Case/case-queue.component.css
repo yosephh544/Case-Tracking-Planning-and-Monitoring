@@ -56,6 +56,17 @@
   box-shadow: 0 0 0 1px var(--danger);
 }
 
+.queue-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.queue-tools .btn.active {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
 .queue-search {
   flex: 1;
   max-width: 28rem;

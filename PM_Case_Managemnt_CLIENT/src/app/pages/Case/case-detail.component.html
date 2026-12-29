@@ -70,7 +70,7 @@
                       </span>
                     </div>
                     <p class="cd-step-meta">
-                      <span>{{ s.orgUnitName ?? s.orgUnitType }}</span>
+                      <span>{{ s.orgUnitName ?? s.orgUnitType }}@if (s.serviceAreaName) { · {{ s.serviceAreaName }} }</span>
                       @if (s.assignedUserName) {
                         <span class="cd-assignee"><app-icon name="user" aria-hidden="true" />{{ s.assignedUserName }}</span>
                       } @else if (s.status === 'Open' || s.status === 'InProgress' || s.status === 'Returned') {

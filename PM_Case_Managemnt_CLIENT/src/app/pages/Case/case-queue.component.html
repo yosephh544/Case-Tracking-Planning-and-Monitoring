@@ -46,10 +46,22 @@
           />
         </div>
       </form>
-      <app-button variant="outline" type="button" [loading]="loading()" (click)="refresh()">
-        <app-icon name="refresh" />
-        Refresh
-      </app-button>
+      <div class="queue-tools">
+        <button
+          type="button"
+          class="btn btn-outline btn-sm"
+          [class.active]="filter().assignedToMe"
+          [attr.aria-pressed]="filter().assignedToMe"
+          (click)="toggleMine()"
+        >
+          <app-icon name="user" />
+          Only mine
+        </button>
+        <app-button variant="outline" type="button" [loading]="loading()" (click)="refresh()">
+          <app-icon name="refresh" />
+          Refresh
+        </app-button>
+      </div>
     </div>
 
     <div class="table-wrap" [attr.aria-busy]="loading()">
@@ -96,6 +108,9 @@
                 <td>
                   @if (q.orgUnitName) {
                     {{ q.orgUnitName }}
+                    @if (q.serviceAreaName) {
+                      <span class="cell-sub">{{ q.serviceAreaName }}</span>
+                    }
                   } @else {
                     <span class="badge" title="No single unit matched; any {{ q.orgUnitType }} handler can take it">
                       {{ q.orgUnitType }} · unassigned

@@ -110,7 +110,12 @@
             @for (c of result()?.items; track c.id) {
               <tr class="row-link" tabindex="0" (click)="open(c.id)" (keydown.enter)="open(c.id)">
                 <td><span class="case-no">{{ c.caseNumber }}</span></td>
-                <td class="title-cell">{{ c.title }}</td>
+                <td class="title-cell">
+                  {{ c.title }}
+                  @if (c.serviceAreaName) {
+                    <span class="cell-sub">{{ c.serviceAreaName }}</span>
+                  }
+                </td>
                 <td>
                   @if (c.clientName) {
                     {{ c.clientName }}

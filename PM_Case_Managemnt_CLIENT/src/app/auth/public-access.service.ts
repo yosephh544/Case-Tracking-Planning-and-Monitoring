@@ -58,6 +58,7 @@ export class PublicAccessService {
       nationalId: string;
       fullName: string;
       phoneNumber: string;
+      serviceAreaId?: string | null;
       fields: Record<string, unknown>;
       attachmentIds: string[];
     },

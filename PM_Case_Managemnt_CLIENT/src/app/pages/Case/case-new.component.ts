@@ -95,6 +95,11 @@ export class CaseNewComponent implements OnInit {
     return c.invalid && (c.touched || c.dirty);
   });
 
+  // Branch-based handling needs the applicant's area, even for internal requests.
+  readonly locationRequired = computed(() =>
+    !!this.selected()?.requiresLocation || (this.source() === CaseSource.External && this.locations().length > 0),
+  );
+
   private readonly caseTypeId = toSignal(this.form.controls.caseTypeId.valueChanges, { initialValue: '' });
   readonly source = toSignal(this.form.controls.source.valueChanges, { initialValue: CaseSource.External });
   private readonly serviceAreaId = toSignal(this.form.controls.serviceAreaId.valueChanges, { initialValue: '' });
@@ -177,6 +182,8 @@ export class CaseNewComponent implements OnInit {
     if (type.hasSubcases && type.subcases.length === 0) return `${type.name} has no active subcases configured yet.`;
     if (!type.hasSubcases && !type.orgUnitType) return `${type.name} has no handling unit configured yet.`;
     if (!type.nextCaseNumber) return 'No active budget year is configured, so no case number can be issued.';
+    if (type.requiresLocation && this.locations().length === 0)
+      return `${type.name} is handled by a branch, but no service areas are configured yet.`;
     return null;
   });
 
@@ -197,10 +204,10 @@ export class CaseNewComponent implements OnInit {
         c.updateValueAndValidity({ emitEvent: false });
       }
     });
-    // Once service areas exist, an external applicant's location is needed to route the case.
+    // Once a case type can land in a branch, its area decides who works it.
     effect(() => {
       const location = this.form.controls.serviceAreaId;
-      location.setValidators(this.source() === CaseSource.External && this.locations().length ? [Validators.required] : []);
+      location.setValidators(this.locationRequired() ? [Validators.required] : []);
       location.updateValueAndValidity({ emitEvent: false });
     });
   }

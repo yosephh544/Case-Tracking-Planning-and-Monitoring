@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using PM_Case_Managemnt_API.Helpers;
+using PM_Case_Managemnt_API.Models.Case;
 using PM_Case_Managemnt_API.Models.Common;
 
 namespace PM_Case_Managemnt_API.Models.Auth;
@@ -33,6 +34,11 @@ public class User : TenantEntity
 
     public Guid OrgUnitId { get; set; }
     public OrgUnit OrgUnit { get; set; } = null!;
+
+    // The branch/service area this employee works in. Required when the unit is branch-based,
+    // so cases from other branches never reach them.
+    public Guid? ServiceAreaId { get; set; }
+    public ServiceArea? ServiceArea { get; set; }
 
     public List<UserRole> UserRoles { get; set; } = [];
 }

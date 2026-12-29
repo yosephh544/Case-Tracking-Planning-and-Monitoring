@@ -77,6 +77,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
         {
             // shortcut: usernames are unique across tenants so login needs no tenant code; add (TenantId, Username) when tenants share usernames.
             e.HasIndex(x => x.Username).IsUnique();
+            e.HasIndex(x => x.ServiceAreaId);
+            e.HasOne(x => x.ServiceArea).WithMany().HasForeignKey(x => x.ServiceAreaId);
             e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
         });
 
@@ -146,6 +148,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser c
             e.HasOne(x => x.CaseRecord).WithMany(x => x.Subcases).HasForeignKey(x => x.CaseRecordId);
             e.HasIndex(x => new { x.CaseRecordId, x.Order });
             e.HasIndex(x => new { x.OrgUnitId, x.Status });
+            e.HasIndex(x => x.ServiceAreaId);
+            e.HasOne(x => x.ServiceArea).WithMany().HasForeignKey(x => x.ServiceAreaId);
             e.Property(x => x.FeeAmount).HasPrecision(18, 2);
             e.HasQueryFilter(x => CurrentTenantId == null || x.TenantId == CurrentTenantId);
         });

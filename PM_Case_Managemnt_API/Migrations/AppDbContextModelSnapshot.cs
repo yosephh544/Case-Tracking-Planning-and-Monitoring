@@ -284,6 +284,9 @@ namespace PM_Case_Managemnt_API.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
+                    b.Property<Guid?>("ServiceAreaId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -306,6 +309,8 @@ namespace PM_Case_Managemnt_API.Migrations
                     b.HasIndex("OrgUnitId");
 
                     b.HasIndex("PositionId");
+
+                    b.HasIndex("ServiceAreaId");
 
                     b.HasIndex("Username")
                         .IsUnique();
@@ -734,6 +739,9 @@ namespace PM_Case_Managemnt_API.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
+                    b.Property<Guid?>("ServiceAreaId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<int?>("SlaMinutes")
                         .HasColumnType("int");
 
@@ -761,6 +769,8 @@ namespace PM_Case_Managemnt_API.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ServiceAreaId");
 
                     b.HasIndex("SubcaseDefinitionId");
 
@@ -2011,9 +2021,16 @@ namespace PM_Case_Managemnt_API.Migrations
                         .HasForeignKey("PositionId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("PM_Case_Managemnt_API.Models.Case.ServiceArea", "ServiceArea")
+                        .WithMany()
+                        .HasForeignKey("ServiceAreaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("OrgUnit");
 
                     b.Navigation("Position");
+
+                    b.Navigation("ServiceArea");
                 });
 
             modelBuilder.Entity("PM_Case_Managemnt_API.Models.Auth.UserRole", b =>
@@ -2173,6 +2190,11 @@ namespace PM_Case_Managemnt_API.Migrations
                         .HasForeignKey("OrgUnitId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("PM_Case_Managemnt_API.Models.Case.ServiceArea", "ServiceArea")
+                        .WithMany()
+                        .HasForeignKey("ServiceAreaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("PM_Case_Managemnt_API.Models.Case.SubcaseDefinition", "SubcaseDefinition")
                         .WithMany()
                         .HasForeignKey("SubcaseDefinitionId")
@@ -2181,6 +2203,8 @@ namespace PM_Case_Managemnt_API.Migrations
                     b.Navigation("CaseRecord");
 
                     b.Navigation("OrgUnit");
+
+                    b.Navigation("ServiceArea");
 
                     b.Navigation("SubcaseDefinition");
                 });

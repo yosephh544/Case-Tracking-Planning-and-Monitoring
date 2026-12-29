@@ -42,7 +42,7 @@ export class CaseQueueComponent implements OnInit {
   readonly statuses = [SubcaseStatus.Open, SubcaseStatus.InProgress, SubcaseStatus.Returned];
   readonly skeletonRows = [1, 2, 3, 4, 5];
 
-  readonly filter = signal({ page: 1, pageSize: PageSizes.cases, search: '', status: '', overdueOnly: false });
+  readonly filter = signal({ page: 1, pageSize: PageSizes.cases, search: '', status: '', overdueOnly: false, assignedToMe: false });
   readonly result = signal<PagedResult<CaseQueueItem> | null>(null);
   readonly summary = signal<CaseQueueSummary | null>(null);
   readonly loading = signal(false);
@@ -68,9 +68,13 @@ export class CaseQueueComponent implements OnInit {
     );
   }
 
-  apply(change: Partial<{ search: string; status: string; overdueOnly: boolean; page: number }>): void {
+  apply(change: Partial<{ search: string; status: string; overdueOnly: boolean; assignedToMe: boolean; page: number }>): void {
     this.filter.update((current) => ({ ...current, page: 1, ...change }));
     void this.loadQueue();
+  }
+
+  toggleMine(): void {
+    this.apply({ assignedToMe: !this.filter().assignedToMe });
   }
 
   // Start keeps the row in place (now In progress) so the list does not jump; approve, reject and

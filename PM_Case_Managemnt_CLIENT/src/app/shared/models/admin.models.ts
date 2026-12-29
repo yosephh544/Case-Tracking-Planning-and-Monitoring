@@ -3,6 +3,9 @@ import { UserListItem } from './auth.models';
 
 export interface AdminUser extends UserListItem {
   orgUnitId: string;
+  /** The employee's branch/service area; required when their unit is branch-based. */
+  serviceAreaId: string | null;
+  serviceAreaName: string | null;
   positionId: string | null;
   roles: { id: string; name: string; orgUnitType: OrgUnitType }[];
 }
@@ -45,6 +48,16 @@ export interface OrganizationUnit {
   name: string;
   unitType: OrgUnitType;
   path: string;
+}
+
+/** A service area an employee can be assigned to, with the unit serving it. */
+export interface StaffAreaOption {
+  id: string;
+  name: string;
+  /** Path from the top, e.g. "Bole › Woreda 03". */
+  label: string;
+  orgUnitId: string | null;
+  orgUnitName: string | null;
 }
 
 export type PerformanceBand = 'good' | 'watch' | 'risk' | 'empty';

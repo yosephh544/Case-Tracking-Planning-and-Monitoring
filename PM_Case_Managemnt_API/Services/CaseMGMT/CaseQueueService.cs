@@ -22,6 +22,11 @@ public sealed class CaseQueueService(AppDbContext db, ICurrentUser currentUser)
         var items = await ScopeAsync(ct);
         if (query.Status is { } status)
             items = items.Where(s => s.Status == status);
+        if (query.AssignedToMe)
+        {
+            var userId = currentUser.UserId;
+            items = items.Where(s => s.AssignedUserId == userId);
+        }
         if (query.OverdueOnly)
             items = items.Where(OverTime(DateTime.UtcNow));
         if (!string.IsNullOrWhiteSpace(query.Search))
@@ -49,6 +54,7 @@ public sealed class CaseQueueService(AppDbContext db, ICurrentUser currentUser)
                 s.Status,
                 s.OrgUnitType,
                 s.OrgUnit != null ? s.OrgUnit.Name : null,
+                s.ServiceArea != null ? s.ServiceArea.Name : null,
                 s.CaseRecord.Client != null ? s.CaseRecord.Client.FullName : null,
                 s.SlaMinutes,
                 s.StartedAt,
@@ -99,24 +105,47 @@ public sealed class CaseQueueService(AppDbContext db, ICurrentUser currentUser)
 
         var homeUnitId = await db.Users.AsNoTracking()
             .Where(u => u.Id == userId).Select(u => u.OrgUnitId).FirstOrDefaultAsync(ct);
+        var userAreaId = await db.Users.AsNoTracking()
+            .Where(u => u.Id == userId).Select(u => u.ServiceAreaId).FirstOrDefaultAsync(ct);
         var assignments = await db.UserRoles.AsNoTracking()
             .Where(r => r.UserId == userId)
             .Select(r => new { r.RoleId, r.OrgUnitId })
             .ToListAsync(ct);
 
-        var unitIds = assignments.Select(a => a.OrgUnitId).Append(homeUnitId).Distinct().ToArray();
+        var unitIds = assignments.Select(a => a.OrgUnitId)
+            .Concat(homeUnitId is { } homeId ? [homeId] : []).Distinct().ToArray();
         var roleIds = assignments.Select(a => a.RoleId).Distinct().ToArray();
-        var unitTypes = await db.OrgUnits.AsNoTracking()
-            .Where(u => unitIds.Contains(u.Id)).Select(u => u.UnitType).Distinct().ToArrayAsync(ct);
+
+        // A unit scope reaches down through the organogram, so a department sees its divisions' work.
+        var units = await db.OrgUnits.AsNoTracking()
+            .Select(u => new { u.Id, u.Path, u.UnitType }).ToListAsync(ct);
+        var seedPaths = units.Where(u => unitIds.Contains(u.Id)).Select(u => u.Path).ToArray();
+        var scopeIds = units
+            .Where(u => seedPaths.Any(p => u.Path.StartsWith(p, StringComparison.Ordinal)))
+            .Select(u => u.Id).ToArray();
+        var scopeTypes = units.Where(u => scopeIds.Contains(u.Id)).Select(u => u.UnitType).Distinct().ToArray();
+
+        // Branch work is visible only to staff whose own area covers it (the area or one below it).
+        Guid[] areaScope = [];
+        if (userAreaId is { } areaId)
+        {
+            var tree = new ServiceAreaTree(await db.ServiceAreas.AsNoTracking().ToListAsync(ct));
+            areaScope = tree.All
+                .Where(a => tree.Lineage(a.Id).Any(x => x.Id == areaId))
+                .Select(a => a.Id).ToArray();
+        }
 
         return db.CaseSubcases.AsNoTracking()
             .Where(s => Active.Contains(s.Status))
             // An assigned stage belongs to its assignee alone; unassigned ones are shared by the unit.
             .Where(s => s.AssignedUserId == userId || (s.AssignedUserId == null && (
-                (s.OrgUnitId != null && unitIds.Contains(s.OrgUnitId.Value) &&
+                (s.OrgUnitId != null && scopeIds.Contains(s.OrgUnitId.Value) &&
+                    (s.OrgUnit!.UnitType != OrgUnitType.Branch ||
+                        (s.ServiceAreaId != null && areaScope.Contains(s.ServiceAreaId.Value))) &&
                     // The role must be held in that same unit, not just anywhere.
                     (s.RoleId == null || db.UserRoles.Any(r => r.UserId == userId && r.RoleId == s.RoleId && r.OrgUnitId == s.OrgUnitId))) ||
-                (s.OrgUnitId == null && unitTypes.Contains(s.OrgUnitType) &&
+                (s.OrgUnitId == null && scopeTypes.Contains(s.OrgUnitType) &&
+                    (s.ServiceAreaId == null || areaScope.Contains(s.ServiceAreaId.Value)) &&
                     (s.RoleId == null || roleIds.Contains(s.RoleId.Value))))));
     }
 }

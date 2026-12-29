@@ -86,16 +86,16 @@
           />
         </div>
         <div class="cn-case-row cn-applicant-more">
-          @if (locations().length) {
+          @if (locations().length || selected()?.requiresLocation) {
             <label class="field">
-              <span class="field-label">Location</span>
+              <span class="field-label">Branch / service area</span>
               <select
                 class="input"
                 formControlName="serviceAreaId"
                 [class.invalid]="locationError()"
                 [attr.aria-invalid]="locationError()"
               >
-                <option value="">Select location</option>
+                <option value="">Select branch / service area</option>
                 @for (g of locationGroups(); track g.heading) {
                   @if (g.heading) {
                     <optgroup [label]="g.heading">
@@ -113,7 +113,7 @@
               @if (locationError()) {
                 <p class="field-error" role="alert">
                   <app-icon name="alert-circle" aria-hidden="true" />
-                  <span>Select the applicant's location.</span>
+                  <span>Select the branch or service area.</span>
                 </p>
               } @else if (selectedLocation(); as loc) {
                 <p class="field-hint cn-served-by">

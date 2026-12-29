@@ -53,6 +53,7 @@ export class TrackComponent implements OnInit {
       validators: [Validators.required, Validators.pattern(Patterns.nationalId), Validators.maxLength(Limits.nationalId)],
     }),
     phoneNumber: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(20)] }),
+    serviceAreaId: new FormControl('', { nonNullable: true }),
     fields: new FormRecord<FormControl<unknown>>(Object.create(null)),
   });
   readonly formFields = computed(() => {
@@ -86,6 +87,8 @@ export class TrackComponent implements OnInit {
   selectService(service: PublicService): void {
     this.selectedService.set(service);
     this.intakeForm.reset();
+    this.intakeForm.controls.serviceAreaId.setValidators(service.requiresLocation ? [Validators.required] : null);
+    this.intakeForm.controls.serviceAreaId.updateValueAndValidity();
     for (const key of Object.keys(this.intakeForm.controls.fields.controls)) {
       this.intakeForm.controls.fields.removeControl(key);
     }
@@ -190,6 +193,7 @@ export class TrackComponent implements OnInit {
           nationalId: nationalId.value.trim().toUpperCase(),
           fullName: fullName.value.trim(),
           phoneNumber: phoneNumber.value.trim(),
+          serviceAreaId: this.intakeForm.controls.serviceAreaId.value || null,
           fields,
           attachmentIds: Object.values(this.attachmentIds()),
         },

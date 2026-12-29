@@ -19,6 +19,7 @@ export interface CaseListItem {
   clientName: string | null;
   createdAt: string;
   dueAt: string | null;
+  serviceAreaName: string | null;
 }
 
 export interface CaseDetail extends CaseListItem {
@@ -102,6 +103,8 @@ export interface CaseSubcase {
   executionMode: ExecutionMode;
   orgUnitType: OrgUnitType;
   orgUnitName: string | null;
+  /** The branch area this stage is routed to. */
+  serviceAreaName: string | null;
   status: SubcaseStatus;
   slaMinutes: number | null;
   startedAt: string | null;
@@ -157,6 +160,8 @@ export interface IntakeCaseType {
   customerObligations: string[];
   requiredFiles: RequiredFile[];
   subcases: IntakeSubcase[];
+  /** True when one of its handling stages sits in a branch-based unit. */
+  requiresLocation: boolean;
 }
 
 /** A service area an applicant can be registered for; its unit receives the case. */
@@ -226,6 +231,7 @@ export interface CaseQueueItem {
   status: SubcaseStatus;
   orgUnitType: OrgUnitType;
   orgUnitName: string | null;
+  serviceAreaName: string | null;
   clientName: string | null;
   slaMinutes: number | null;
   startedAt: string | null;

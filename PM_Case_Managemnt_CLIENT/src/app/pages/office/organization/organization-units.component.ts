@@ -135,7 +135,12 @@ export class OrganizationUnitsComponent implements OnInit {
     this.editingId.set(unit.id);
     this.form.controls.parentUnitId.clearValidators();
     this.form.controls.parentUnitId.updateValueAndValidity();
-    this.form.reset({ name: unit.name, unitType: unit.unitType, parentUnitId: unit.parentUnitId ?? '' });
+    const current = this.units().find((u) => u.id === unit.id);
+    this.form.reset({
+      name: current?.name ?? unit.name,
+      unitType: current?.unitType ?? unit.unitType,
+      parentUnitId: current?.parentUnitId ?? unit.parentUnitId ?? '',
+    });
     this.openDialog();
   }
 

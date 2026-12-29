@@ -20,6 +20,11 @@ public class CaseSubcase : TenantEntity
     public Guid? OrgUnitId { get; set; }
     public OrgUnit? OrgUnit { get; set; }
     public Guid? RoleId { get; set; }
+
+    // The branch/area the case was registered for. Branch-based units only receive stages
+    // carrying the area their staff are assigned to.
+    public Guid? ServiceAreaId { get; set; }
+    public ServiceArea? ServiceArea { get; set; }
     public int? SlaMinutes { get; set; }
     public decimal FeeAmount { get; set; }
 

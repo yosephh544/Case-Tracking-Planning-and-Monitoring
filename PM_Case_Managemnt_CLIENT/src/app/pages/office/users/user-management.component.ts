@@ -7,8 +7,8 @@ import { hashPassword } from '../../../auth/hash';
 import { Examples, Limits, PageSizes, Patterns } from '../../../shared/limits';
 import { ApiError, PagedResult } from '../../../shared/models/api-response';
 import { UserListItem } from '../../../shared/models/auth.models';
-import { AdminRole, AdminUser, OrganizationUnit, Position } from '../../../shared/models/admin.models';
-import { Permissions, UserStatus } from '../../../shared/models/enums';
+import { AdminRole, AdminUser, OrganizationUnit, Position, StaffAreaOption } from '../../../shared/models/admin.models';
+import { OrgUnitType, Permissions, UserStatus } from '../../../shared/models/enums';
 import { ApiService } from '../../../shared/services/api.service';
 import { ConfirmService } from '../../../shared/services/confirm.service';
 import { groupUnitsByParent } from '../../../shared/utils/org-tree';
@@ -65,6 +65,7 @@ export class UserManagementComponent implements OnInit {
   readonly result = signal<PagedResult<UserListItem> | null>(null);
   readonly roles = signal<Pick<AdminRole, 'id' | 'name' | 'orgUnitType'>[]>([]);
   readonly units = signal<OrganizationUnit[]>([]);
+  readonly areas = signal<StaffAreaOption[]>([]);
   readonly positions = signal<Position[]>([]);
   readonly openMenuId = signal<string | null>(null);
 
@@ -75,6 +76,17 @@ export class UserManagementComponent implements OnInit {
 
   readonly selectedOrgUnitId = signal('');
   readonly selectedOrgUnit = computed(() => this.units().find((unit) => unit.id === this.selectedOrgUnitId()) ?? null);
+  readonly selectedIsBranch = computed(() => this.selectedOrgUnit()?.unitType === OrgUnitType.Branch);
+  // Only areas served by the selected unit or one below it fit this employee's branch.
+  readonly areaOptions = computed(() => {
+    const unit = this.selectedOrgUnit();
+    if (!unit) return this.areas();
+    return this.areas().filter((area) => {
+      if (!area.orgUnitId) return false;
+      const serving = this.units().find((u) => u.id === area.orgUnitId);
+      return serving ? serving.id === unit.id || serving.path.startsWith(unit.path) : false;
+    });
+  });
   readonly compatibleRoles = computed(() => {
     const unit = this.selectedOrgUnit();
     return unit ? this.roles().filter((role) => role.orgUnitType === unit.unitType) : [];
@@ -114,6 +126,7 @@ export class UserManagementComponent implements OnInit {
     email: new FormControl('', { nonNullable: true, validators: [Validators.email, Validators.maxLength(Limits.email)] }),
     password: new FormControl('', { nonNullable: true }),
     orgUnitId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    serviceAreaId: new FormControl('', { nonNullable: true }),
     positionId: new FormControl('', { nonNullable: true }),
   });
 
@@ -123,7 +136,13 @@ export class UserManagementComponent implements OnInit {
     // A new unit keeps only the roles and position that fit its type.
     this.form.controls.orgUnitId.valueChanges.pipe(takeUntilDestroyed()).subscribe((unitId) => {
       this.selectedOrgUnitId.set(unitId);
-      const unitType = this.units().find((unit) => unit.id === unitId)?.unitType;
+      const unit = this.units().find((u) => u.id === unitId);
+      const area = this.form.controls.serviceAreaId;
+      area.setValidators(unit?.unitType === OrgUnitType.Branch ? [Validators.required] : null);
+      area.updateValueAndValidity({ onlySelf: true });
+      if (unit?.unitType !== OrgUnitType.Branch) area.setValue('');
+      else if (area.value && !this.areaOptions().some((option) => option.id === area.value)) area.setValue('');
+      const unitType = unit?.unitType;
       if (!unitType) return;
       const allowed = new Set(this.roles().filter((r) => r.orgUnitType === unitType).map((r) => r.id));
       this.selectedRoles.update((ids) => ids.filter((id) => allowed.has(id)));
@@ -193,9 +212,13 @@ export class UserManagementComponent implements OnInit {
       email: '',
       password: generateTemporaryPassword(),
       orgUnitId: defaultUnitId,
+      serviceAreaId: '',
       positionId: '',
     });
     this.selectedOrgUnitId.set(defaultUnitId);
+    const defaultUnit = this.units().find((u) => u.id === defaultUnitId);
+    this.form.controls.serviceAreaId.setValidators(defaultUnit?.unitType === OrgUnitType.Branch ? [Validators.required] : null);
+    this.form.controls.serviceAreaId.updateValueAndValidity();
     this.openDialog(this.editorDialog());
   }
 
@@ -205,7 +228,7 @@ export class UserManagementComponent implements OnInit {
     this.form.controls.password.clearValidators();
     this.selectedRoles.set([]);
     this.rolesTouched.set(false);
-    this.form.reset({ username: user.username, fullName: user.fullName, phoneNumber: '', email: '', password: '', orgUnitId: '', positionId: '' });
+    this.form.reset({ username: user.username, fullName: user.fullName, phoneNumber: '', email: '', password: '', orgUnitId: '', serviceAreaId: '', positionId: '' });
     this.selectedOrgUnitId.set('');
     this.loadingEmployee.set(true);
     this.openDialog(this.editorDialog());
@@ -219,11 +242,20 @@ export class UserManagementComponent implements OnInit {
         email: details.email ?? '',
         password: '',
         orgUnitId: details.orgUnitId,
+        serviceAreaId: details.serviceAreaId ?? '',
         positionId: details.positionId ?? '',
       });
+      const unit = this.units().find((u) => u.id === details.orgUnitId);
+      this.form.controls.serviceAreaId.setValidators(unit?.unitType === OrgUnitType.Branch ? [Validators.required] : null);
+      this.form.controls.serviceAreaId.updateValueAndValidity();
       this.selectedOrgUnitId.set(details.orgUnitId);
-      if (this.editingSelf()) this.form.controls.orgUnitId.disable();
-      else this.form.controls.orgUnitId.enable();
+      if (this.editingSelf()) {
+        this.form.controls.orgUnitId.disable();
+        this.form.controls.serviceAreaId.disable();
+      } else {
+        this.form.controls.orgUnitId.enable();
+        this.form.controls.serviceAreaId.enable();
+      }
       this.selectedRoles.set(details.roles.map((role) => role.id));
     } catch (e) {
       this.closeEditor();
@@ -272,6 +304,7 @@ export class UserManagementComponent implements OnInit {
       phoneNumber: v.phoneNumber ? normalizeEthiopianMobile(v.phoneNumber) : null,
       email: v.email.trim() || null,
       orgUnitId: v.orgUnitId,
+      serviceAreaId: v.serviceAreaId || null,
       positionId: v.positionId || null,
       roleIds: this.selectedRoles(),
     };
@@ -422,16 +455,18 @@ export class UserManagementComponent implements OnInit {
   private async loadOptions(): Promise<void> {
     this.loadingOptions.set(true);
     try {
-      const [roles, units, positions] = await Promise.all([
+      const [roles, units, positions, areas] = await Promise.all([
         firstValueFrom(this.api.get<Pick<AdminRole, 'id' | 'name' | 'orgUnitType'>[]>('/v1/users/assignable-roles')),
         firstValueFrom(this.api.get<OrganizationUnit[]>('/v1/users/assignable-org-units')),
         firstValueFrom(this.api.get<Position[]>('/v1/admin/positions')),
+        firstValueFrom(this.api.get<StaffAreaOption[]>('/v1/users/assignable-service-areas')),
       ]);
       this.roles.set(roles);
       this.units.set(units);
       this.positions.set(positions);
+      this.areas.set(areas);
     } catch (e) {
-      this.error.set(this.errorMessage(e, 'Could not load units, roles and positions.'));
+      this.error.set(this.errorMessage(e, 'Could not load units, roles, positions and service areas.'));
     } finally {
       this.loadingOptions.set(false);
     }

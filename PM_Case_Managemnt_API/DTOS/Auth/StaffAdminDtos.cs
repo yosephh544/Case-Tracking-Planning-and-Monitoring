@@ -27,6 +27,8 @@ public sealed class CreateUserRequest
 
     public Guid OrgUnitId { get; set; }
 
+    public Guid? ServiceAreaId { get; set; }
+
     [Required, MinLength(1)]
     public List<Guid> RoleIds { get; set; } = [];
 }
@@ -46,6 +48,8 @@ public sealed class UpdateUserRequest
     public Guid? PositionId { get; set; }
 
     public Guid OrgUnitId { get; set; }
+
+    public Guid? ServiceAreaId { get; set; }
 
     [Required, MinLength(1)]
     public List<Guid> RoleIds { get; set; } = [];
@@ -79,6 +83,8 @@ public sealed record UserDetailDto(
     UserStatus Status,
     Guid OrgUnitId,
     string OrgUnitName,
+    Guid? ServiceAreaId,
+    string? ServiceAreaName,
     DateTime? LastLoginAt,
     bool MustChangePassword,
     bool IsLockedOut,
@@ -132,7 +138,13 @@ public sealed class UpdateOrgUnitRequest
     public OrgUnitType? UnitType { get; set; }
 }
 
-public sealed record OrgUnitDto(Guid Id, Guid? ParentUnitId, string? ParentUnitName, string Name, OrgUnitType UnitType, string Path);
+public sealed record OrgUnitDto(
+    Guid Id,
+    Guid? ParentUnitId,
+    string? ParentUnitName,
+    string Name,
+    OrgUnitType UnitType,
+    string Path);
 
 public sealed record DashboardSummaryDto(int TotalUsers, int ActiveUsers, int InactiveUsers, int LockedUsers);
 
@@ -159,3 +171,6 @@ public sealed record OrganizationPerformanceReportDto(
     int LockedUsers,
     DateTime GeneratedAt,
     IReadOnlyList<OrgUnitPerformanceDto> Units);
+
+// A service area an employee can be assigned to, with the unit serving it.
+public sealed record StaffAreaOptionDto(Guid Id, string Name, string Label, Guid? OrgUnitId, string? OrgUnitName);

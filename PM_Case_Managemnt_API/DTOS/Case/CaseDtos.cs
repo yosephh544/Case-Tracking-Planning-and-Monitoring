@@ -23,7 +23,8 @@ public sealed record CaseListItemDto(
     CaseStatus Status,
     string? ClientName,
     DateTime CreatedAt,
-    DateTime? DueAt);
+    DateTime? DueAt,
+    string? ServiceAreaName);
 
 public sealed record CaseDetailDto(
     Guid Id,
@@ -71,6 +72,7 @@ public sealed record CaseSubcaseDto(
     ExecutionMode ExecutionMode,
     OrgUnitType OrgUnitType,
     string? OrgUnitName,
+    string? ServiceAreaName,
     SubcaseStatus Status,
     int? SlaMinutes,
     DateTime? StartedAt,
@@ -126,7 +128,8 @@ public sealed record IntakeCaseTypeDto(
     long MaxFileBytes,
     IReadOnlyList<string> CustomerObligations,
     IReadOnlyList<RequiredFileDto> RequiredFiles,
-    IReadOnlyList<IntakeSubcaseDto> Subcases);
+    IReadOnlyList<IntakeSubcaseDto> Subcases,
+    bool RequiresLocation);
 
 public sealed record IntakeSubcaseDto(
     string Name,
@@ -185,6 +188,8 @@ public sealed class CaseQueueQuery : PagedRequest
 {
     public SubcaseStatus? Status { get; set; }
     public bool OverdueOnly { get; set; }
+    // Only stages assigned to the caller, instead of every stage in their unit scope.
+    public bool AssignedToMe { get; set; }
 }
 
 public sealed record CaseQueueItemDto(
@@ -197,6 +202,7 @@ public sealed record CaseQueueItemDto(
     SubcaseStatus Status,
     OrgUnitType OrgUnitType,
     string? OrgUnitName,
+    string? ServiceAreaName,
     string? ClientName,
     int? SlaMinutes,
     DateTime? StartedAt,

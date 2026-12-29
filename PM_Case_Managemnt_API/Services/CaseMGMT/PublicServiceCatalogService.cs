@@ -23,7 +23,30 @@ public sealed class PublicServiceCatalogService(AppDbContext db)
             select new { TenantCode = tenant.Code, Definition = service })
             .ToListAsync(ct);
 
-        return definitions.Select(x => ToDto(x.TenantCode, x.Definition)).ToArray();
+        var tenantIds = definitions.Select(x => x.Definition.TenantId).Distinct().ToArray();
+        var areas = await db.ServiceAreas.IgnoreQueryFilters().AsNoTracking()
+            .Where(a => tenantIds.Contains(a.TenantId))
+            .ToListAsync(ct);
+        var unitNames = await db.OrgUnits.IgnoreQueryFilters().AsNoTracking()
+            .ToDictionaryAsync(u => u.Id, u => u.Name, ct);
+        var locationsByTenant = areas.GroupBy(a => a.TenantId).ToDictionary(
+            g => g.Key,
+            g =>
+            {
+                var tree = new ServiceAreaTree(g);
+                return tree.All.Where(a => tree.IsSelectable(a.Id))
+                    .Select(a => new PublicLocationDto(
+                        a.Id, tree.Label(a.Id),
+                        tree.ServingUnitId(a.Id) is { } unitId ? unitNames.GetValueOrDefault(unitId) : null))
+                    .OrderBy(a => a.Label)
+                    .ToArray();
+            });
+
+        return definitions.Select(x =>
+        {
+            var locations = locationsByTenant.GetValueOrDefault(x.Definition.TenantId) ?? [];
+            return ToDto(x.TenantCode, x.Definition, locations);
+        }).ToArray();
     }
 
     public async Task<(Tenant Tenant, ServiceDefinition Definition)> GetActiveServiceAsync(
@@ -168,7 +191,7 @@ public sealed class PublicServiceCatalogService(AppDbContext db)
         }
     }
 
-    private static PublicServiceDto ToDto(string tenantCode, ServiceDefinition definition)
+    private static PublicServiceDto ToDto(string tenantCode, ServiceDefinition definition, IReadOnlyList<PublicLocationDto> locations)
     {
         ValidateConfiguration(definition);
         return new PublicServiceDto(
@@ -181,7 +204,9 @@ public sealed class PublicServiceCatalogService(AppDbContext db)
             ParseJson(definition.DocumentRequirementsJson),
             ParseJson(definition.FeesJson),
             ParseJson(definition.PublicStatusLabelsJson),
-            definition.SlaTargetDays);
+            definition.SlaTargetDays,
+            locations,
+            locations.Count > 0);
     }
 
     private static AppException UnavailableConfiguration() =>

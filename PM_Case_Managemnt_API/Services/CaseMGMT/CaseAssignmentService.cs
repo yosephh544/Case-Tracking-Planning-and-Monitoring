@@ -24,13 +24,13 @@ public sealed class CaseAssignmentService(AppDbContext db, ICurrentUser currentU
     public async Task AssignAsync(IEnumerable<CaseSubcase> openedStages, CancellationToken ct)
     {
         var picked = new Dictionary<Guid, int>();
-        var cache = new Dictionary<(Guid, Guid?), List<Candidate>>();
+        var cache = new Dictionary<(Guid, Guid?, Guid?), List<Candidate>>();
         var now = DateTime.UtcNow;
         foreach (var stage in openedStages.Where(s => s.OrgUnitId != null && s.AssignedUserId == null))
         {
-            var key = (stage.OrgUnitId!.Value, stage.RoleId);
+            var key = (stage.OrgUnitId!.Value, stage.RoleId, stage.ServiceAreaId);
             if (!cache.TryGetValue(key, out var candidates))
-                cache[key] = candidates = await CandidatesAsync([stage.OrgUnitId.Value], stage.RoleId, ct);
+                cache[key] = candidates = await CandidatesAsync([stage.OrgUnitId.Value], stage.RoleId, stage.ServiceAreaId, ct);
             var choice = candidates
                 .OrderBy(c => c.Load + picked.GetValueOrDefault(c.Id))
                 .ThenBy(c => picked.ContainsKey(c.Id))
@@ -48,7 +48,7 @@ public sealed class CaseAssignmentService(AppDbContext db, ICurrentUser currentU
     public async Task<IReadOnlyList<SubcaseAssigneeDto>> ListAssigneesAsync(Guid caseId, Guid subcaseId, CancellationToken ct)
     {
         var stage = await LoadStageAsync(caseId, subcaseId, tracked: false, ct);
-        var candidates = await CandidatesAsync(await UnitsForAsync(stage, ct), stage.RoleId, ct);
+        var candidates = await CandidatesAsync(await UnitsForAsync(stage, ct), stage.RoleId, stage.ServiceAreaId, ct);
         return candidates
             .OrderBy(c => c.Load).ThenBy(c => c.FullName, StringComparer.CurrentCulture)
             .Select(c => new SubcaseAssigneeDto(c.Id, c.FullName, c.Load, c.Id == stage.AssignedUserId))
@@ -67,8 +67,8 @@ public sealed class CaseAssignmentService(AppDbContext db, ICurrentUser currentU
         string note;
         if (request.UserId is { } userId)
         {
-            var candidate = (await CandidatesAsync(await UnitsForAsync(stage, ct), stage.RoleId, ct)).FirstOrDefault(c => c.Id == userId)
-                ?? throw new AppException("That employee cannot work this subcase: they need a role with Case decide in its unit.");
+            var candidate = (await CandidatesAsync(await UnitsForAsync(stage, ct), stage.RoleId, stage.ServiceAreaId, ct)).FirstOrDefault(c => c.Id == userId)
+                ?? throw new AppException("That employee cannot work this subcase: they need a role with Case decide in its unit and a matching branch.");
             Give(stage, candidate.Id, candidate.FullName, DateTime.UtcNow);
             note = $"Assigned to {candidate.FullName}";
         }
@@ -87,24 +87,39 @@ public sealed class CaseAssignmentService(AppDbContext db, ICurrentUser currentU
         await db.SaveChangesAsync(ct);
     }
 
-    private async Task<List<Candidate>> CandidatesAsync(Guid[] unitIds, Guid? roleId, CancellationToken ct) =>
-        await db.Users.AsNoTracking()
+    private async Task<List<Candidate>> CandidatesAsync(Guid[] unitIds, Guid? roleId, Guid? serviceAreaId, CancellationToken ct)
+    {
+        // A branch-based stage only reaches staff whose own area covers the case's area.
+        Guid[] areaScope = [];
+        if (serviceAreaId is { } seed)
+        {
+            var tree = new ServiceAreaTree(await db.ServiceAreas.AsNoTracking().ToListAsync(ct));
+            areaScope = tree.Lineage(seed).Select(a => a.Id).ToArray();
+        }
+
+        return await db.Users.AsNoTracking()
             .Where(u => u.Status == UserStatus.Active &&
                 u.UserRoles.Any(r => unitIds.Contains(r.OrgUnitId) &&
-                    r.Role.RolePermissions.Any(p => p.Permission.Key == Permissions.CaseDecide)) &&
-                (roleId == null || u.UserRoles.Any(r => unitIds.Contains(r.OrgUnitId) && r.RoleId == roleId)))
+                    r.Role.RolePermissions.Any(p => p.Permission.Key == Permissions.CaseDecide) &&
+                    (roleId == null || r.RoleId == roleId) &&
+                    ((r.OrgUnit.UnitType != OrgUnitType.Branch) || serviceAreaId == null ||
+                        (u.ServiceAreaId != null && areaScope.Contains(u.ServiceAreaId.Value)))))
             .Select(u => new Candidate(
                 u.Id,
                 u.FullName,
                 db.CaseSubcases.Count(s => s.AssignedUserId == u.Id && Active.Contains(s.Status)),
                 db.CaseSubcases.Where(s => s.AssignedUserId == u.Id).Max(s => s.AssignedAt)))
             .ToListAsync(ct);
+    }
 
-    // A stage that was never routed to one unit may go to anyone in a unit of its type.
+    // A stage that was never routed to one unit may go to anyone in a unit of its type, but an
+    // area-less stage never lands in a branch-based unit.
     private async Task<Guid[]> UnitsForAsync(CaseSubcase stage, CancellationToken ct) =>
         stage.OrgUnitId is { } unitId
             ? [unitId]
-            : await db.OrgUnits.AsNoTracking().Where(u => u.UnitType == stage.OrgUnitType).Select(u => u.Id).ToArrayAsync(ct);
+            : await db.OrgUnits.AsNoTracking()
+                .Where(u => u.UnitType == stage.OrgUnitType && (stage.ServiceAreaId != null || stage.OrgUnitType != OrgUnitType.Branch))
+                .Select(u => u.Id).ToArrayAsync(ct);
 
     private async Task<CaseSubcase> LoadStageAsync(Guid caseId, Guid subcaseId, bool tracked, CancellationToken ct)
     {

@@ -15,7 +15,12 @@ public sealed record PublicServiceDto(
     JsonElement DocumentRequirements,
     JsonElement Fees,
     JsonElement StatusLabels,
-    int? SlaTargetDays);
+    int? SlaTargetDays,
+    IReadOnlyList<PublicLocationDto> Locations,
+    bool RequiresLocation);
+
+// A branch/service area the applicant can choose; the unit serving it receives the case.
+public sealed record PublicLocationDto(Guid Id, string Label, string? ServingUnitName);
 
 public sealed record PublicDocumentRequirement(
     string Id,
@@ -32,7 +37,8 @@ public sealed record PublicCaseCreateRequest(
     [property: Required, StringLength(150, MinimumLength = 1)] string FullName,
     [property: Required, StringLength(20, MinimumLength = 1)] string PhoneNumber,
     JsonElement Fields,
-    IReadOnlyList<Guid> AttachmentIds);
+    IReadOnlyList<Guid> AttachmentIds,
+    Guid? ServiceAreaId = null);
 
 public sealed record PublicCaseCreatedDto(
     string CaseNumber,

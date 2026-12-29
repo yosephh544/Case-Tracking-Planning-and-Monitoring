@@ -5,7 +5,9 @@ using PM_Case_Managemnt_API.DTOS.Auth;
 using PM_Case_Managemnt_API.Helpers;
 using PM_Case_Managemnt_API.Helpers.Security;
 using PM_Case_Managemnt_API.Models.Auth;
+using PM_Case_Managemnt_API.Models.Case;
 using PM_Case_Managemnt_API.Models.Common;
+using PM_Case_Managemnt_API.Services.CaseMGMT;
 
 namespace PM_Case_Managemnt_API.Services.Common;
 
@@ -25,6 +27,15 @@ public sealed class UserAdministrationService(
             .ToArray();
     }
 
+    public async Task<IReadOnlyList<StaffAreaOptionDto>> ListStaffAreasAsync(CancellationToken ct)
+    {
+        var areas = await db.ServiceAreas.AsNoTracking().OrderBy(a => a.Name).ToListAsync(ct);
+        var tree = new ServiceAreaTree(areas);
+        return areas.Select(a => new StaffAreaOptionDto(
+                a.Id, a.Name, tree.Label(a.Id), a.OrgUnitId, a.OrgUnit?.Name))
+            .ToArray();
+    }
+
     public async Task<UserDetailDto> GetAsync(Guid id, CancellationToken ct)
     {
         var user = await FindInScopeAsync(id, ct);
@@ -40,6 +51,7 @@ public sealed class UserAdministrationService(
         var unit = await FindOrgUnitInScopeAsync(request.OrgUnitId, ct);
         var roles = await ResolveRolesAsync(request.RoleIds, unit, ct);
         var position = await ResolvePositionAsync(request.PositionId, unit, null, ct);
+        var area = await ResolveServiceAreaAsync(request.ServiceAreaId, unit, ct);
         var user = new User
         {
             Username = username,
@@ -51,6 +63,8 @@ public sealed class UserAdministrationService(
             PasswordHash = "",
             OrgUnit = unit,
             OrgUnitId = unit.Id,
+            ServiceArea = area,
+            ServiceAreaId = area?.Id,
             MustChangePassword = true,
         };
         user.PasswordHash = hasher.HashPassword(user, request.PasswordHash);
@@ -72,14 +86,16 @@ public sealed class UserAdministrationService(
         var unit = await FindOrgUnitInScopeAsync(request.OrgUnitId, ct);
         var roles = await ResolveRolesAsync(request.RoleIds, unit, ct);
         var position = await ResolvePositionAsync(request.PositionId, unit, user.PositionId, ct);
+        var area = await ResolveServiceAreaAsync(request.ServiceAreaId, unit, ct);
 
         if (currentUser.UserId == user.Id
-            && (unit.Id != user.OrgUnitId || !roles.Select(r => r.Id).Order().SequenceEqual(user.UserRoles.Select(ur => ur.RoleId).Order())))
+            && (unit.Id != user.OrgUnitId || area?.Id != user.ServiceAreaId || !roles.Select(r => r.Id).Order().SequenceEqual(user.UserRoles.Select(ur => ur.RoleId).Order())))
         {
-            throw new AppException("You cannot change your own organization unit or roles.", StatusCodes.Status403Forbidden);
+            throw new AppException("You cannot change your own organization unit, branch or roles.", StatusCodes.Status403Forbidden);
         }
 
         var assignmentsChanged = unit.Id != user.OrgUnitId
+            || area?.Id != user.ServiceAreaId
             || !roles.Select(r => r.Id).Order().SequenceEqual(user.UserRoles.Select(ur => ur.RoleId).Order());
 
         user.FullName = request.FullName.Trim();
@@ -89,6 +105,8 @@ public sealed class UserAdministrationService(
         user.Position = position;
         user.OrgUnit = unit;
         user.OrgUnitId = unit.Id;
+        user.ServiceArea = area;
+        user.ServiceAreaId = area?.Id;
 
         if (assignmentsChanged)
         {
@@ -182,6 +200,7 @@ public sealed class UserAdministrationService(
         var user = await db.Users
             .Include(u => u.OrgUnit)
             .Include(u => u.Position)
+            .Include(u => u.ServiceArea)
             .Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
             .SingleOrDefaultAsync(u => u.Id == id, ct);
         if (user is null || !currentUser.IsInScope(user.OrgUnit.Path))
@@ -220,6 +239,29 @@ public sealed class UserAdministrationService(
         return roles;
     }
 
+    // A branch-based unit needs the area each employee covers; the area must be served by that
+    // unit or a unit below it, so work never crosses branches.
+    private async Task<ServiceArea?> ResolveServiceAreaAsync(Guid? areaId, OrgUnit unit, CancellationToken ct)
+    {
+        if (areaId is null)
+        {
+            if (unit.UnitType == OrgUnitType.Branch)
+                throw new AppException("Select the branch or service area this employee works in.");
+            return null;
+        }
+
+        var area = await db.ServiceAreas.SingleOrDefaultAsync(a => a.Id == areaId, ct)
+            ?? throw new AppException("Service area not found.", StatusCodes.Status404NotFound);
+        var tree = new ServiceAreaTree(await db.ServiceAreas.AsNoTracking().ToListAsync(ct));
+        if (tree.ServingUnitId(area.Id) is not { } servingId)
+            throw new AppException("That area has no serving branch yet. Assign one under Service areas.");
+        var servingUnit = await db.OrgUnits.AsNoTracking().SingleOrDefaultAsync(u => u.Id == servingId, ct)
+            ?? throw new AppException("The branch serving that area was not found.", StatusCodes.Status409Conflict);
+        if (servingUnit.Id != unit.Id && !servingUnit.Path.StartsWith(unit.Path, StringComparison.Ordinal))
+            throw new AppException($"{area.Name} is served by {servingUnit.Name}, not {unit.Name}.");
+        return area;
+    }
+
     // A position of the unit's type; an inactive one only when the employee already holds it.
     private async Task<Position?> ResolvePositionAsync(Guid? positionId, OrgUnit unit, Guid? heldPositionId, CancellationToken ct)
     {
@@ -249,6 +291,6 @@ public sealed class UserAdministrationService(
 
     private static UserDetailDto ToDto(User user) =>
         new(user.Id, user.Username, user.FullName, user.Email, user.PhoneNumber, user.PositionId, user.Position?.Name,
-            user.Status, user.OrgUnitId, user.OrgUnit.Name,
+            user.Status, user.OrgUnitId, user.OrgUnit.Name, user.ServiceAreaId, user.ServiceArea?.Name,
             user.LastLoginAt, user.MustChangePassword, user.LockoutEndUtc > DateTime.UtcNow, user.UserRoles.Select(ur => new UserRoleDto(ur.RoleId, ur.Role.Name, ur.Role.OrgUnitType)).OrderBy(r => r.Name).ToArray());
 }

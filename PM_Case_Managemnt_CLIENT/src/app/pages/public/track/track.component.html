@@ -142,6 +142,23 @@
             />
             <app-form-field label="Phone number" icon="user" type="tel" formControlName="phoneNumber" autocomplete="tel" />
 
+            @if (service.locations.length) {
+              <div class="schema-field">
+                <label for="intake-service-area">
+                  Branch / service area@if (service.requiresLocation) { <span aria-hidden="true"> *</span> }
+                </label>
+                <select id="intake-service-area" formControlName="serviceAreaId">
+                  <option value="">Select the branch / service area you live in</option>
+                  @for (location of service.locations; track location.id) {
+                    <option [value]="location.id">{{ location.label }}</option>
+                  }
+                </select>
+                @if (intakeForm.controls.serviceAreaId.touched && intakeForm.controls.serviceAreaId.invalid) {
+                  <small class="field-error" role="alert">Select the branch or service area you live in.</small>
+                }
+              </div>
+            }
+
             <div class="schema-fields" formGroupName="fields">
               @for (field of formFields(); track field.key) {
                 <div class="schema-field">

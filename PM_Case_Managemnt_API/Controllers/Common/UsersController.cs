@@ -83,6 +83,11 @@ public sealed class UsersController(
         ApiResponse<IReadOnlyList<OrgUnitDto>>.Ok(await organizations.ListAsync(ct));
 
     [HasPermission(Permissions.UserManage)]
+    [HttpGet("assignable-service-areas")]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<StaffAreaOptionDto>>>> AssignableServiceAreas(CancellationToken ct) =>
+        ApiResponse<IReadOnlyList<StaffAreaOptionDto>>.Ok(await administration.ListStaffAreasAsync(ct));
+
+    [HasPermission(Permissions.UserManage)]
     [HttpPost]
     public async Task<ActionResult<ApiResponse<UserDetailDto>>> Create(CreateUserRequest request, CancellationToken ct)
     {

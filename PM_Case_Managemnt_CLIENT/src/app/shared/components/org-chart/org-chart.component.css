@@ -117,6 +117,17 @@
   font-weight: 700;
 }
 
+.org-branch-pill {
+  align-self: start;
+  padding: 0.08rem 0.45rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--teal, #0d9488) 14%, transparent);
+  color: var(--teal-strong, var(--accent-strong));
+  font-size: 0.67rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .org-node-actions {
   display: flex;
   align-items: center;

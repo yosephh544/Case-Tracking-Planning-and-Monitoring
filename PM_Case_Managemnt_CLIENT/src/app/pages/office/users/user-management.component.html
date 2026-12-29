@@ -329,6 +329,34 @@
             }
           </label>
 
+          @if (selectedIsBranch()) {
+            <label class="field">
+              <span class="field-label">Branch / service area</span>
+              <div class="select-wrap">
+                <app-icon name="globe" />
+                <select
+                  class="input"
+                  formControlName="serviceAreaId"
+                  [class.invalid]="form.controls.serviceAreaId.touched && form.controls.serviceAreaId.invalid"
+                >
+                  <option value="" disabled>
+                    {{ areaOptions().length ? 'Select the area they work in' : 'No area is served by this unit yet' }}
+                  </option>
+                  @for (area of areaOptions(); track area.id) {
+                    <option [value]="area.id">{{ area.label }}</option>
+                  }
+                </select>
+              </div>
+              @if (form.controls.serviceAreaId.touched && form.controls.serviceAreaId.invalid) {
+                <p class="field-error" role="alert">
+                  <app-icon name="alert-circle" />
+                  <span>Select the branch this employee works in.</span>
+                </p>
+              }
+              <p class="field-hint">Only this area's cases reach them.</p>
+            </label>
+          }
+
           <label class="field">
             <span class="field-label">Position <span class="optional">(optional)</span></span>
             <div class="select-wrap">

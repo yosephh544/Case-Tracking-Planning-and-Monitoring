@@ -28,6 +28,12 @@ export interface PublicDocumentRequirement {
   maxBytes: number;
 }
 
+export interface PublicLocation {
+  id: string;
+  label: string;
+  servingUnitName: string | null;
+}
+
 export interface PublicService {
   tenantCode: string;
   serviceCode: string;
@@ -39,6 +45,8 @@ export interface PublicService {
   fees: unknown[];
   statusLabels: Record<string, string>;
   slaTargetDays: number | null;
+  locations: PublicLocation[];
+  requiresLocation: boolean;
 }
 
 export interface PublicCaseCreated {

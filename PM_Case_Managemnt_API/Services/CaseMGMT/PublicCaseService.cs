@@ -48,6 +48,26 @@ public sealed class PublicCaseService(
         var requirements = PublicServiceCatalogService.ParseDocumentRequirements(definition.DocumentRequirementsJson, true);
         var attachments = await ValidateAttachmentsAsync(
             tenant.Id, request.AttachmentIds, requirements, expectedCaseId: null, ct);
+
+        // An application is served by the branch/area the applicant picks; without one it cannot be routed.
+        var areas = new ServiceAreaTree(await db.ServiceAreas.IgnoreQueryFilters().AsNoTracking()
+            .Where(a => a.TenantId == tenant.Id).ToListAsync(ct));
+        OrgUnit? servingUnit = null;
+        if (request.ServiceAreaId is { } areaId)
+        {
+            if (!areas.IsSelectable(areaId))
+                throw new AppException("The selected location is not active. Select another location.");
+            if (areas.ServingUnitId(areaId) is not { } servingUnitId)
+                throw new AppException("The selected location has no branch assigned yet.");
+            servingUnit = await db.OrgUnits.IgnoreQueryFilters().AsNoTracking()
+                .SingleOrDefaultAsync(u => u.Id == servingUnitId, ct)
+                ?? throw new AppException("The branch serving that location was not found.", StatusCodes.Status503ServiceUnavailable);
+        }
+        else if (areas.All.Any(a => areas.IsSelectable(a.Id)))
+        {
+            throw new AppException("Select the branch or service area you live in.");
+        }
+
         var newClient = false;
         var client = await db.Clients.IgnoreQueryFilters().SingleOrDefaultAsync(
             x => x.TenantId == tenant.Id && x.NationalId == request.NationalId.Trim().ToUpperInvariant(), ct);
@@ -65,7 +85,7 @@ public sealed class PublicCaseService(
 
         for (var attempt = 0; attempt < 2; attempt++)
         {
-            var caseRecord = CreateCaseRecord(activeTenant.Id, definition, client, request.Fields);
+            var caseRecord = CreateCaseRecord(activeTenant.Id, definition, client, request.Fields, request.ServiceAreaId, servingUnit);
             foreach (var attachment in attachments)
             {
                 attachment.CaseRecord = caseRecord;
@@ -483,7 +503,9 @@ public sealed class PublicCaseService(
         Guid tenantId,
         ServiceDefinition definition,
         Client client,
-        JsonElement fields)
+        JsonElement fields,
+        Guid? serviceAreaId,
+        OrgUnit? servingUnit)
     {
         var now = DateTime.UtcNow;
         var stageDefinitions = PublicServiceCatalogService.ParseWorkflowStages(definition.WorkflowDefinitionJson);
@@ -519,6 +541,8 @@ public sealed class PublicCaseService(
             FormDataJson = fields.GetRawText(),
             ServiceDefinitionId = definition.Id,
             ServiceVersion = definition.Version,
+            ServiceAreaId = serviceAreaId,
+            OrgUnitId = servingUnit?.Id,
             Workflow = workflow
         };
     }
