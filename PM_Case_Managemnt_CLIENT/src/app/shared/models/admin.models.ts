@@ -48,6 +48,10 @@ export interface OrganizationUnit {
   name: string;
   unitType: OrgUnitType;
   path: string;
+  assignedJobs?: number;
+  completedJobs?: number;
+  performance?: number;
+  band?: PerformanceBand;
 }
 
 /** A service area an employee can be assigned to, with the unit serving it. */

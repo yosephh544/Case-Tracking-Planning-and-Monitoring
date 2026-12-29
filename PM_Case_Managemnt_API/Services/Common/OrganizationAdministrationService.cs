@@ -12,13 +12,51 @@ public sealed class OrganizationAdministrationService(AppDbContext db, ICurrentU
     public async Task<IReadOnlyList<OrgUnitDto>> ListAsync(CancellationToken ct)
     {
         var scope = currentUser.OrgPath ?? "\0";
-        return await db.OrgUnits.AsNoTracking()
+        var units = await db.OrgUnits.AsNoTracking()
             .Where(unit => unit.Path.StartsWith(scope))
             .OrderBy(unit => unit.Path)
-            .Select(unit => new OrgUnitDto(
-                unit.Id, unit.ParentUnitId, unit.ParentUnit == null ? null : unit.ParentUnit.Name,
-                unit.Name, unit.UnitType, unit.Path))
+            .Select(unit => new
+            {
+                unit.Id,
+                unit.ParentUnitId,
+                ParentUnitName = unit.ParentUnit == null ? null : unit.ParentUnit.Name,
+                unit.Name,
+                unit.UnitType,
+                unit.Path,
+            })
             .ToListAsync(ct);
+
+        var unitIds = units.Select(unit => unit.Id).ToList();
+        var jobs = await db.CaseSubcases.AsNoTracking()
+            .Where(job => job.OrgUnitId.HasValue
+                && unitIds.Contains(job.OrgUnitId.Value)
+                && job.Status != SubcaseStatus.Pending
+                && job.Status != SubcaseStatus.Cancelled)
+            .Select(job => new { OrgUnitId = job.OrgUnitId!.Value, job.Status })
+            .ToListAsync(ct);
+        var pathByUnit = units.ToDictionary(unit => unit.Id, unit => unit.Path);
+
+        return units.Select(unit =>
+        {
+            var assigned = 0;
+            var completed = 0;
+            foreach (var job in jobs)
+            {
+                if (!pathByUnit.TryGetValue(job.OrgUnitId, out var jobPath)
+                    || !jobPath.StartsWith(unit.Path, StringComparison.Ordinal))
+                    continue;
+
+                assigned++;
+                if (job.Status is SubcaseStatus.Approved or SubcaseStatus.Rejected)
+                    completed++;
+            }
+
+            var performance = assigned == 0 ? 0 : (int)Math.Round(completed * 100.0 / assigned);
+            var band = assigned == 0 ? "empty" : performance >= 80 ? "good" : performance >= 60 ? "watch" : "risk";
+            return new OrgUnitDto(
+                unit.Id, unit.ParentUnitId, unit.ParentUnitName, unit.Name, unit.UnitType, unit.Path,
+                assigned, completed, performance, band);
+        }).ToList();
     }
 
     public async Task<OrgUnitDto> CreateAsync(CreateOrgUnitRequest request, CancellationToken ct)

@@ -28,6 +28,10 @@ export class OrganizationUnitsComponent implements OnInit {
   readonly search = signal('');
   readonly typeFilter = signal<OrgUnitType | 'all'>('all');
   readonly viewMode = signal<'chart' | 'list'>('chart');
+  readonly chartZoom = signal(1);
+  readonly zoomPercent = computed(() => Math.round(this.chartZoom() * 100));
+  readonly minZoom = 0.6;
+  readonly maxZoom = 1.5;
 
   readonly editingId = signal<string | null>(null);
   readonly loading = signal(false);
@@ -39,13 +43,20 @@ export class OrganizationUnitsComponent implements OnInit {
   readonly editingUnit = computed(() => this.units().find((unit) => unit.id === this.editingId()) ?? null);
 
   readonly tree = computed(() => {
-    const nodes: OrgChartNode[] = this.units().map((unit) => ({
-      id: unit.id,
-      parentUnitId: unit.parentUnitId,
-      name: unit.name,
-      unitType: unit.unitType,
-      path: unit.path,
-    }));
+    const nodes: OrgChartNode[] = this.units().map((unit) => {
+      const assignedJobs = unit.assignedJobs ?? 0;
+      const completedJobs = unit.completedJobs ?? 0;
+      return {
+        id: unit.id,
+        parentUnitId: unit.parentUnitId,
+        name: unit.name,
+        unitType: unit.unitType,
+        path: unit.path,
+        performance: assignedJobs > 0
+          ? { score: unit.performance ?? 0, band: unit.band ?? 'empty', assignedJobs, completedJobs }
+          : undefined,
+      };
+    });
     return buildOrgTree(nodes);
   });
 
@@ -114,6 +125,17 @@ export class OrganizationUnitsComponent implements OnInit {
   clearFilters(): void {
     this.search.set('');
     this.typeFilter.set('all');
+  }
+
+  zoomBy(delta: number): void {
+    this.chartZoom.update((zoom) => {
+      const next = Math.round((zoom + delta) * 10) / 10;
+      return Math.min(this.maxZoom, Math.max(this.minZoom, next));
+    });
+  }
+
+  resetZoom(): void {
+    this.chartZoom.set(1);
   }
 
   openCreate(parentId?: string): void {

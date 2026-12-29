@@ -96,10 +96,59 @@
           <button type="button" [class.active]="viewMode() === 'chart'" (click)="viewMode.set('chart')">Chart</button>
           <button type="button" [class.active]="viewMode() === 'list'" (click)="viewMode.set('list')">List</button>
         </div>
+
+        @if (viewMode() === 'chart' && filteredUnits().length > 0) {
+          <div class="org-zoom" role="group" aria-label="Structure zoom">
+            <button
+              type="button"
+              class="org-zoom-btn"
+              (click)="zoomBy(-0.1)"
+              [disabled]="chartZoom() <= minZoom"
+              aria-label="Zoom out"
+              title="Zoom out"
+            >
+              <app-icon name="minus" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              class="org-zoom-reset"
+              (click)="resetZoom()"
+              aria-label="Reset zoom to 100 percent"
+              title="Reset zoom"
+            >
+              {{ zoomPercent() }}%
+            </button>
+            <button
+              type="button"
+              class="org-zoom-btn"
+              (click)="zoomBy(0.1)"
+              [disabled]="chartZoom() >= maxZoom"
+              aria-label="Zoom in"
+              title="Zoom in"
+            >
+              <app-icon name="plus" aria-hidden="true" />
+            </button>
+          </div>
+        }
       </div>
     </div>
 
-    <div class="org-body" [attr.aria-busy]="loading()">
+    @if (viewMode() === 'chart' && units().length) {
+      <div class="org-legend" aria-label="Unit performance legend">
+        <span class="org-legend-title">Job performance</span>
+        <span class="org-legend-item band-good"><span class="org-legend-swatch" aria-hidden="true"></span>Strong · 80%+</span>
+        <span class="org-legend-item band-watch"><span class="org-legend-swatch" aria-hidden="true"></span>Watch · 60–79%</span>
+        <span class="org-legend-item band-risk"><span class="org-legend-swatch" aria-hidden="true"></span>Needs attention · &lt;60%</span>
+        <span class="org-legend-note">Completed of assigned jobs, including sub-units · hover a unit for counts</span>
+      </div>
+    }
+
+    <div
+      class="org-body"
+      [class.is-chart]="viewMode() === 'chart'"
+      [style.--org-zoom]="chartZoom()"
+      [attr.aria-busy]="loading()"
+    >
       @if (loading() && !units().length) {
         <div class="org-list">
           @for (row of skeletonRows; track row) {

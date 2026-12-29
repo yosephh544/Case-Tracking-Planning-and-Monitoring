@@ -1,7 +1,7 @@
 import { Component, input, output, ViewEncapsulation } from '@angular/core';
 import { IconName } from '../icon/icon.component';
 import { OrgUnitType } from '../../models/enums';
-import { OrgChartNode, OrgTreeNode, PerformanceBand } from '../../utils/org-tree';
+import { OrgChartNode, OrgPerformanceMetrics, OrgTreeNode, PerformanceBand } from '../../utils/org-tree';
 
 @Component({
   selector: 'app-org-chart',
@@ -35,5 +35,10 @@ export class OrgChartComponent {
       default:
         return 'No staff';
     }
+  }
+
+  jobSummary(metrics: OrgPerformanceMetrics | undefined): string | null {
+    if (!metrics || metrics.assignedJobs === undefined || metrics.completedJobs === undefined) return null;
+    return `${metrics.completedJobs} of ${metrics.assignedJobs} jobs done · ${metrics.score}% · ${this.bandLabel(metrics.band)}`;
   }
 }

@@ -144,7 +144,11 @@ public sealed record OrgUnitDto(
     string? ParentUnitName,
     string Name,
     OrgUnitType UnitType,
-    string Path);
+    string Path,
+    int AssignedJobs = 0,
+    int CompletedJobs = 0,
+    int Performance = 0,
+    string Band = "empty");
 
 public sealed record DashboardSummaryDto(int TotalUsers, int ActiveUsers, int InactiveUsers, int LockedUsers);
 

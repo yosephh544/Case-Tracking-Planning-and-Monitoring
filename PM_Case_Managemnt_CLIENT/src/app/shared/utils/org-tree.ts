@@ -7,10 +7,12 @@ export type PerformanceBand = 'good' | 'watch' | 'risk' | 'empty';
 export interface OrgPerformanceMetrics {
   score: number;
   band: PerformanceBand;
-  totalUsers: number;
-  activeUsers: number;
-  inactiveUsers: number;
-  lockedUsers: number;
+  assignedJobs?: number;
+  completedJobs?: number;
+  totalUsers?: number;
+  activeUsers?: number;
+  inactiveUsers?: number;
+  lockedUsers?: number;
 }
 
 export interface OrgChartNode {

@@ -64,6 +64,26 @@
   border-top-color: var(--band);
 }
 
+/* Structure organogram: job performance shown by border color and soft halo only. */
+.org-chart:not(.is-performance) .org-node.band-good:not(.is-dimmed),
+.org-chart:not(.is-performance) .org-node.band-watch:not(.is-dimmed),
+.org-chart:not(.is-performance) .org-node.band-risk:not(.is-dimmed) {
+  border-color: color-mix(in srgb, var(--band) 55%, var(--border));
+  border-top-color: var(--band);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--band) 14%, transparent),
+    var(--shadow-sm);
+}
+
+.org-chart:not(.is-performance) .org-node.band-good:not(.is-dimmed):hover,
+.org-chart:not(.is-performance) .org-node.band-watch:not(.is-dimmed):hover,
+.org-chart:not(.is-performance) .org-node.band-risk:not(.is-dimmed):hover {
+  border-color: var(--band);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--band) 22%, transparent),
+    var(--shadow-md);
+}
+
 .org-node-head {
   display: flex;
   min-width: 0;

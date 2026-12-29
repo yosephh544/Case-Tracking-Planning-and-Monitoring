@@ -23,6 +23,7 @@
         [class.band-watch]="node.unit.performance?.band === 'watch'"
         [class.band-risk]="node.unit.performance?.band === 'risk'"
         [class.band-empty]="node.unit.performance?.band === 'empty'"
+        [attr.title]="variant() === 'structure' ? jobSummary(node.unit.performance) : null"
       >
         <div class="org-node-head">
           <span class="org-node-icon" aria-hidden="true">
@@ -32,6 +33,9 @@
             <strong>{{ node.unit.name }}</strong>
             <span class="org-type">{{ node.unit.unitType }}</span>
           </div>
+          @if (variant() === 'structure' && jobSummary(node.unit.performance); as summary) {
+            <span class="sr-only">Performance: {{ summary }}</span>
+          }
         </div>
 
         @if (variant() === 'performance' && node.unit.performance; as metrics) {

@@ -19,6 +19,7 @@ export type IconName =
   | 'unlock'
   | 'search'
   | 'plus'
+  | 'minus'
   | 'edit'
   | 'key'
   | 'ban'

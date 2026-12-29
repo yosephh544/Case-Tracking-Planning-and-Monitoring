@@ -30,12 +30,12 @@ public sealed record PublicDocumentRequirement(
     long MaxBytes);
 
 public sealed record PublicCaseCreateRequest(
-    [property: Required, StringLength(50, MinimumLength = 1)] string TenantCode,
-    [property: Required, StringLength(80, MinimumLength = 1)] string ServiceCode,
-    [property: Range(1, int.MaxValue)] int ServiceVersion,
-    [property: Required, StringLength(FieldLimits.NationalId, MinimumLength = 4), RegularExpression(InputPatterns.NationalId)] string NationalId,
-    [property: Required, StringLength(150, MinimumLength = 1)] string FullName,
-    [property: Required, StringLength(20, MinimumLength = 1)] string PhoneNumber,
+    [Required, StringLength(50, MinimumLength = 1)] string TenantCode,
+    [Required, StringLength(80, MinimumLength = 1)] string ServiceCode,
+    [Range(1, int.MaxValue)] int ServiceVersion,
+    [Required, StringLength(FieldLimits.NationalId, MinimumLength = 4), RegularExpression(InputPatterns.NationalId)] string NationalId,
+    [Required, StringLength(150, MinimumLength = 1)] string FullName,
+    [Required, StringLength(20, MinimumLength = 1)] string PhoneNumber,
     JsonElement Fields,
     IReadOnlyList<Guid> AttachmentIds,
     Guid? ServiceAreaId = null);
@@ -92,12 +92,12 @@ public sealed record PublicCaseResponseDto(
     DateTime SubmittedAt);
 
 public sealed record PublicUploadPresignRequest(
-    [property: Required, StringLength(80, MinimumLength = 1)] string ServiceCode,
-    [property: Range(1, int.MaxValue)] int ServiceVersion,
-    [property: Required, StringLength(100, MinimumLength = 1)] string RequirementId,
-    [property: Required, StringLength(255, MinimumLength = 1)] string FileName,
-    [property: Required, StringLength(150, MinimumLength = 1)] string ContentType,
-    [property: Range(1, long.MaxValue)] long SizeBytes,
+    [Required, StringLength(80, MinimumLength = 1)] string ServiceCode,
+    [Range(1, int.MaxValue)] int ServiceVersion,
+    [Required, StringLength(100, MinimumLength = 1)] string RequirementId,
+    [Required, StringLength(255, MinimumLength = 1)] string FileName,
+    [Required, StringLength(150, MinimumLength = 1)] string ContentType,
+    [Range(1, long.MaxValue)] long SizeBytes,
     string? TenantCode = null,
     Guid? RequestId = null);
 

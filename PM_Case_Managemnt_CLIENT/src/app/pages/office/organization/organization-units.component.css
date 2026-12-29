@@ -5,7 +5,9 @@ app-organization-units {
 /* Page styles (moved from src/styles.css). This component uses ViewEncapsulation.None,
    so these rules are unscoped like before but load only while the component is on screen. */
 
-.org-page { gap: 1.2rem; }
+.org-page {
+  gap: 1.2rem;
+}
 
 .org-page .org-kpis {
   display: grid;
@@ -62,6 +64,83 @@ app-organization-units {
   display: grid;
   gap: 0.95rem;
   padding: 1.1rem 1.3rem 1.3rem;
+}
+
+.org-page .org-body {
+  min-width: 0;
+}
+
+.org-page .org-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.85rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-soft);
+  color: var(--text-secondary);
+  font-size: 0.73rem;
+  font-weight: 650;
+}
+
+.org-page .org-legend-title {
+  color: var(--text);
+  font-size: 0.75rem;
+  font-weight: 750;
+}
+
+.org-page .org-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+
+.org-page .org-legend-swatch {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--band);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--band) 22%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--band) 14%, transparent);
+}
+
+.org-page .org-legend-note {
+  margin-left: auto;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.org-page .org-body.is-chart {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(circle at 50% 0%, var(--primary-softer), transparent 55%),
+    var(--surface-soft);
+}
+
+.org-page .org-body.is-chart app-org-chart {
+  display: block;
+}
+
+.org-page .org-body.is-chart .org-chart {
+  margin: 0;
+  min-height: 240px;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  display: block;
+}
+
+.org-page .org-body .org-tree {
+  zoom: var(--org-zoom, 1);
 }
 
 .org-page .org-toolbar {
@@ -146,6 +225,61 @@ app-organization-units {
   background: var(--surface);
   color: var(--primary-strong);
   box-shadow: var(--shadow-xs);
+}
+
+.org-page .org-zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.2rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-muted);
+}
+
+.org-page .org-zoom-btn,
+.org-page .org-zoom-reset {
+  display: grid;
+  min-height: 30px;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.org-page .org-zoom-btn {
+  width: 30px;
+  padding: 0;
+  font-size: 15px;
+}
+
+.org-page .org-zoom-reset {
+  min-width: 3rem;
+  padding: 0 0.35rem;
+  font-size: 0.74rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.org-page .org-zoom-btn:hover:not(:disabled),
+.org-page .org-zoom-reset:hover {
+  background: var(--surface);
+  color: var(--primary-strong);
+  box-shadow: var(--shadow-xs);
+}
+
+.org-page .org-zoom-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.org-page .org-zoom-btn:focus-visible,
+.org-page .org-zoom-reset:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
 }
 
 .org-page .org-list {
@@ -423,6 +557,10 @@ app-organization-units {
 
   .org-page .org-list-row {
     padding-left: 0.75rem !important;
+  }
+
+  .org-page .org-legend-note {
+    margin-left: 0;
   }
 
   .org-page .org-row-branch {
